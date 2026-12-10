@@ -1,7 +1,9 @@
-# SHARE V0.1.3 — 기술검증판
+# SHARE V0.1.4 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 현재 기능
+SFU 송출/수신 협상, 단기 TURN 자격증명·TLS 443, 연결 종료 및 불확실한 종료 차단을 위한 독립 시험 모듈 추가. 모의시험만 가능하며 공개 API/UI와 미연결. docs/MEDIA_LAB.md 참조.
+
 Cloudflare Worker/SQLite Durable Object 기반 제어 서버 소스 추가. 기본 비활성화, 모의 예약 및 역할별 권한·활동 lease·영속 상태 관리. 실제 Cloudflare 배포와 영상 중계 미연동. docs/WORKER_CONTROL_LAB.md 참조.
 
 발표자·수신자 독립 화면, 같은 브라우저 프로필의 다른 탭으로 임시 참여 링크 전달, WebRTC 기반 로컬 탭 연결 코드(최대 3탭/120분). QR 및 외부 접속 미구현. 이전 단일 화면 시험은 loopback.html에 보존. 시험 절차: docs/LOCAL_TAB_TEST.md.

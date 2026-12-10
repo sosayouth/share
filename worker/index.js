@@ -11,7 +11,7 @@ export default {async fetch(req,env){
  const cors=origin&&origin===allowed?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{};
  const respond=(data,status)=>json(data,status,cors);
  const path=new URL(req.url).pathname;
- if(path==='/health'&&req.method==='GET')return respond({version:'0.1.3',mode:env.SHARE_MODE==='control-lab'?'control-lab':'disabled',mediaEnabled:false},200);
+ if(path==='/health'&&req.method==='GET')return respond({version:'0.1.4',mode:env.SHARE_MODE==='control-lab'?'control-lab':'disabled',mediaEnabled:false},200);
  // No configuration value can turn this version into a media relay.
  if(env.SHARE_MODE!=='control-lab'||typeof env.LAB_HOST_SECRET!=='string'||env.LAB_HOST_SECRET.length<32||env.LAB_HOST_SECRET.length>256||!allowed||!env.CONTROL)return respond({error:'외부 시험 서버 비활성화'},503);
  if(origin!==allowed)return respond({error:'Origin denied'},403);
