@@ -1,0 +1,27 @@
+{
+  "name": "share-control-lab",
+  "main": "index.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "SHARE_MODE": "disabled",
+    "ALLOWED_ORIGIN": "https://sosayouth.github.io"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CONTROL",
+        "class_name": "ShareControl"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ShareControl"
+      ]
+    }
+  ]
+}
