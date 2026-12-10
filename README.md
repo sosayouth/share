@@ -1,4 +1,13 @@
-# SHARE
+# SHARE V0.1.1 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
-V0.1.1 기술검증 단계. 실제 외부 영상 중계는 비활성화 상태이며, 정식 운영 전 연결·인증·비용 통제 실증이 필요합니다.
+## 현재 기능
+브라우저 화면 캡처, 동일 브라우저 내 WebRTC 송수신, 화면 정지·복귀·전체화면, 공유 종료, 브라우저 지원 점검, 월간 전송량 추정. 외부 SFU/TURN 및 실제 과금 통제는 미연동. 실제 개인정보 화면 대신 시험용 화면 사용.
+
+## 실행
+Node.js 22 권장. 저장소를 내려받아 npm test 및 npm run check 실행. npm run lab 실행 후 콘솔의 임시 발표자 키와 http://127.0.0.1:8787/room-lab.html 이용. 로컬 모의시험 서버를 외부에 공개하지 말 것. 별도 npm 패키지 없음.
+정적 프론트엔드는 HTTPS 또는 localhost에서 작동하며 화면 선택 시 사용자 승인 필요.
+GitHub Pages는 Settings → Pages → Deploy from a branch → main / (root) → Save. Pages에서는 로컬 공유방 API가 동작하지 않음.
+
+## 운영 전 필수 검증
+docs/ARCHITECTURE.md 및 docs/NEXT_GATE.md 참조. 실제 외부 중계, 기관 인증, 비용통제, 현장 실증 완료 전 정식 운영 금지. 영상 저장 없음.
