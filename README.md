@@ -1,7 +1,9 @@
-# SHARE V0.1.4 — 기술검증판
+# SHARE V0.1.5 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 현재 기능
+공유방과 영속 미디어 작업 journal 통합, 모의 미디어 시작/종료/상태 API, DO alarm 만료·정리 코드 및 미확인 종료 차단 추가. 실제 영상·공급자 호출은 없음. docs/INTEGRATION_LAB.md 참조.
+
 SFU 송출/수신 협상, 단기 TURN 자격증명·TLS 443, 연결 종료 및 불확실한 종료 차단을 위한 독립 시험 모듈 추가. 모의시험만 가능하며 공개 API/UI와 미연결. docs/MEDIA_LAB.md 참조.
 
 Cloudflare Worker/SQLite Durable Object 기반 제어 서버 소스 추가. 기본 비활성화, 모의 예약 및 역할별 권한·활동 lease·영속 상태 관리. 실제 Cloudflare 배포와 영상 중계 미연동. docs/WORKER_CONTROL_LAB.md 참조.

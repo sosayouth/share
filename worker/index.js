@@ -1,5 +1,7 @@
-import {initialState,transition} from './control.js';
-const OPS=new Set(['create','join','status','heartbeat','leave','close']);
+import {initialState} from './control.js';
+import {integratedTransition,simulatedAlarm} from './integrated-control.js';
+import {nextAlarm} from './media-journal.js';
+const OPS=new Set(['create','join','status','heartbeat','leave','close','media-start','media-stop','media-status']);
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -11,7 +13,7 @@ export default {async fetch(req,env){
  const cors=origin&&origin===allowed?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{};
  const respond=(data,status)=>json(data,status,cors);
  const path=new URL(req.url).pathname;
- if(path==='/health'&&req.method==='GET')return respond({version:'0.1.4',mode:env.SHARE_MODE==='control-lab'?'control-lab':'disabled',mediaEnabled:false},200);
+ if(path==='/health'&&req.method==='GET')return respond({version:'0.1.5',mode:env.SHARE_MODE==='control-lab'?'control-lab':'disabled',mediaEnabled:false},200);
  // No configuration value can turn this version into a media relay.
  if(env.SHARE_MODE!=='control-lab'||typeof env.LAB_HOST_SECRET!=='string'||env.LAB_HOST_SECRET.length<32||env.LAB_HOST_SECRET.length>256||!allowed||!env.CONTROL)return respond({error:'외부 시험 서버 비활성화'},503);
  if(origin!==allowed)return respond({error:'Origin denied'},403);
@@ -38,7 +40,8 @@ export class ShareControl{
   if(req.method!=='POST'||new URL(req.url).pathname!=='/transition')return json({error:'Not found'},404);
   if(this.env.SHARE_MODE!=='control-lab')return json({error:'Disabled'},503);
   const cmd=await req.json();const n=Date.now();
-  const outcome=await this.ctx.storage.transaction(async txn=>{const s=await txn.get('state')||initialState();const r=transition(s,cmd,n);await txn.put('state',s);return r;});
+  const outcome=await this.ctx.storage.transaction(async txn=>{const s=await txn.get('state')||initialState();const r=integratedTransition(s,cmd,n);await txn.put('state',s);const at=nextAlarm(s,n);if(typeof txn.setAlarm==='function'&&at!==null)await txn.setAlarm(at);else if(typeof txn.deleteAlarm==='function'&&at===null)await txn.deleteAlarm();return r;});
   return json(outcome.body,outcome.status);
  }
+ async alarm(){if(this.env.SHARE_MODE!=='control-lab')return;const n=Date.now();await this.ctx.storage.transaction(async txn=>{const s=await txn.get('state')||initialState();simulatedAlarm(s,n);await txn.put('state',s);const at=nextAlarm(s,n);if(at!==null)await txn.setAlarm(at);else await txn.deleteAlarm();});}
 }

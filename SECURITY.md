@@ -8,3 +8,5 @@ V0.1.2의 별도 탭 연결은 BroadcastChannel 기반 로컬 기술검증이며
 V0.1.3 Worker는 기본 비활성화 및 외부 자동 배포 금지. control-lab은 실제 영상 연결 경로가 없는 시험용이며 공유 키는 정식 직원 인증이 아님. 토큰과 참여 코드 해시만 저장. 요청 시 만료 정리; 알람 및 공급자 미디어 종료는 후속 필수. 실제 운영 과금 제한이 아님. docs/WORKER_CONTROL_LAB.md 참조.
 
 V0.1.4 media-lab은 서버 권한 함수 및 모의 공급자를 주입하는 독립 시험 모듈. 공개 Worker 라우트에 연결하지 않음. 실서비스 전 영속적인 미디어 작업 journal, 공급자 자원 회수 확인, TURN 폐기·갱신, 예약/lease와 권한의 원자적 연결, 비용 검증 필수. 미확인 종료를 성공으로 처리하지 않음.
+
+V0.1.5의 media-start/stop/status는 control-lab 전용 모의 API. 실제 공급자 호출은 없으며, alarm의 성공은 모의 자원에 한정된다. 알 수 없는 자원은 차단 상태를 유지한다. 실제 미디어 연동 전 journal과 provider 호출 사이의 별도 transaction, 종료·폐기·비용 검증 및 직원 인증 필수.
