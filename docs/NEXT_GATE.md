@@ -11,3 +11,5 @@ V0.1.3 상태: Worker/DO 제어 서버 소스와 모의 storage 시험 추가. C
 V0.1.4: SFU 협상 및 TURN 어댑터/브라우저 모듈의 모의시험 코드 추가. 공개 API·UI 미연결. 실제 runtime·영속 미디어 journal·alarm·권한/비용 통제는 계속 필수. docs/MEDIA_LAB.md 참조.
 
 V0.1.5: 영속 journal 및 공유방 통합 모의 API와 alarm 코드 추가. 공급자 I/O와 실제 journal 연결, runtime 시험, TURN 회수, 비용 통제 및 실제 브라우저 연결은 미완료. docs/INTEGRATION_LAB.md 참조.
+
+V0.1.6: 로컬 제어 UI와 HTTP 실행 어댑터 추가. Node 에뮬레이터는 실제 Cloudflare runtime이 아님. 계정 소유자의 무료 조건 확인과 실제 서비스 연동 전 승인 필요. docs/CLOUDFLARE_SETUP.md 참조.

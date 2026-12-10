@@ -1,7 +1,9 @@
-# SHARE V0.1.5 — 기술검증판
+# SHARE V0.1.6 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 현재 기능
+신규 서버 통합시험 화면, 동일 출처 로컬 API 클라이언트 및 실제 Worker 핸들러의 Node HTTP 실행 어댑터 추가. npm run control-lab → http://127.0.0.1:8788/control-lab.html. 영상 전송 없음. docs/CONTROL_UI_TEST.md 및 docs/CLOUDFLARE_SETUP.md 참조.
+
 공유방과 영속 미디어 작업 journal 통합, 모의 미디어 시작/종료/상태 API, DO alarm 만료·정리 코드 및 미확인 종료 차단 추가. 실제 영상·공급자 호출은 없음. docs/INTEGRATION_LAB.md 참조.
 
 SFU 송출/수신 협상, 단기 TURN 자격증명·TLS 443, 연결 종료 및 불확실한 종료 차단을 위한 독립 시험 모듈 추가. 모의시험만 가능하며 공개 API/UI와 미연결. docs/MEDIA_LAB.md 참조.
