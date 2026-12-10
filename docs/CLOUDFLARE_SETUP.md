@@ -1,3 +1,6 @@
+# 변경 안내 (2026-12-11)
+Cloudflare Realtime 결제 등록 및 SFU/TURN 활성화 중단. Workers Free 제어/신호 서버만 검토한다. [무료 우선 설계 결정](FREE_FIRST_ARCHITECTURE.md) 참조. 아래는 이전 연구 기록이며 실행 지시가 아니다.
+
 # 외부 네트워크 실증 준비 체크리스트
 현재 외부 Cloudflare 계정 연결/배포 기능 없음. 기관 계정 소유자가 https://dash.cloudflare.com/ 에서 계정과 무료 운영조건을 확인해야 한다. 유료 플랜 가입·결제정보 등록·실제 중계 트래픽 생성은 하지 않는다.
 - Workers Free와 SQLite Durable Objects 사용 가능 여부 및 별도 무료 한도 확인.

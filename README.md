@@ -1,6 +1,9 @@
 # SHARE V0.1.6 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
+## 무료 운영 설계 변경 (2026-12-11)
+Cloudflare Realtime SFU/TURN 결제 활성화 중단. GitHub Pages + Workers Free 제어/신호 + WebRTC P2P 우선. 직접 연결 불가 시 LiveKit Build(하드캡 무료)의 제한적 시험 또는 기관 승인 자체 중계 검토. 실제 변경 구현·배포는 아직 미완료. [무료 우선 설계 결정](docs/FREE_FIRST_ARCHITECTURE.md).
+
 ## 현재 기능
 신규 서버 통합시험 화면, 동일 출처 로컬 API 클라이언트 및 실제 Worker 핸들러의 Node HTTP 실행 어댑터 추가. npm run control-lab → http://127.0.0.1:8788/control-lab.html. 영상 전송 없음. docs/CONTROL_UI_TEST.md 및 docs/CLOUDFLARE_SETUP.md 참조.
 

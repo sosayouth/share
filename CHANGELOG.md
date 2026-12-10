@@ -27,3 +27,6 @@
 ## V0.1.6
 - 로컬 서버 통합시험 UI, 임시 참여 링크, 모의 운영현황, 활동 갱신, 실제 Worker 핸들러를 실행하는 Node HTTP 어댑터 및 transaction/alarm 에뮬레이터.
 - 클라이언트/HTTP/에뮬레이터 시험 7건 추가. 실제 Cloudflare runtime·영상 송수신·QR·과금 통제 미검증.
+
+## 무료 우선 설계 변경 (V0.1.6 후속 결정)
+- 자동 과금형 Cloudflare Realtime 활성화 중단, P2P 우선 및 하드캡 무료 중계 후보 검토. 기존 소스와 기본 비활성 설정 보존. docs/FREE_FIRST_ARCHITECTURE.md 추가. 기능 구현/배포 변경 없음.
