@@ -1,11 +1,11 @@
 {
   "name": "share-prototype",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check src/app.js && node --check src/loopback.js && node --check src/quota.js && node --check server/rooms.js && node --check server/sfu.js && node --check server/lab.js && node --check src/room-lab.js && node --check src/tab-protocol.js && node --check src/presenter.js && node --check src/viewer.js && node --check worker/index.js && node --check worker/control.js && node --check worker/turn.js && node --check worker/media-lab.js && node --check src/sfu-peer.js && node --check worker/media-journal.js && node --check worker/integrated-control.js && node --check src/control-client.js && node --check src/control-lab.js && node --check server/control-lab.js && node --check src/direct-protocol.js && node --check src/direct.js && node --check src/signal-client.js && node --check supabase/functions/share-signal/handler.js && node --check src/auto-config.js && node --check src/auto-session.js && node --check src/auto.js",
+    "check": "node --check src/app.js && node --check src/loopback.js && node --check src/quota.js && node --check server/rooms.js && node --check server/sfu.js && node --check server/lab.js && node --check src/room-lab.js && node --check src/tab-protocol.js && node --check src/presenter.js && node --check src/viewer.js && node --check worker/index.js && node --check worker/control.js && node --check worker/turn.js && node --check worker/media-lab.js && node --check src/sfu-peer.js && node --check worker/media-journal.js && node --check worker/integrated-control.js && node --check src/control-client.js && node --check src/control-lab.js && node --check server/control-lab.js && node --check src/direct-protocol.js && node --check src/direct.js && node --check src/signal-client.js && node --check supabase/functions/share-signal/handler.js && node --check src/auto-config.js && node --check src/auto-session.js && node --check src/auto.js && node --check supabase/functions/share-signal/scoped-db.js",
     "lab": "node server/lab.js",
     "control-lab": "node server/control-lab.js"
   }
