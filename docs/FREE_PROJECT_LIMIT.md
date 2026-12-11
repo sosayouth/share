@@ -1,3 +1,6 @@
+# V0.2.0 결정 및 적용
+사용자가 기존 sosayouth 프로젝트 내 논리 분리를 승인하여 SHARE 전용 영역을 실제 구축했다. [구축 기록](SHARED_PROJECT_INSTALL.md). 기존 업무 객체 보존, Edge Function 및 UI 비활성 유지. 아래는 이전 대안 검토 기록이다.
+
 # V0.1.9 — 무료 프로젝트 한도 대응 (2026-12-11)
 sosayouth 조직의 share 프로젝트 신규 생성 요청은 Supabase 무료 활성 프로젝트 2개 한도 초과로 거절됨. 유료 전환, 기존 프로젝트 일시정지, DB 변경 없음. Cloudflare 미사용 원칙 유지.
 ## 선택지

@@ -1,3 +1,6 @@
+# V0.2.0 적용 기록
+기존 sosayouth 프로젝트 내 논리 분리 승인에 따라 전용 SHARE DB 영역을 실제 구축했다. 기존 업무 데이터 수정 없음. Edge Function은 비활성 entrypoint로 배포했다. [실제 구축 기록](SHARED_PROJECT_INSTALL.md). 아래는 이전 독립 프로젝트 개발 초안이며 별도 프로젝트 생성 지시가 아니다.
+
 # V0.1.8 — Supabase 신호 서버 개발 초안
 Cloudflare 미사용. 기존 sosayouth 프로젝트와 어랍쇼는 변경하지 않는다. 신규 SHARE 전용 프로젝트에서만 검토하며 조직 Free 상태 및 무료 프로젝트 여유 확인 전 생성/배포하지 않는다. 현재 SQL은 drafts 폴더에 있으며 실제 migration이 아니다.
 ## 설계

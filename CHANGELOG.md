@@ -41,3 +41,7 @@
 ## V0.1.9
 - 무료 프로젝트 한도 초과로 신규 개설 중단. 기존 업무 DB 보존.
 - 자동 연결 UI 및 세션 제어, 참여 링크, 취소 처리, 반복 SDP 응답 오류 보완, Node 시험 6건 추가. 공개 화면 비활성·외부 호출 차단. 실제 QR 및 서버 미연동.
+
+## V0.2.0
+- 사용자 승인에 따라 기존 sosayouth 프로젝트 내 SHARE 전용 스키마/테이블/DB 함수 실제 생성. 적용 migration 기록 및 SQL 권한/lifecycle 롤백 시험 완료. 기존 공개 객체 54개 및 Edge Functions 3개 검증값 유지.
+- share-signal Edge Function v1 비활성 entrypoint 배포, JWT 검증 유지. 실제 API/UI 영상 연결은 아직 비활성. 기존 활성화 초안 별도 보존.

@@ -1,8 +1,11 @@
-# SHARE V0.1.9 — 기술검증판
+# SHARE V0.2.0 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 무료 운영 설계 변경 (2026-12-11)
 Cloudflare Realtime SFU/TURN 결제 활성화 중단. GitHub Pages + WebRTC P2P 우선, Supabase Free 제어/신호 검토. Cloudflare 의존성 제외. 직접 연결 불가 시 LiveKit Build(하드캡 무료)의 제한적 시험 또는 기관 승인 자체 중계 검토. 수동 연결문 교환 기반 1:1 직접 연결 시험 코드 구현. 자동 신호 서버와 현장 검증 미완료. [무료 우선 설계 결정](docs/FREE_FIRST_ARCHITECTURE.md).
+
+## V0.2.0 실제 구축 현황
+기존 sosayouth Supabase 프로젝트 내 share_private 스키마, signal_state 테이블, share_signal_v1 DB 함수 실제 생성 및 SQL 권한/lifecycle 검증 완료. share-signal Edge Function v1은 등록하였으나 enabled:false 및 JWT 검증 유지. 기존 업무 객체 및 Edge Function 구성 보존 확인. 자동 접속 UI 비활성, 실제 HTTP/영상 연결 미검증. [구축 기록](docs/SHARED_PROJECT_INSTALL.md).
 
 ## 현재 기능
 무료 프로젝트 한도로 신규 프로젝트 생성 거절. 기존 DB 변경 없음. 참여코드 자동 연결 화면/세션 제어 코드 준비, 기본 비활성. docs/FREE_PROJECT_LIMIT.md 참조.
