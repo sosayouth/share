@@ -45,3 +45,7 @@
 ## V0.2.0
 - 사용자 승인에 따라 기존 sosayouth 프로젝트 내 SHARE 전용 스키마/테이블/DB 함수 실제 생성. 적용 migration 기록 및 SQL 권한/lifecycle 롤백 시험 완료. 기존 공개 객체 54개 및 Edge Functions 3개 검증값 유지.
 - share-signal Edge Function v1 비활성 entrypoint 배포, JWT 검증 유지. 실제 API/UI 영상 연결은 아직 비활성. 기존 활성화 초안 별도 보존.
+
+## V0.2.1
+- 실제 SHARE 최소권한 역할 및 RLS 정책 2개, 만료 정리 함수와 pg_cron 5분 작업 추가. 실제 역할 lifecycle 및 만료 정리 롤백 시험 통과. 기존 공개 객체 및 Edge 버전/해시 유지.
+- SQL CI에 전용 역할·정리 검증 추가. 실제 정기 실행 이력, Edge 자격증명 연결 및 두 PC 송수신은 미완료. 공개 UI/Edge 비활성 유지.

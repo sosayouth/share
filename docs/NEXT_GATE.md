@@ -1,3 +1,6 @@
+# V0.2.1 현재 우선순위
+실제 최소권한 NOLOGIN 역할/RLS/만료 정리 Cron 등록 및 SQL 시험 완료. 전용 서버 자격증명·실제 Edge 연동, Cron 실행 이력, 무료 쿼터 확인, 승인된 네트워크 1:1 시험 우선. [검증 기록](SCOPED_EXECUTOR.md). 자동 접속/Edge 비활성 유지. 아래는 이전 기록.
+
 # V0.2.0 현재 우선순위
 기존 sosayouth 프로젝트 내 SHARE 전용 DB 구축 및 SQL 실제 검증 완료. share-signal Edge Function v1 배포하되 비활성 하드코딩. [구축 기록](SHARED_PROJECT_INSTALL.md). 다음은 전용 최소권한 경로, 무요청 만료 삭제, 무료 쿼터 확인, 제한적 API 활성화와 실제 두 PC 송수신 검증. 이전 기록의 기존 DB 변경 금지는 기존 업무 객체 변경 금지로 유지.
 

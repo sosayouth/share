@@ -38,3 +38,10 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/bootstrap.sql
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/drafts/share_signal.sql
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/signal-test.sql
+      - name: Test scoped executor and expiry cleanup (without pg_cron extension)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          { sed '/^create extension pg_cron/,$d' supabase/applied/20261211052032_share_signal_cleanup_and_role_v1.sql; echo 'commit;'; } | docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cleanup-role-test.sql
+          sed 's/set role service_role;/set role share_signal_executor;/' tests/sql/signal-test.sql | docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
