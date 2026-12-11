@@ -1,3 +1,6 @@
+# V0.1.8 현재 우선순위
+Supabase 전용 신호 서버 초안 및 SQL 검증 추가. 기존 DB 미변경. 전용 무료 프로젝트 개설 조건 확인 및 실제 권한/만료 삭제 검증 후 자동 접속 UI 연동. [개발 초안](SUPABASE_SIGNAL.md). 아래는 이전 기록.
+
 # V0.1.7 현재 우선순위
 Cloudflare 계정 사용 제외. 직접 연결 시험부터 실제 검증하고, Supabase Free 별도 신호 프로젝트 가능 여부 확인. 기존 sosayouth DB 변경 금지. [현장시험](DIRECT_FIELD_TEST.md). 아래는 이전 설계 기록.
 
