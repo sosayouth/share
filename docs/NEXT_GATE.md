@@ -1,3 +1,6 @@
+# V0.1.7 현재 우선순위
+Cloudflare 계정 사용 제외. 직접 연결 시험부터 실제 검증하고, Supabase Free 별도 신호 프로젝트 가능 여부 확인. 기존 sosayouth DB 변경 금지. [현장시험](DIRECT_FIELD_TEST.md). 아래는 이전 설계 기록.
+
 # 현재 우선순위 — 무료 운영 전환 (2026-12-11)
 [무료 우선 설계 결정](FREE_FIRST_ARCHITECTURE.md)을 우선 적용한다. 아래 기존 SFU 게이트는 연구 기록이며 Cloudflare Realtime 결제 등록·활성화 지시가 아니다. 다음 구현은 P2P 신호 서버 및 무료 계정·실제 연결 검증이다.
 

@@ -1,10 +1,12 @@
-# SHARE V0.1.6 — 기술검증판
+# SHARE V0.1.7 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 무료 운영 설계 변경 (2026-12-11)
-Cloudflare Realtime SFU/TURN 결제 활성화 중단. GitHub Pages + Workers Free 제어/신호 + WebRTC P2P 우선. 직접 연결 불가 시 LiveKit Build(하드캡 무료)의 제한적 시험 또는 기관 승인 자체 중계 검토. 실제 변경 구현·배포는 아직 미완료. [무료 우선 설계 결정](docs/FREE_FIRST_ARCHITECTURE.md).
+Cloudflare Realtime SFU/TURN 결제 활성화 중단. GitHub Pages + WebRTC P2P 우선, Supabase Free 제어/신호 검토. Cloudflare 의존성 제외. 직접 연결 불가 시 LiveKit Build(하드캡 무료)의 제한적 시험 또는 기관 승인 자체 중계 검토. 수동 연결문 교환 기반 1:1 직접 연결 시험 코드 구현. 자동 신호 서버와 현장 검증 미완료. [무료 우선 설계 결정](docs/FREE_FIRST_ARCHITECTURE.md).
 
 ## 현재 기능
+직접 연결 시험 direct.html 추가. 두 PC의 offer/answer 교환, ICE 후보 수집, 연결 상태 및 경로 진단, 정지/복귀, 15분 시험 제한. 외부 STUN/TURN/중계/신호 서버 미사용. docs/DIRECT_FIELD_TEST.md 참조.
+
 신규 서버 통합시험 화면, 동일 출처 로컬 API 클라이언트 및 실제 Worker 핸들러의 Node HTTP 실행 어댑터 추가. npm run control-lab → http://127.0.0.1:8788/control-lab.html. 영상 전송 없음. docs/CONTROL_UI_TEST.md 및 docs/CLOUDFLARE_SETUP.md 참조.
 
 공유방과 영속 미디어 작업 journal 통합, 모의 미디어 시작/종료/상태 API, DO alarm 만료·정리 코드 및 미확인 종료 차단 추가. 실제 영상·공급자 호출은 없음. docs/INTEGRATION_LAB.md 참조.
