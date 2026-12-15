@@ -10,12 +10,13 @@ const stateLabels={waiting:'대기',preparing:'준비 중','waiting-answer':'응
 const make=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
 function zoom(v='fit'){const z=['fit','125','150','200'].includes(v)?v:'fit';$('zoom').value=z;$('screen').classList.remove('zoom-125','zoom-150','zoom-200');if(z!=='fit')$('screen').classList.add('zoom-'+z);else{$('screen').scrollLeft=0;$('screen').scrollTop=0;}}
 function clearFreeze(){const c=$('frozen');c.hidden=true;c.width=0;c.height=0;$('video').hidden=false;$('resume').disabled=true;}
+function focusView(active){const on=!!active&&role==='viewer';document.body.classList.toggle('lan-focus',on);const b=$('focus-view');b.setAttribute('aria-pressed',String(on));b.textContent=on?'집중 모드 해제':'영상 집중 모드';if(on)$('lan-view-panel').scrollIntoView({block:'start'});}
 function viewerControls(){const ready=role==='viewer'&&!!$('video').videoWidth&&!!$('video').srcObject;$('zoom').disabled=!ready;$('freeze').disabled=!ready||!$('frozen').hidden;$('resume').disabled=!ready||$('frozen').hidden;}
 function refresh(){
  $('quality-info').textContent=qualityText($('quality').value,3);
  $('host').disabled=busy||!secure()||!local()||!navigator.mediaDevices?.getDisplayMedia;$('join').disabled=busy||!secure()||!local();
  $('quality').disabled=$('adaptive').disabled=busy;$('lock-joins').disabled=controlBusy||role!=='host'||!hostState;$('rotate').disabled=$('lock-joins').disabled;$('copy').disabled=role!=='host'||!$('invite').value;
- $('report').disabled=!lastReport&&!session;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';viewerControls();
+ $('report').disabled=!lastReport&&!session;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();
 }
 function hideQr(){const c=$('invite-qr');c.width=c.height=0;c.hidden=true;$('qr-status').textContent='';}
 async function showQr(){const link=$('invite').value,current=run;hideQr();if(!link||role!=='host')return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||link!==$('invite').value||role!=='host')return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
@@ -35,7 +36,8 @@ $('quality').onchange=refresh;
 $('lock-joins').onclick=()=>void command(async s=>{const locked=await s.setAdmission(!hostState.locked);say(locked?'신규 참여 잠금':'신규 참여 허용');});
 $('rotate').onclick=()=>void command(async s=>{const code=await s.rotateInvite();$('invite').value=localInvite(location.origin,code);void showQr();say('새 참여 링크 발급 · 이전 링크로 신규 참여 불가');});
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('invite').value);say('참여 링크 복사 완료');}catch{$('invite').select();say('선택된 링크를 직접 복사하세요.');}};
-$('stop').onclick=()=>void stop();$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{say('전체 화면 미지원');}};
+$('focus-view').onclick=()=>focusView(!document.body.classList.contains('lan-focus'));
+$('stop').onclick=()=>void stop();$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{if(role==='viewer'){focusView(true);say('전체 화면 미지원 · 영상 집중 모드');}else say('전체 화면 미지원');}};
 $('video').onloadeddata=()=>{if(role==='viewer'&&$('video').videoWidth>0){session?.markVideo?.();viewerControls();}};
 $('zoom').onchange=()=>zoom($('zoom').value);
 $('freeze').onclick=()=>{const v=$('video'),c=$('frozen');if(role!=='viewer'||!v.videoWidth||!v.srcObject)return;try{c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);v.hidden=true;c.hidden=false;viewerControls();}catch{clearFreeze();say('정지 화면 생성 실패');}};

@@ -94,10 +94,17 @@ try{
  // Every receiver is still active before the host stops the room.
  for(const handle of lanTabs){await switchTo(handle);assert.equal(await exec("return document.getElementById('video').srcObject!==null&&document.getElementById('video').videoWidth>0"),true);}
  await switchTo(lanTabs[0]);await wait(()=>exec("return !document.getElementById('zoom').disabled"));
+ const oldRect=await wd('GET','/session/'+session+'/window/rect');
+ await wd('POST','/session/'+session+'/window/rect',{width:390,height:844});
+ assert.equal(await exec("document.getElementById('focus-view').click();return document.body.classList.contains('lan-focus')&&getComputedStyle(document.querySelector('.lan-setup')).display==='none'&&!document.getElementById('stop').disabled&&document.getElementById('focus-view').getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=window.innerWidth"),true);
+ assert.equal(await exec("document.getElementById('focus-view').click();return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').getAttribute('aria-pressed')==='false'"),true);
+ await wd('POST','/session/'+session+'/window/rect',{width:oldRect.width,height:oldRect.height});
+ console.log('SHARE_NARROW_VIEW_FOCUS_PASS');
  assert.equal(await exec("const z=document.getElementById('zoom');z.value='150';z.dispatchEvent(new Event('change'));document.getElementById('freeze').click();return document.getElementById('screen').classList.contains('zoom-150')&&!document.getElementById('frozen').hidden"),true);
  assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);
  await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
+ assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden"),true);
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);
  await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));
  console.log('SHARE_LAN_OPERATIONS_PASS');
