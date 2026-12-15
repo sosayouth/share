@@ -1,4 +1,4 @@
-import {reviewPair} from './trial-review.js';
+import {reviewPair,summarizeTrialRecords} from './trial-review.js';
 const $=id=>document.getElementById(id);
 const labels={'invalid-reports':'보고서 형식 또는 역할 확인 필요','different-trials':'서로 다른 시험 기록','insufficient-evidence':'연속 60초 수신 증빙 부족','operator-confirmation-needed':'기록 일치 · 실제 별도 기기 확인 필요','operator-confirmed-evidence':'담당자 확인 및 기록 일치 · 독립 검증 또는 운영 승인 아님'};
 const revisions={host:0,viewer:0};let reviewed=null;const loading={host:false,viewer:false};
@@ -13,3 +13,12 @@ $('reset').onclick=()=>{invalidate();for(const role of ['host','viewer']){revisi
 for(const role of ['host','viewer'])$(role+'-report').addEventListener('input',()=>{revisions[role]++;loading[role]=false;$(role+'-file').value='';changed();});
 $('operator').addEventListener('input',()=>{invalidate();$('review-result').textContent='담당자 확인 변경 · 다시 대조하세요.';});
 window.addEventListener('pagehide',()=>$('reset').click());
+
+// The batch view never retains original files or raw session references in its export.
+let batchRevision=0,batchResult=null;
+const batchLabels={'matched-continuous':'기록 일치 · 60초 관측','missing-role':'발표자 또는 수신자 기록 누락','duplicate-role':'동일 역할 중복 · 재확인','insufficient-evidence':'연속 수신 증빙 부족'};
+function batchReset(){batchRevision++;batchResult=null;$('batch-files').value='';$('batch-save').disabled=true;$('batch-status').textContent='파일 선택 전';$('batch-rows').replaceChildren();}
+$('batch-reset').onclick=batchReset;
+$('batch-files').onchange=async()=>{const rev=++batchRevision,files=Array.from($('batch-files').files??[]);batchResult=null;$('batch-save').disabled=true;$('batch-rows').replaceChildren();if(!files.length){$('batch-status').textContent='파일 선택 전';return;}if(files.length>60){$('batch-status').textContent='한 번에 최대 60개 파일만 선택하세요.';$('batch-files').value='';return;}$('batch-status').textContent='기기 내부에서 파일 확인 중';const records=[];for(const file of files){if(rev!==batchRevision)return;try{if(file.size<1||file.size>16000)throw Error('size');const raw=await file.text();if(raw.length>16000)throw Error('size');records.push(JSON.parse(raw));}catch{records.push(null);}}if(rev!==batchRevision)return;batchResult=summarizeTrialRecords(records);const r=batchResult;$('batch-status').textContent='파일 '+r.fileCount+'개 · 시험 기록 '+r.trialCount+'건 · 60초 일치 '+r.matchedContinuous+'건 · 누락 '+r.missingRole+'건 · 중복 '+r.duplicateRole+'건 · 증빙 부족 '+r.insufficientEvidence+'건 · 형식 오류 '+r.invalidFileCount+'개\n동시 수신 및 기관 운영 승인: 미검증';for(const row of r.rows){const li=document.createElement('li');li.textContent='시험 '+row.slot+' · '+batchLabels[row.status]+' · 연속 '+(row.continuousSeconds??'?')+'초 · '+(row.width??'?')+'×'+(row.height??'?');$('batch-rows').append(li);}$('batch-save').disabled=false;};
+$('batch-save').onclick=()=>{if(!batchResult||$('batch-save').disabled)return;try{const u=URL.createObjectURL(new Blob([JSON.stringify(batchResult,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='SHARE-batch-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch{$('batch-status').textContent+='\n저장 실패 · 화면 결과를 확인하세요.';}};
+window.addEventListener('pagehide',batchReset);

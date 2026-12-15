@@ -15,3 +15,5 @@ select,input[type=number]{min-height:44px;max-width:100%}input[type=number]{widt
 video:fullscreen{max-height:none;height:100%;object-fit:contain;background:#15344b}#signal-status:empty,#video-status:empty{display:none}#incoming,#outgoing{overflow-wrap:anywhere;word-break:break-all}@media(max-width:480px){#incoming,#outgoing,#report{font-size:16px}#fullscreen{margin-top:8px}.actions{gap:10px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 #signal-file{margin:8px 0 12px}#exchange .actions{margin:8px 0}#outgoing{margin-bottom:8px}
+
+.batch-list{padding-left:24px;max-height:420px;overflow:auto}.batch-list li{padding:8px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
