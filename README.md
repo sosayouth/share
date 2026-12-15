@@ -57,3 +57,6 @@ npm run build:portable / npm run test:browser (ChromeDriver 환경). GitHub Page
 
 ## V0.2.8 영상 품질 및 수신자 편의
 3단계 영상 품질 선택, 화면 확대/정지/복귀, 실제 Chrome 두 탭 UI 회귀검사 추가. [검증 기준](docs/QUALITY_FIELD_GATE.md).
+
+## V0.2.9 수신자별 품질 관리
+개별 통계, 선택 품질 상한 내 자동 조절, 로컬 다중 시험 결과 저장. [검증 기준](docs/MONITOR_FIELD_GATE.md).

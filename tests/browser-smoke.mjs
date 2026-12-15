@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 const root=new URL('../',import.meta.url);
-const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/quality.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
+const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
 const server=http.createServer(async(req,res)=>{const p=new URL(req.url,'http://127.0.0.1').pathname.slice(1);if(req.method!=='GET'||!allowed.has(p)){res.writeHead(404);res.end();return;}try{const body=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}});
 server.listen(0,'127.0.0.1');await once(server,'listening');
 const base='http://127.0.0.1:'+server.address().port;
@@ -50,6 +50,7 @@ try{
  await exec("document.querySelector('#slots textarea:not([readonly])').value="+JSON.stringify(answer)+";document.querySelector('#slots .actions button').click();return true");
  await switchTo(viewerHandle);
  await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2&&!document.getElementById('zoom').disabled"),20000);
+ await switchTo(hostHandle);await wait(()=>exec("return document.querySelector('.slot-stats')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return !document.getElementById('save-report').disabled"),true);await switchTo(viewerHandle);
  const dimensions=await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}");
  assert.equal(await exec("const z=document.getElementById('zoom');z.value='200';z.dispatchEvent(new Event('change'));return document.getElementById('screen').classList.contains('zoom-200')"),true);
  assert.equal(await exec("document.getElementById('freeze').click();return !document.getElementById('frozen').hidden&&document.getElementById('video').hidden"),true);

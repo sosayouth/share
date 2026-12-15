@@ -1,0 +1,35 @@
+// Per-peer adaptation based on observed path quality, not low bitrate of static slides.
+import {qualityProfile} from './quality.js';
+import {videoSample} from './field-diagnostics.js';
+const finiteMetric=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max?Math.round(x):null;
+export function peerMetrics(stats,previous=null){
+ const v=videoSample(stats,'host',previous);
+ let pair=null;
+ for(const r of stats.values())if(r.type==='transport'&&r.selectedCandidatePairId){pair=stats.get(r.selectedCandidatePairId);if(pair)break;}
+ if(!pair)for(const r of stats.values())if(r.type==='candidate-pair'&&r.state==='succeeded'&&r.nominated){pair=r;break;}
+ const local=pair&&stats.get(pair.localCandidateId),remote=pair&&stats.get(pair.remoteCandidateId);
+ const kinds=['host','srflx','prflx','relay'];
+ const type=x=>kinds.includes(x)?x:'unknown';
+ return {next:v.next,metrics:{video:v.sample,rttMs:finiteMetric(pair?.currentRoundTripTime*1000,60000),availableKbps:finiteMetric(pair?.availableOutgoingBitrate/1000,1e7),local:type(local?.candidateType),remote:type(remote?.candidateType)}};
+}
+export function createRatePolicy(name='standard',{enabled=true,now=Date.now}={}){
+ const ceiling=qualityProfile(name).bitrate;
+ const ladder=[175000,250000,350000,500000,750000,1000000,1500000].filter(x=>x<=ceiling);
+ let index=ladder.length-1,bad=0,good=0,last=-Infinity;
+ return {get cap(){return ladder[index];},observe(m){
+  if(!enabled||!m){bad=good=0;return null;}
+  const cap=ladder[index],rtt=m.rttMs,bw=m.availableKbps;
+  // Missing stats, or low encoded bitrate alone, must not trigger a change.
+  const degraded=(rtt!==null&&rtt!==undefined&&rtt>=350)||(bw!==null&&bw!==undefined&&bw>0&&bw*1000<cap*.7);
+  const healthy=rtt!==null&&rtt!==undefined&&rtt<150&&bw!==null&&bw!==undefined&&bw*1000>=((ladder[index+1]??cap)*1.3);
+  bad=degraded?bad+1:0;good=!degraded&&healthy?good+1:0;
+  if(now()-last<15000)return null;
+  if(bad>=3&&index>0)return ladder[index-1];
+  if(good>=5&&index<ladder.length-1)return ladder[index+1];
+  return null;
+ },commit(cap){const i=ladder.indexOf(cap);if(i<0||Math.abs(i-index)!==1)throw Error('Invalid adaptation step');index=i;last=now();bad=good=0;},reset(){bad=good=0;}};
+}
+export async function applyRateCap(sender,cap){
+ if(!sender?.getParameters||!sender?.setParameters)return false;
+ try{const p=sender.getParameters();if(p.encodings?.length!==1)return false;p.encodings[0].maxBitrate=cap;await sender.setParameters(p);return true;}catch{return false;}
+}
