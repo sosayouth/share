@@ -1,0 +1,25 @@
+name: SHARE web pilot
+on:
+  push:
+    branches: [web-pilot]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check
+      - run: npm test
+      - run: node tests/browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-web-pilot
+          path: docs/
+          include-hidden-files: true
+          retention-days: 30
