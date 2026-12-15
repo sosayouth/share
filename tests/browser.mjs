@@ -33,6 +33,7 @@ try{
  await exec("document.getElementById('trial-quality').value='slides';document.getElementById('approved').click();document.getElementById('sender').click();return true");
  assert.equal(await exec("return document.getElementById('trial-quality').disabled"),true);
  const offer=await until(()=>exec("return document.getElementById('outgoing').value||null"),15000);assert.match(await exec("return document.getElementById('remaining-time').textContent"),/^[0-5]:[0-5][0-9]$/);assert.match(await exec("return document.getElementById('live-monitor').textContent"),/연결문 교환/);
+ assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);assert.equal(await exec("return document.getElementById('fullscreen').disabled"),false);
  const host=await wd('GET','/session/'+session+'/window');
  const viewer=(await wd('POST','/session/'+session+'/window/new',{type:'tab'})).handle;
  await wd('POST','/session/'+session+'/window',{handle:viewer});
@@ -45,7 +46,7 @@ try{
  await wd('POST','/session/'+session+'/window',{handle:viewer});
  const evidence=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.gate.videoObserved?j:null"),30000);
  assert.equal(evidence.gate.separateDevicesVerified,false);assert.equal(evidence.gate.continuous60s,false);assert.ok(evidence.evidence.video.framesDecoded>=3);
- assert.ok(!/candidate:|v=0|a=ice-/.test(JSON.stringify(evidence)));
+ assert.ok(!/candidate:|v=0|a=ice-/.test(JSON.stringify(evidence)));assert.equal(await exec("return document.getElementById('fullscreen').disabled"),false);assert.ok(Number.isFinite(evidence.evidence.lastStatsMs));
  const full=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.gate.continuous60s?j:null"),85000);
  await until(()=>exec("return document.getElementById('live-monitor').dataset.state==='viewer-continuous'"));assert.match(await exec("return document.getElementById('remaining-time').textContent"),/^[0-9]{1,2}:[0-5][0-9]$/);assert.equal(await exec("return !document.getElementById('report-save').disabled"),true);assert.ok(full.evidence.continuity.currentRunMs>=60000);assert.equal(full.gate.separateDevicesVerified,false);assert.match(full.trialRef,/^[0-9a-f]{32}$/);assert.notEqual(full.trialRef,JSON.parse(offer).session);
  await wd('POST','/session/'+session+'/window',{handle:host});
@@ -54,6 +55,7 @@ try{
  await wd('POST','/session/'+session+'/window',{handle:viewer});
  await exec("document.getElementById('end').click();return true");assert.equal(await exec("return document.getElementById('outgoing').value"),'');
  assert.equal(await exec("return document.getElementById('live-monitor').dataset.state"),'ended');assert.equal(await exec("return document.getElementById('remaining-time').textContent"),'—');console.log('SHARE_LIVE_MONITOR_PASS');
+ assert.equal(await exec("return document.getElementById('fullscreen').disabled"),true);assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);console.log('SHARE_VIEWER_LAYOUT_PASS');
  const finalViewer=await exec("return JSON.parse(document.getElementById('report').value)");assert.equal(finalViewer.evidence.reason,'user-stop');assert.equal(finalViewer.gate.continuous60s,true);assert.equal(finalViewer.trialRef,full.trialRef);
  await exec("const oldURL=URL.createObjectURL,oldClick=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{window.__savedTrial=null;b.text().then(t=>window.__savedTrial=t);return oldURL.call(URL,b)};HTMLAnchorElement.prototype.click=function(){window.__savedTrialName=this.download};try{document.getElementById('report-save').click()}finally{URL.createObjectURL=oldURL;HTMLAnchorElement.prototype.click=oldClick}return true");
  const savedViewer=await until(()=>exec("return window.__savedTrial?{name:window.__savedTrialName,data:JSON.parse(window.__savedTrial)}:null"));assert.equal(savedViewer.name,'SHARE-viewer-trial.json');assert.deepEqual(savedViewer.data,finalViewer);console.log('SHARE_STOPPED_VIEWER_EXPORT_PASS');
