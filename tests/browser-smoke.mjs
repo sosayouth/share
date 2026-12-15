@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 const root=new URL('../',import.meta.url);
-const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
+const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/quality.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
 const server=http.createServer(async(req,res)=>{const p=new URL(req.url,'http://127.0.0.1').pathname.slice(1);if(req.method!=='GET'||!allowed.has(p)){res.writeHead(404);res.end();return;}try{const body=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}});
 server.listen(0,'127.0.0.1');await once(server,'listening');
 const base='http://127.0.0.1:'+server.address().port;
@@ -29,6 +29,37 @@ try{
   assert.equal(parsed.result,'passed');assert.equal(parsed.receivers.length,3);assert.ok(parsed.receivers.every(v=>v.framesDecoded>=3&&v.route.local!=='relay'&&v.route.remote!=='relay'));
   console.log('SHARE_BROWSER_PASS '+JSON.stringify({page:p,viewers:parsed.viewers,durationMs:parsed.durationMs,receivers:parsed.receivers.map(v=>({slot:v.slot,framesDecoded:v.framesDecoded,width:v.width,height:v.height,route:v.route}))}));
  }
+
+ // UI regression: two tabs, synthetic video capture in the test harness only.
+ // No real user desktop, no external server, no authentication.
+ await navigate('group.html');
+ const hostHandle=await wd('GET','/session/'+session+'/window');
+ await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#ffffff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareTestTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('quality').value='detail';document.getElementById('quality').dispatchEvent(new Event('change'));document.getElementById('start').click();return true");
+ await wait(()=>exec("return !document.getElementById('add').disabled"));
+ assert.equal(await exec("return document.getElementById('quality').disabled"),true);
+ await exec("document.getElementById('add').click();return true");
+ const offer=await wait(()=>exec("return document.querySelector('#slots textarea[readonly]')?.value||null"),15000);
+ const newTab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});
+ const viewerHandle=newTab.handle;
+ const switchTo=handle=>wd('POST','/session/'+session+'/window',{handle});
+ await switchTo(viewerHandle);await navigate('direct.html');
+ await wait(()=>exec("return !document.getElementById('viewer').disabled"));
+ await exec("document.getElementById('viewer').click();document.getElementById('incoming').value="+JSON.stringify(offer)+";document.getElementById('apply').click();return true");
+ const answer=await wait(()=>exec("return document.getElementById('outgoing').value||null"),15000);
+ await switchTo(hostHandle);
+ await exec("document.querySelector('#slots textarea:not([readonly])').value="+JSON.stringify(answer)+";document.querySelector('#slots .actions button').click();return true");
+ await switchTo(viewerHandle);
+ await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2&&!document.getElementById('zoom').disabled"),20000);
+ const dimensions=await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}");
+ assert.equal(await exec("const z=document.getElementById('zoom');z.value='200';z.dispatchEvent(new Event('change'));return document.getElementById('screen').classList.contains('zoom-200')"),true);
+ assert.equal(await exec("document.getElementById('freeze').click();return !document.getElementById('frozen').hidden&&document.getElementById('video').hidden"),true);
+ assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden&&!document.getElementById('video').hidden"),true);
+ await exec("document.getElementById('stop').click();return true");
+ assert.equal(await exec("return document.getElementById('video').srcObject===null&&document.getElementById('zoom').value==='fit'&&document.getElementById('zoom').disabled&&document.getElementById('frozen').width===0"),true);
+ await wd('DELETE','/session/'+session+'/window');await switchTo(hostHandle);
+ await exec("document.getElementById('stop').click();clearInterval(window.__shareTestTimer);return true");
+ assert.equal(await exec("return document.getElementById('preview').srcObject===null&&document.getElementById('quality').disabled===false&&document.getElementById('slots').children.length===0"),true);
+ console.log('SHARE_CROSS_TAB_UI_PASS '+JSON.stringify(dimensions));
  await navigate('auto.html');assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  console.log('SHARE_AUTO_DISABLED_PASS');
 }finally{

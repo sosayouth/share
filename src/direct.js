@@ -1,17 +1,19 @@
 import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
 import {createTrial,videoSample,trialText} from './field-diagnostics.js';
+import {captureOptions,sendOptions,qualityText} from './quality.js';
 const $=id=>document.getElementById(id),say=(id,v)=>$(id).textContent=v;
 let current=null,epoch=0,lastReport=null;
+function setZoom(value='fit'){const allowed=['fit','125','150','200'];const z=allowed.includes(value)?value:'fit';$('zoom').value=z;$('screen').classList.remove('zoom-125','zoom-150','zoom-200');if(z!=='fit')$('screen').classList.add('zoom-'+z);if(z==='fit'){$('screen').scrollLeft=0;$('screen').scrollTop=0;}}
 function resetFrame(){$('video').hidden=false;$('frozen').hidden=true;$('frozen').width=0;$('frozen').height=0;$('freeze').disabled=true;$('resume').disabled=true;}
 function end(reason='시험 종료',code='user-stop'){
  epoch++;const r=current;current=null;
  if(r){lastReport=r.trial.finish(code);$('report').disabled=false;clearTimeout(r.timer);clearInterval(r.stats);r.abort.abort();r.pc?.close();r.stream?.getTracks().forEach(t=>t.stop());}
- $('video').srcObject=null;resetFrame();$('incoming').value=$('outgoing').value='';$('exchange').hidden=true;
+ $('video').srcObject=null;resetFrame();setZoom();$('zoom').disabled=true;$('quality').disabled=false;$('incoming').value=$('outgoing').value='';$('exchange').hidden=true;
  $('host').disabled=!supported()||!navigator.mediaDevices?.getDisplayMedia;$('viewer').disabled=!supported();$('stop').disabled=$('apply').disabled=$('copy').disabled=$('full').disabled=true;$('incoming').disabled=true;say('status',reason);say('route','연결 경로 미확인');say('stats','실측 정보 없음');
 }
 const supported=()=>!!(window.isSecureContext&&window.RTCPeerConnection&&crypto?.getRandomValues);
 function prepare(role){
- end();const r={role,run:++epoch,session:role==='host'?newSession():null,pc:new RTCPeerConnection(directConfig()),abort:new AbortController(),stream:null,timer:null,stats:null,busy:false,applied:false,trial:createTrial(role),sampleBusy:false,previousSample:null,connectedOnce:false};current=r;lastReport=null;$('report').disabled=false;
+ end();const r={role,run:++epoch,session:role==='host'?newSession():null,pc:new RTCPeerConnection(directConfig()),abort:new AbortController(),stream:null,timer:null,stats:null,busy:false,applied:false,trial:createTrial(role),sampleBusy:false,previousSample:null,connectedOnce:false};current=r;lastReport=null;$('quality').disabled=true;$('report').disabled=false;
  $('host').disabled=$('viewer').disabled=true;$('stop').disabled=false;$('exchange').hidden=false;
  r.timer=setTimeout(()=>{if(current===r)end('연결문 교환 유효시간 종료','negotiation-timeout');},300000);
  r.pc.onconnectionstatechange=()=>{
@@ -29,11 +31,11 @@ function output(r,type){if(current!==r)return;$('outgoing').value=encodeSignal({
 function enableInput(flag){$('incoming').disabled=!flag;$('apply').disabled=!flag;}
 $('host').onclick=async()=>{
  if(!supported()||current)return;let r,stream;
- try{r=prepare('host');say('inlabel','수신자에게 받은 응답문');say('outlabel','수신자에게 전달할 제안문');say('status','시험용 화면을 선택하세요.');
- stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:10,max:10}},audio:false});
+ try{const quality=$('quality').value;r=prepare('host');say('inlabel','수신자에게 받은 응답문');say('outlabel','수신자에게 전달할 제안문');say('status','시험용 화면을 선택하세요.');
+ stream=await navigator.mediaDevices.getDisplayMedia(captureOptions(quality));
  if(current!==r){stream.getTracks().forEach(t=>t.stop());return;}
  r.stream=stream;const track=stream.getVideoTracks()[0];if(!track)throw Error('화면 없음');track.contentHint='detail';track.onended=()=>{if(current===r)end('발표자가 화면 공유를 종료했습니다.','screen-ended');};
- $('video').srcObject=stream;r.pc.addTransceiver(track,{direction:'sendonly',sendEncodings:[{maxBitrate:750000}]});
+ $('video').srcObject=stream;r.pc.addTransceiver(track,sendOptions(quality));
  await r.pc.setLocalDescription(await r.pc.createOffer());await gatherIce(r.pc,{signal:r.abort.signal});if(current!==r)return;
  output(r,'offer');enableInput(true);say('status','제안문을 수신자에게 전달하고 응답문을 입력하세요.');
  }catch(e){if(current===r||!r)end('공유 준비 실패: '+e.message,'setup-failed');}
@@ -48,9 +50,10 @@ $('apply').onclick=async()=>{
  }catch(e){if(current===r)end('연결 협상 실패: '+e.message,'negotiation-failed');}finally{r.busy=false;}
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('outgoing').value);say('status','연결문 복사 완료 · 신뢰할 수 있는 상대에게만 전달하세요.');}catch{$('outgoing').select();say('status','선택된 연결문을 직접 복사하세요.');}};
-$('stop').onclick=()=>end();$('video').onloadeddata=()=>{if(current){if(current.role==='viewer'&&$('video').videoWidth>0)current.trial.markVideo();$('full').disabled=false;$('freeze').disabled=current.role!=='viewer';}};
+$('stop').onclick=()=>end();$('video').onloadeddata=()=>{if(current){if(current.role==='viewer'&&$('video').videoWidth>0)current.trial.markVideo();$('full').disabled=false;$('freeze').disabled=current.role!=='viewer';$('zoom').disabled=current.role!=='viewer';}};
 $('freeze').onclick=()=>{const v=$('video'),c=$('frozen');if(current?.role!=='viewer'||!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);v.hidden=true;c.hidden=false;$('freeze').disabled=true;$('resume').disabled=false;};
 $('resume').onclick=()=>{resetFrame();$('freeze').disabled=current?.role!=='viewer'||!$('video').videoWidth;};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{say('status','전체 화면 미지원');}};
+$('quality').onchange=()=>{$('quality-info').textContent=qualityText($('quality').value);};$('quality').onchange();$('zoom').onchange=()=>setZoom($('zoom').value);
 $('report').onclick=()=>{const record=current?.trial.snapshot()??lastReport;if(!record)return;const url=URL.createObjectURL(new Blob([trialText(record)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SHARE-field-test.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('pagehide',()=>end('페이지 종료','page-exit'));end(supported()?'역할을 선택하세요.':'HTTPS 또는 localhost와 WebRTC 지원 브라우저가 필요합니다.');

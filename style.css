@@ -7,3 +7,5 @@
 textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1px solid #b6c8d2;border-radius:7px;padding:10px;font:inherit;resize:vertical;overflow-wrap:anywhere;margin:6px 0 10px}section[hidden]{display:none}
 
 .result-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;border:1px solid #d8e2e9;padding:12px;border-radius:7px;max-height:320px;overflow:auto}#preview{margin-top:12px}#slots .panel{background:#f9fbfc}#slots h3{margin:0 0 8px}
+
+.screen{overflow:auto;max-height:72vh;background:#172c39;border-radius:8px}.screen.zoom-125 video,.screen.zoom-125 canvas{width:125%;max-width:none;max-height:none}.screen.zoom-150 video,.screen.zoom-150 canvas{width:150%;max-width:none;max-height:none}.screen.zoom-200 video,.screen.zoom-200 canvas{width:200%;max-width:none;max-height:none}.screen:fullscreen{display:block;max-height:none;height:100vh;overflow:auto}.screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{height:100vh;max-height:100vh;object-fit:contain}

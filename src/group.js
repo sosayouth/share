@@ -1,9 +1,10 @@
 import {createDirectGroup,GROUP_LIMIT} from './direct-group.js';
 import {runBrowserSelfTest} from './browser-selftest.js';
+import {captureOptions,qualityText} from './quality.js';
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 const supported=()=>!!(isSecureContext&&window.RTCPeerConnection&&globalThis.crypto?.getRandomValues);
 let group=null,generation=0,capturing=false,testing=null;const cards=new Map();
-function refreshButtons(){const busy=!!testing||capturing;$('start').disabled=busy||!!group||!supported()||!navigator.mediaDevices?.getDisplayMedia;$('add').disabled=busy||!group||group.snapshot().count>=GROUP_LIMIT;$('stop').disabled=!group&&!capturing;$('selftest').disabled=busy||!!group||!supported();$('cancel-test').disabled=!testing;}
+function refreshButtons(){const busy=!!testing||capturing;$('quality').disabled=busy||!!group;$('quality-info').textContent=qualityText(group?.snapshot().quality??$('quality').value,3);$('start').disabled=busy||!!group||!supported()||!navigator.mediaDevices?.getDisplayMedia;$('add').disabled=busy||!group||group.snapshot().count>=GROUP_LIMIT;$('stop').disabled=!group&&!capturing;$('selftest').disabled=busy||!!group||!supported();$('cancel-test').disabled=!testing;}
 function make(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 function card(s){
  const panel=make('section');panel.className='panel';const h=make('h3','수신자 슬롯 '+s.id),state=make('p','준비 중');
@@ -27,8 +28,9 @@ function render(s){
  refreshButtons();
 }
 function stop(){generation++;capturing=false;const g=group;group=null;g?.end();$('preview').srcObject=null;refreshButtons();}
-$('start').onclick=async()=>{if(group||capturing||testing)return;const run=++generation;capturing=true;refreshButtons();say('비민감 시험 화면을 선택하세요.');let stream;
- try{stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:10,max:10}},audio:false});if(run!==generation){stream.getTracks().forEach(t=>t.stop());return;}const t=stream.getVideoTracks()[0];if(!t)throw Error('영상 없음');t.contentHint='detail';group=createDirectGroup({stream,onChange:render,onEnd:reason=>{if(run===generation){group=null;$('preview').srcObject=null;say(reason);refreshButtons();}}});$('preview').srcObject=stream;render(group.snapshot());say('수신자 슬롯을 추가하세요.');}catch(e){stream?.getTracks().forEach(t=>t.stop());if(run===generation)say('공유 준비 실패: '+e.message);}finally{if(run===generation){capturing=false;refreshButtons();}}};
+$('start').onclick=async()=>{if(group||capturing||testing)return;const run=++generation,quality=$('quality').value;capturing=true;refreshButtons();say('비민감 시험 화면을 선택하세요.');let stream;
+ try{stream=await navigator.mediaDevices.getDisplayMedia(captureOptions(quality));if(run!==generation){stream.getTracks().forEach(t=>t.stop());return;}const t=stream.getVideoTracks()[0];if(!t)throw Error('영상 없음');t.contentHint='detail';group=createDirectGroup({stream,quality,onChange:render,onEnd:reason=>{if(run===generation){group=null;$('preview').srcObject=null;say(reason);refreshButtons();}}});$('preview').srcObject=stream;render(group.snapshot());say('수신자 슬롯을 추가하세요.');}catch(e){stream?.getTracks().forEach(t=>t.stop());if(run===generation)say('공유 준비 실패: '+e.message);}finally{if(run===generation){capturing=false;refreshButtons();}}};
+$('quality').onchange=refreshButtons;
 $('add').onclick=async()=>{const g=group;if(!g)return;try{await g.add();if(g===group)say('제안문을 해당 수신자에게 전달하세요.');}catch(e){if(g===group)say(e.message);}};
 $('stop').onclick=()=>{stop();say('전체 공유 종료');};
 $('selftest').onclick=async()=>{if(group||capturing||testing)return;const a=new AbortController();testing=a;refreshButtons();$('result').textContent='시험 시작';try{const result=await runBrowserSelfTest({count:3,signal:a.signal,onProgress:v=>$('result').textContent=v});$('result').textContent=JSON.stringify(result,null,2);}catch(e){$('result').textContent='자체시험 미통과: '+e.message;}finally{if(testing===a){testing=null;refreshButtons();}}};
