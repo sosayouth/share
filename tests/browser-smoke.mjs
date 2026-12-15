@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {makeLanServer} from '../server/lan.js';
-const lanOrigin='http://127.0.0.1:18789',lanKey='a'.repeat(64),lanServer=makeLanServer({origin:lanOrigin,hostKey:lanKey});lanServer.listen(18789,'127.0.0.1');await once(lanServer,'listening');
+const lanOrigin='http://127.0.0.1:18789',lanKey='a'.repeat(64),launchToken='b'.repeat(64),lanServer=makeLanServer({origin:lanOrigin,hostKey:lanKey,launchToken});lanServer.listen(18789,'127.0.0.1');await once(lanServer,'listening');
 const root=new URL('../',import.meta.url);
 const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
 const server=http.createServer(async(req,res)=>{const p=new URL(req.url,'http://127.0.0.1').pathname.slice(1);if(req.method!=='GET'||!allowed.has(p)){res.writeHead(404);res.end();return;}try{const body=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}});
@@ -65,14 +65,16 @@ try{
  console.log('SHARE_CROSS_TAB_UI_PASS '+JSON.stringify(dimensions));
 
  // Separate LAN server, automatic offer/answer exchange in actual Chrome tabs.
- await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/lan.html'});
+ await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/lan.html#launch='+launchToken});
+ await wait(()=>exec("return document.getElementById('launch-auth-status')?.textContent.includes('준비 완료')"),10000);
+ assert.equal(await exec("return !location.hash&&document.getElementById('manual-key').hidden&&document.getElementById('key').value===''"),true);console.log('SHARE_LAUNCH_AUTH_UI_PASS');
  await wait(()=>exec("return !document.getElementById('host').disabled"));
  await exec("document.getElementById('check-ready').click();return true");
  await wait(()=>exec("return !document.getElementById('save-ready').disabled&&document.getElementById('ready-output').textContent.includes('한 PC 전용')&&document.getElementById('ready-output').textContent.includes('QR 지원')"),10000);
  console.log('SHARE_READINESS_UI_PASS');
  assert.equal(await exec("return !document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('full').disabled&&document.getElementById('session-role').textContent==='시작 전'"),true);
  assert.equal(await exec("return document.getElementById('screen').hidden&&!document.getElementById('screen-placeholder').hidden&&document.getElementById('host-invitation').hidden&&!document.getElementById('quality-details').open&&!document.getElementById('report-details').open"),true);
- await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
+ await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
  assert.equal(await exec("return document.getElementById('viewer-setup').hidden&&!document.getElementById('host-setup').hidden&&document.getElementById('key').disabled&&document.getElementById('stop').textContent==='공유 종료'&&document.getElementById('session-role').textContent.includes('발표자')"),true);
  assert.equal(await exec("return !document.getElementById('host-invitation').hidden&&!document.getElementById('screen').hidden&&document.getElementById('screen-placeholder').hidden&&document.getElementById('view-heading').textContent==='내 공유 화면 미리보기'&&!document.getElementById('host-technical').open"),true);
