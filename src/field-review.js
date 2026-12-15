@@ -26,3 +26,8 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
  add('담당자 현장 확인(서로 다른 승인 장치·동일 시험·실제 화면·정상 종료)',operatorConfirmed===true);
  return {format:'SHARE_FIELD_REVIEW_V1',expected,minSeconds,result:checks.every(x=>x.ok)?'evidence-complete':'review-required',checks,receivers:rows,limitations:'시험 번호와 슬롯 일치 여부만 확인하며 보고서 진위 및 실제 장치 여부는 자동 인증하지 않음. 정식 운영 승인 아님. 관측 간격 사이의 영상 연속성·실제 지연은 보장하지 않음.'};
 }
+
+// In-memory revision guard: never publish a result for superseded inputs.
+export function createReviewRevision(){let revision=0;return {invalidate(){return ++revision;},begin(){return ++revision;},isCurrent(value){return revision===value;}};}
+// Previous valid ended report is retained separately while another attempt is made.
+export function retainEndedReport(previous,candidate){const validId=typeof candidate?.trialId==='string'&&/^[a-f0-9]{32}$/.test(candidate.trialId);const endedHost=candidate?.format==='SHARE_GROUP_V1'&&candidate.ended===true;const endedViewer=candidate?.format==='SHARE_FIELD_V1'&&candidate.role==='viewer'&&candidate.result==='video-observed'&&typeof candidate.reason==='string';return validId&&(endedHost||endedViewer)?structuredClone(candidate):previous??null;}

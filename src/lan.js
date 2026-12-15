@@ -2,9 +2,10 @@ import {makeLanApi,localInvite,readLocalInvite,createLanHost,createLanViewer,vie
 import {captureOptions,qualityText} from './quality.js';
 import {qrMatrix,drawQr} from './invite-qr.js';
 import {checkReadiness} from './readiness.js';
+import {retainEndedReport} from './field-review.js';
 import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeconds} from './peer-monitor.js';
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
-let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null,qrVisible=true,qrRevision=0,viewerStatsAt=null,viewerAdvancedAt=null,viewerFrames=null,viewerConnected=false;
+let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null,previousReport=null,qrVisible=true,qrRevision=0,viewerStatsAt=null,viewerAdvancedAt=null,viewerFrames=null,viewerConnected=false;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
 const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);
 const stateLabels={waiting:'대기',preparing:'준비 중','waiting-answer':'응답 대기',new:'협상 준비',connecting:'연결 중',connected:'연결됨',disconnected:'중단'};
@@ -18,13 +19,13 @@ function refresh(){
  $('quality-info').textContent=qualityText($('quality').value,3)+($('quality').value==='detail'?' · H.264 지원 시 요청, 연결 불가 시 표준 품질로 새 시험':'');
  $('host').disabled=busy||!secure()||!local()||!navigator.mediaDevices?.getDisplayMedia;$('join').disabled=busy||!secure()||!local();
  $('quality').disabled=$('adaptive').disabled=busy;$('lock-joins').disabled=controlBusy||role!=='host'||!hostState;$('rotate').disabled=$('lock-joins').disabled;$('copy').disabled=role!=='host'||!$('invite').value;$('qr-toggle').disabled=$('copy').disabled;$('qr-toggle').textContent=qrVisible?'QR 숨기기':'QR 표시';$('qr-toggle').setAttribute('aria-pressed',String(qrVisible));
- $('report').disabled=!lastReport&&!session;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();
+ $('report').disabled=!lastReport&&!session;$('previous-report').disabled=!previousReport;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();
 }
 function hideQr(){qrRevision++;const c=$('invite-qr');c.width=c.height=0;c.hidden=true;$('qr-status').textContent='';}
 async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
 function recovery(v){$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';}
 function reset(){recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
-function lock(r){busy=true;role=r;lastReport=null;$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
+function lock(r){busy=true;role=r;previousReport=retainEndedReport(previousReport,lastReport);lastReport=null;$('report-status').textContent='';$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
 const api=makeLanApi();
 function renderSummary(slots){const s=summarizeHostSlots(slots);$('host-connected').textContent=s.connected+'명';$('host-pending').textContent=s.pending+'명';$('host-other').textContent=s.other+'명';$('host-bandwidth').textContent=s.sendKbps===null?'미측정':(s.sendKbps/1000).toFixed(2)+' Mbps';$('host-measured').textContent=s.measured+'/'+s.connected+'명';$('host-rtt').textContent=s.maxRttMs===null?'미측정':s.maxRttMs+' ms ('+s.rttMeasured+'/'+s.connected+'명)';$('host-cap').textContent=s.capKbps===null?'미측정':(s.capKbps/1000).toFixed(2)+' Mbps ('+s.capMeasured+'/'+s.connected+'명)';}
 function slotText(x){const m=freshHostMetrics(x);return '영상 상한 '+(x.cap===null?'?':x.cap/1000)+'kbps · '+(m?'실측 '+(m.video?.kbps??'?')+'kbps · RTT '+(m.rttMs??'?')+'ms · '+(m.video?.width??'?')+'×'+(m.video?.height??'?')+' · '+(m.video?.fps??'?')+'fps · 코덱 '+(m.codec??'미확인')+' · 조정 '+x.adjustments+'회':'최근 통계 미확인');}
@@ -48,9 +49,10 @@ $('video').onloadeddata=()=>{if(role==='viewer'&&$('video').videoWidth>0){sessio
 $('zoom').onchange=()=>zoom($('zoom').value);
 $('freeze').onclick=()=>{const v=$('video'),c=$('frozen');if(role!=='viewer'||!v.videoWidth||!v.srcObject)return;try{c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);v.hidden=true;c.hidden=false;viewerControls();renderViewerHealth();}catch{clearFreeze();say('정지 화면 생성 실패');}};
 $('resume').onclick=()=>{clearFreeze();viewerControls();};
-$('report').onclick=()=>{const r=session?.report()??lastReport;if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-lan-trial.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+function saveReport(r,previous=false){if(!r){$('report-status').textContent='저장할 결과가 없습니다.';return;}try{const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=make('a');a.href=url;const kind=r.format==='SHARE_GROUP_V1'?'host':'viewer';a.download='SHARE-lan-'+kind+(previous?'-previous':'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('report-status').textContent='저장 요청 · 다운로드 목록을 확인하세요.';}catch{$('report-status').textContent='저장 실패 · 다시 시도하세요.';}}
+$('report').onclick=()=>saveReport(session?.report()??lastReport);$('previous-report').onclick=()=>saveReport(previousReport,true);
 const freshnessTimer=setInterval(()=>{if(role==='host'&&hostState){renderSummary(hostState.slots);renderRemaining();for(const p of $('slots').querySelectorAll('[data-metric-id]')){const x=hostState.slots.find(s=>String(s.id)===p.dataset.metricId);if(x)p.textContent=slotText(x);}}if(role==='viewer'){renderViewerHealth();if(viewerStatsAt===null||Date.now()-viewerStatsAt>6000||Date.now()<viewerStatsAt)$('viewer-stats').textContent='최근 영상 통계 미확인';}},1000);
-window.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);run++;void session?.stop();clearFreeze();});
+window.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);run++;void session?.stop();previousReport=lastReport=null;reset();$('report-status').textContent='';});
 
 $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
 
