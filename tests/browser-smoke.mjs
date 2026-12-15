@@ -107,6 +107,13 @@ try{
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
  assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden"),true);
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');console.log('SHARE_HOST_SUMMARY_PASS');
+ // Manual rejoin must honor both rotated invite and admission lock, then create a fresh slot.
+ await switchTo(lanTabs[0]);assert.equal(await exec("return !document.getElementById('rejoin-guide').hidden&&document.getElementById('code').value===''"),true);
+ await exec("document.getElementById('code').value="+JSON.stringify(link)+";document.getElementById('join').click();return true");await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('status').textContent.includes('최신 링크')"),15000);
+ await exec("document.getElementById('code').value="+JSON.stringify(rotated)+";document.getElementById('join').click();return true");await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('status').textContent.includes('잠겨')"),15000);
+ await switchTo(hostHandle);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');await exec("document.getElementById('lock-joins').click();return true");await wait(()=>exec("return document.getElementById('admission').textContent==='신규 참여 허용'"),15000);
+ await switchTo(lanTabs[0]);await exec("document.getElementById('code').value="+JSON.stringify(rotated)+";document.getElementById('join').click();return true");await wait(()=>exec("const v=document.getElementById('video');return v.srcObject!==null&&v.videoWidth>0"),25000);assert.equal(await exec("return document.getElementById('rejoin-guide').hidden"),true);
+ await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('host-connected').textContent==='3명'&&!!document.querySelector('#slots .kick[data-id=\"4\"]')"),15000);console.log('SHARE_MANUAL_REJOIN_POLICY_PASS');
  await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));
  console.log('SHARE_LAN_OPERATIONS_PASS');
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}
