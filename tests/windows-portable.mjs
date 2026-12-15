@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,appendFile,stat,truncate} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
 assert.equal(process.platform,'win32');
 const cwd=fileURLToPath(new URL('../dist/windows-portable/',import.meta.url));
 const system=join(process.env.SystemRoot,'System32'),cmd=join(system,'cmd.exe');
-const env={...process.env,PATH:system,Path:system,NODE_OPTIONS:'',NODE_PATH:'',SHARE_LAN:'1'};
+const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!['path','node_options','node_path','psmodulepath'].includes(k.toLowerCase())));
+Object.assign(env,{PATH:system,NODE_OPTIONS:'',NODE_PATH:'',PSModulePath:'',SHARE_LAN:'1'});
+assert.equal(spawnSync(join(system,'where.exe'),['node'],{cwd,env,encoding:'utf8'}).status,1,'System Node must not be on PATH');
 const run=arg=>spawnSync(cmd,['/d','/c','SHARE.cmd '+arg],{cwd,env,encoding:'utf8',timeout:30000});
 const check=run('--check');assert.equal(check.status,0,check.stdout+'\n'+check.stderr);assert.match(check.stdout,/SHARE package verified/);
 assert.equal(run('--ready').status,0);assert.equal(run('--unknown').status,2);
@@ -17,6 +19,9 @@ try{await writeFile(p,Buffer.concat([original,Buffer.from('/* integrity test */'
 const occupied=createServer();occupied.listen({host:'127.0.0.1',port:8788,exclusive:true});await once(occupied,'listening');
 try{assert.equal(run('--ready').status,1);assert.equal(run('--no-browser').status,1);}finally{await new Promise(r=>occupied.close(r));}
 const node=join(cwd,'runtime','node.exe');
+const size=(await stat(node)).size;
+try{await appendFile(node,Buffer.from('CI tamper test'));const bad=run('--check');assert.equal(bad.status,1);assert.match(bad.stdout,/runtime missing or integrity check failed/);}finally{await truncate(node,size);}
+assert.equal(run('--check').status,0);
 const child=spawn(node,['app/portable-start.mjs','--no-browser'],{cwd,env,stdio:['ignore','pipe','pipe']});
 let output='';child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
 try{
