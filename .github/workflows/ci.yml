@@ -45,3 +45,28 @@ jobs:
           { sed '/^create extension pg_cron/,$d' supabase/applied/20261211052032_share_signal_cleanup_and_role_v1.sql; echo 'commit;'; } | docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/cleanup-role-test.sql
           sed 's/set role service_role;/set role share_signal_executor;/' tests/sql/signal-test.sql | docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
+
+  browser-check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify installed browser
+        run: |
+          google-chrome --version
+          chromedriver --version
+      - run: npm run build:portable
+      - run: npm run test:browser
+      - name: Package offline field lab
+        run: |
+          cd dist/portable
+          zip -q ../SHARE-field-lab.zip index.html direct.html group.html START_HERE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-field-lab
+          path: dist/SHARE-field-lab.zip
+          retention-days: 3

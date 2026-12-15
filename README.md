@@ -1,4 +1,4 @@
-# SHARE V0.2.6 — 기술검증판
+# SHARE V0.2.7 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 무료 운영 설계 변경 (2026-12-11)
@@ -51,3 +51,6 @@ docs/ARCHITECTURE.md 및 docs/NEXT_GATE.md 참조. 실제 외부 중계, 기관 
 
 ## V0.2.6 다중 직접 연결
 발표자 1명·수신자 최대 3명 수동 연결 시험 및 같은 브라우저 합성 영상 자체시험 코드. 실제 브라우저 송수신 미검증, 자동 접속 비활성 유지. [시험 안내](docs/GROUP_FIELD_TEST.md).
+
+## V0.2.7 배포 및 실제 브라우저 검사 준비
+npm run build:portable / npm run test:browser (ChromeDriver 환경). GitHub Pages 비활성 확인, 공개 표준 runner에 별도 브라우저 검사 및 현장 ZIP 생성 job 추가. [검증 기준](docs/BROWSER_RELEASE_GATE.md).
