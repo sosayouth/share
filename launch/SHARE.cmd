@@ -6,7 +6,7 @@ set "NODE_PATH="
 set "SHARE_LAN=0"
 set "NODE_EXE=%~dp0runtime\node.exe"
 if not exist "%NODE_EXE%" goto invalid
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "if ((Get-FileHash -LiteralPath $env:NODE_EXE -Algorithm SHA256).Hash -ne 'f691be7921d1e32d13307f3ed4ef16958d2ea36b69586c5a51043cbd220ca825') {exit 1}"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; try {$sha=[System.Security.Cryptography.SHA256]::Create(); $stream=[System.IO.File]::OpenRead($env:NODE_EXE); try {$actual=[System.BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')} finally {$stream.Dispose(); $sha.Dispose()}; if ($actual -ne 'f691be7921d1e32d13307f3ed4ef16958d2ea36b69586c5a51043cbd220ca825') {exit 1}; exit 0} catch {exit 1}"
 if errorlevel 1 goto invalid
 if /i "%~1"=="--check" goto check
 if /i "%~1"=="--ready" goto ready
