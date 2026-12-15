@@ -7,6 +7,7 @@ import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeco
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null,previousReport=null,qrVisible=true,qrRevision=0,viewerStatsAt=null,viewerAdvancedAt=null,viewerFrames=null,viewerConnected=false,closingUi=false;
 let diagnosticMetrics=null,signalRecovering=false;
+let joinMode='both',joinDisplayRevision=0,joinQrLink=null;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
 const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);
 const stateLabels={waiting:'대기',preparing:'준비 중','waiting-answer':'응답 대기',new:'협상 준비',connecting:'연결 중',connected:'연결됨',disconnected:'중단'};
@@ -31,12 +32,43 @@ function refresh(){
  $('quality-info').textContent=qualityText($('quality').value,3)+($('quality').value==='detail'?' · H.264 지원 시 요청, 연결 불가 시 표준 품질로 새 시험':'');
  $('host').disabled=busy||!secure()||!local()||!navigator.mediaDevices?.getDisplayMedia;$('join').disabled=busy||!secure()||!local();
  $('quality').disabled=$('adaptive').disabled=busy;$('lock-joins').disabled=controlBusy||role!=='host'||!hostState;$('rotate').disabled=$('lock-joins').disabled;$('copy').disabled=role!=='host'||!$('invite').value;$('qr-toggle').disabled=$('copy').disabled;$('qr-toggle').textContent=qrVisible?'QR 숨기기':'QR 표시';$('qr-toggle').setAttribute('aria-pressed',String(qrVisible));
- $('report').disabled=!lastReport&&!session;$('previous-report').disabled=!previousReport;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();renderDiagnostics();
+ $('report').disabled=!lastReport&&!session;$('previous-report').disabled=!previousReport;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();renderDiagnostics();renderJoinDisplay();
 }
+function clearJoinDisplay(){joinDisplayRevision++;joinQrLink=null;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;$('join-display-state').textContent='';$('join-display-note').textContent='';$('join-display-count').textContent='';}
+function closeJoinDisplay(){const d=$('join-display');clearJoinDisplay();if(document.fullscreenElement===d)document.exitFullscreen?.().catch(()=>{});if(d.open)d.close();}
+function renderJoinDisplay(){
+ const d=$('join-display'),link=$('invite').value;
+ $('join-display-open').disabled=role!=='host'||!link||controlBusy;
+ if(!d.open)return;
+ if(role!=='host'||!link){closeJoinDisplay();return;}
+ const loopback=['127.0.0.1','localhost'].includes(location.hostname);
+ const expired=!Number.isFinite(hostState?.deadline)||hostState.deadline<=Date.now();
+ const blocked=controlBusy||expired||hostState?.locked!==false||signalRecovering;
+ $('join-display-count').textContent=(hostState?.slots?.filter(x=>x.state==='connected').length??0)+'명 연결 · 최대 3명';
+ $('join-display-note').textContent=loopback?'한 PC 전용 시험입니다. 다른 기기 접속에는 기관 승인 HTTPS가 필요합니다.':'승인된 기관 네트워크 안에서만 참여하세요. 주소와 QR을 외부에 공유하지 마세요.';
+ $('join-display-state').textContent=controlBusy?'참여 정보 갱신 중':expired?'참여 가능 시간 확인 중 또는 만료':signalRecovering?'서버 상태 재확인 중':hostState?.locked!==false?'신규 참여가 잠겨 있습니다.':hostState.count>=3?'현재 참여 정원이 찼습니다.':'참여 주소 또는 QR을 사용하세요.';
+ if(blocked){joinDisplayRevision++;joinQrLink=null;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;return;}
+ $('join-display-content').hidden=false;
+ const wantsQr=joinMode!=='url',wantsUrl=joinMode!=='qr';
+ $('join-display-url-wrap').hidden=!wantsUrl;$('join-display-url').textContent=wantsUrl?link:'';
+ $('join-display-qr-wrap').hidden=!wantsQr;
+ if(!wantsQr){joinDisplayRevision++;joinQrLink=null;const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;return;}
+ if(joinQrLink===link)return;
+ joinQrLink=link;const rev=++joinDisplayRevision,c=$('join-display-qr');c.width=c.height=0;c.hidden=true;
+ void import('../vendor/qrcode.mjs').then(m=>{if(rev!==joinDisplayRevision||!d.open||role!=='host'||$('invite').value!==link||joinMode==='url')return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(rev===joinDisplayRevision&&d.open){$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';}});
+}
+function setJoinMode(mode){joinMode=mode;for(const x of ['both','url','qr'])$('join-mode-'+x).setAttribute('aria-pressed',String(x===mode));renderJoinDisplay();}
+$('join-display-open').onclick=()=>{if($('join-display-open').disabled)return;const d=$('join-display');if(!d.open){d.showModal();setJoinMode('both');}};
+for(const x of ['both','url','qr'])$('join-mode-'+x).onclick=()=>setJoinMode(x);
+$('join-display-close').onclick=closeJoinDisplay;
+$('join-display').addEventListener('cancel',e=>{e.preventDefault();closeJoinDisplay();});
+$('join-display').addEventListener('close',clearJoinDisplay);
+$('join-display-full').onclick=async()=>{const d=$('join-display');try{if(document.fullscreenElement===d)await document.exitFullscreen();else await d.requestFullscreen();}catch{$('join-display-note').textContent='전체 화면 기능이 지원되지 않습니다. 현재 큰 안내 화면을 사용하세요.';}};
+document.addEventListener('fullscreenchange',()=>{$('join-display-full').textContent=document.fullscreenElement===$('join-display')?'전체 화면 해제':'전체 화면';});
 function hideQr(){qrRevision++;const c=$('invite-qr');c.width=c.height=0;c.hidden=true;$('qr-status').textContent='';}
 async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
-function recovery(v){signalRecovering=!!v;$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';renderDiagnostics();}
-function reset(){diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
+function recovery(v){signalRecovering=!!v;$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';renderDiagnostics();renderJoinDisplay();}
+function reset(){closeJoinDisplay();diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
 function lock(r){diagnosticMetrics=null;busy=true;role=r;previousReport=retainEndedReport(previousReport,lastReport);lastReport=null;$('report-status').textContent='';$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
 const api=makeLanApi();
 function renderSummary(slots){const s=summarizeHostSlots(slots);$('host-connected').textContent=s.connected+'명';$('host-pending').textContent=s.pending+'명';$('host-other').textContent=s.other+'명';$('host-bandwidth').textContent=s.sendKbps===null?'미측정':(s.sendKbps/1000).toFixed(2)+' Mbps';$('host-measured').textContent=s.measured+'/'+s.connected+'명';$('host-rtt').textContent=s.maxRttMs===null?'미측정':s.maxRttMs+' ms ('+s.rttMeasured+'/'+s.connected+'명)';$('host-cap').textContent=s.capKbps===null?'미측정':(s.capKbps/1000).toFixed(2)+' Mbps ('+s.capMeasured+'/'+s.connected+'명)';}
@@ -45,7 +77,7 @@ function renderRemaining(){const n=remainingTrialSeconds(hostState?.deadline);$(
 function renderHost(v){hostState=v;renderDiagnostics();renderSummary(v.slots);renderRemaining();$('count').textContent=v.slots.filter(x=>x.state==='connected').length+'명 / '+v.count+'개 슬롯';$('admission').textContent=v.locked?'잠금 · 기존 연결 유지':'신규 참여 허용';$('lock-joins').textContent=v.locked?'참여 허용':'참여 잠금';$('expires').textContent=v.deadline?new Date(v.deadline).toLocaleTimeString('ko-KR')+'까지':'대기';
  const list=$('slots'),existing=new Map([...list.children].map(li=>[li.dataset.slotId,li]));for(const x of v.slots){const id=String(x.id);let li=existing.get(id);if(!li){li=make('li');li.className='lan-slot';li.dataset.slotId=id;const title=make('strong'),p=make('p'),button=make('button','개별 종료');p.dataset.metricId=id;button.className='secondary kick';button.dataset.id=id;button.onclick=()=>void command(async s=>{const current=run;await s.kick(x.id);if(current===run&&session===s)say('수신자 '+x.id+' 연결 종료');});li.append(title,p,button);list.append(li);}existing.delete(id);li.children[0].textContent='수신자 '+id+' · '+(stateLabels[x.state]??'연결 확인 중');li.children[1].textContent=slotText(x);li.children[2].disabled=controlBusy;}for(const li of existing.values())li.remove();refresh();}
 async function command(fn){if(controlBusy||role!=='host'||!session)return;const s=session,current=run;controlBusy=true;refresh();for(const b of $('slots').querySelectorAll('button'))b.disabled=true;try{await fn(s);}catch(e){if(current===run)say(e.message);}finally{if(current===run){controlBusy=false;if(hostState)renderHost(hostState);else refresh();}}}
-function concealSession(){diagnosticMetrics=null;hideQr();$('invite').value=$('key').value=$('code').value='';$('video').srcObject=null;viewerConnected=false;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;clearFreeze();zoom();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
+function concealSession(){closeJoinDisplay();diagnosticMetrics=null;hideQr();$('invite').value=$('key').value=$('code').value='';$('video').srcObject=null;viewerConnected=false;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;clearFreeze();zoom();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
 async function stop(){if($('stop').disabled||closingUi)return;const current=++run,wasViewer=role==='viewer',s=session;closingUi=true;session=null;role=null;hostState=null;controlBusy=true;concealSession();$('slots').replaceChildren();renderSummary([]);$('count').textContent='0명';$('host-remaining').textContent='—';$('stop').disabled=true;refresh();say('영상 및 초대 화면 종료 · 서버 정리 확인 중');let failed=false;try{await s?.stop();}catch{failed=true;}finally{if(current===run){lastReport=s?.report()??lastReport;reset();say(failed?'화면 종료 · 서버 정리 결과 미확인':'종료 · 서버 정리 요청 처리 완료');$('rejoin-guide').hidden=!wasViewer;}}}
 const invite=readLocalInvite(location.href,location.origin);reset();if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch{}}if(invite)$('code').value=invite;
 $('host').onclick=async()=>{if(busy)return;const key=$('key').value,quality=$('quality').value,adaptive=$('adaptive').checked;if(!/^[a-f0-9]{64}$/.test(key)){say('발표자 전용 키를 확인하세요.');return;}const current=++run;lock('host');$('key').value='';let stream;
@@ -67,7 +99,7 @@ $('freeze').onclick=()=>{const v=$('video'),c=$('frozen');if(role!=='viewer'||!v
 $('resume').onclick=()=>{clearFreeze();viewerControls();};
 function saveReport(r,previous=false){if(!r){$('report-status').textContent='저장할 결과가 없습니다.';return;}try{const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=make('a');a.href=url;const kind=r.format==='SHARE_GROUP_V1'?'host':'viewer';a.download='SHARE-lan-'+kind+(previous?'-previous':'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('report-status').textContent='저장 요청 · 다운로드 목록을 확인하세요.';}catch{$('report-status').textContent='저장 실패 · 다시 시도하세요.';}}
 $('report').onclick=()=>saveReport(session?.report()??lastReport);$('previous-report').onclick=()=>saveReport(previousReport,true);
-let freshnessTimer=null;function startFreshness(){if(freshnessTimer!==null)return;freshnessTimer=setInterval(()=>{renderDiagnostics();if(role==='host'&&hostState){renderSummary(hostState.slots);renderRemaining();for(const p of $('slots').querySelectorAll('[data-metric-id]')){const x=hostState.slots.find(s=>String(s.id)===p.dataset.metricId);if(x)p.textContent=slotText(x);}}if(role==='viewer'){renderViewerHealth();if(viewerStatsAt===null||Date.now()-viewerStatsAt>6000||Date.now()<viewerStatsAt)$('viewer-stats').textContent='최근 영상 통계 미확인';}},1000);}
+let freshnessTimer=null;function startFreshness(){if(freshnessTimer!==null)return;freshnessTimer=setInterval(()=>{renderDiagnostics();renderJoinDisplay();if(role==='host'&&hostState){renderSummary(hostState.slots);renderRemaining();for(const p of $('slots').querySelectorAll('[data-metric-id]')){const x=hostState.slots.find(s=>String(s.id)===p.dataset.metricId);if(x)p.textContent=slotText(x);}}if(role==='viewer'){renderViewerHealth();if(viewerStatsAt===null||Date.now()-viewerStatsAt>6000||Date.now()<viewerStatsAt)$('viewer-stats').textContent='최근 영상 통계 미확인';}},1000);}
 startFreshness();
 window.addEventListener('online',renderDiagnostics);window.addEventListener('offline',renderDiagnostics);
 window.addEventListener('pagehide',()=>{clearInterval(freshnessTimer);freshnessTimer=null;run++;void session?.stop().catch(()=>{});previousReport=lastReport=null;reset();$('report-status').textContent='';});
