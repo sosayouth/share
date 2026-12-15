@@ -24,7 +24,7 @@ jobs:
       - run: npm run check
       - run: npm test
   postgres-check:
-    if: (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && ((github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     services:
@@ -55,7 +55,7 @@ jobs:
           sed 's/set role service_role;/set role share_signal_executor;/' tests/sql/signal-test.sql | docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
 
   browser-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -92,7 +92,7 @@ jobs:
           retention-days: 3
 
   capacity-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -109,7 +109,7 @@ jobs:
           retention-days: 3
 
   signal-soak-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     strategy:
@@ -132,7 +132,7 @@ jobs:
           retention-days: 3
 
   detail-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -150,7 +150,7 @@ jobs:
           path: dist/SHARE-detail-result.json
           retention-days: 3
   windows-package-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
@@ -165,7 +165,7 @@ jobs:
       - run: npm run test:package
 
   detail-soak-check:
-    if: github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     steps:
@@ -185,7 +185,7 @@ jobs:
           retention-days: 3
 
   verified-candidate:
-    if: github.event.repository.private == false && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: [check, postgres-check, browser-check, capacity-check, signal-soak-check, detail-check, windows-package-check, detail-soak-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -206,7 +206,7 @@ jobs:
           retention-days: 30
 
   experimental-30-viewer:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -225,7 +225,7 @@ jobs:
           retention-days: 3
 
   experimental-30-viewer-720p:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -245,7 +245,7 @@ jobs:
           retention-days: 3
 
   experimental-30-viewer-codecs:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -270,7 +270,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-sustained:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -303,7 +303,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-content:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -329,7 +329,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-rejoin:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.ref != 'refs/heads/lab-30-viewers' || (!((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))) && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -351,7 +351,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-motion-bitrate:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -378,7 +378,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-slides-10min:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && !((github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[share-hour-soak]') || contains(github.event.head_commit.message, '[share-two-hour-soak]')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -401,7 +401,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-slides-30min:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && ((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]')))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && ((github.event_name == 'workflow_dispatch' && inputs.suite == 'long') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-long-soak]'))))
     needs: [check, experimental-h264-slides-10min]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -425,7 +425,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-motion-360p:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]'))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-motion-360]')))
     needs: [check]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -448,7 +448,7 @@ jobs:
           retention-days: 3
 
   experimental-h264-slides-60min:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]'))
+    if: github.ref != 'refs/heads/long-soak-prep' && (github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && (github.event_name == 'push' && contains(github.event.head_commit.message, '[share-hour-soak]')))
     needs: [check]
     runs-on: ubuntu-24.04
     timeout-minutes: 72
@@ -469,4 +469,52 @@ jobs:
         with:
           name: SHARE-experimental-h264-slides-60min-result
           path: dist/SHARE-signal-soak-30-720p-h264-3600s-slides.json
+          retention-days: 3
+
+  experimental-h264-slides-120min:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'push' && contains(github.event.head_commit.message, '[share-two-hour-soak]')
+    needs: [check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 132
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '30'
+          SHARE_SOAK_RESOLUTION: '720'
+          SHARE_SOAK_CODEC: H264
+          SHARE_SOAK_WORKLOAD: slides
+          SHARE_SOAK_HOLD_MS: '7200000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-h264-slides-120min-result
+          path: dist/SHARE-signal-soak-30-720p-h264-7200s-slides.json
+          retention-days: 3
+
+  experimental-h264-slides-240min:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'push' && contains(github.event.head_commit.message, '[share-two-hour-soak]')
+    needs: [check, experimental-h264-slides-120min]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 252
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '30'
+          SHARE_SOAK_RESOLUTION: '720'
+          SHARE_SOAK_CODEC: H264
+          SHARE_SOAK_WORKLOAD: slides
+          SHARE_SOAK_HOLD_MS: '14400000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-h264-slides-240min-result
+          path: dist/SHARE-signal-soak-30-720p-h264-14400s-slides.json
           retention-days: 3
