@@ -155,3 +155,23 @@ jobs:
       - run: npm run build:lan
       - run: npm run test:windows
       - run: npm run test:package
+
+  detail-soak-check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '20'
+          SHARE_SOAK_PROFILE: detail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-signal-soak-20-detail-result
+          path: dist/SHARE-signal-soak-20-detail.json
+          retention-days: 3

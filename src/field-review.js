@@ -7,8 +7,12 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
  add('발표자 종료 보고서',host?.format==='SHARE_GROUP_V1'&&host.ended===true&&finite(host.durationMs,minimum,900000+10000));
  add('발표자 최대 동시 연결',host?.peakConnected===expected);
  add('수신자 보고서 수',viewers.length===expected);
- const distinct=new Set(viewers.map(v=>JSON.stringify([v?.durationMs,v?.firstVideoMs,v?.firstConnectedMs,v?.interruptions,v?.video?.framesDecoded,v?.continuity?.longestRunMs])));
- add('완전히 동일한 수신 보고서 중복 없음',distinct.size===viewers.length);
+ const trialId=host?.trialId;
+ const validId=typeof trialId==='string'&&/^[a-f0-9]{32}$/.test(trialId);
+ add('동일 시험 번호',validId&&viewers.every(v=>v?.trialId===trialId));
+ const ids=viewers.map(v=>v?.admissionSlot);
+ const hostSlots=new Set(Array.isArray(host?.receivers)?host.receivers.filter(r=>r?.connected===true).map(r=>r.admissionSlot):[]);
+ add('수신 슬롯 중복 없음 및 발표자 기록 일치',ids.every(id=>Number.isInteger(id)&&id>=1&&id<=30&&hostSlots.has(id))&&new Set(ids).size===ids.length);
  const rows=viewers.map((v,i)=>{
   const received=v?.format==='SHARE_FIELD_V1'&&v.role==='viewer'&&v.result==='video-observed'&&finite(v.firstVideoMs)&&finite(v.durationMs,minimum,910000)&&v.durationMs-v.firstVideoMs>=minimum;
   const direct=v?.route?.local==='host'&&v.route.remote==='host'&&['udp','tcp'].includes(v.route.protocol);
@@ -20,5 +24,5 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
   return {slot:i+1,observedVideoSeconds:received?Math.floor((v.durationMs-v.firstVideoMs)/1000):null,continuousSampleSeconds:sustained?Math.floor(c.longestRunMs/1000):null,width:video?v.video.width:null,height:video?v.video.height:null,interruptions:finite(v?.interruptions)?v.interruptions:null};
  });
  add('담당자 현장 확인(서로 다른 승인 장치·동일 시험·실제 화면·정상 종료)',operatorConfirmed===true);
- return {format:'SHARE_FIELD_REVIEW_V1',expected,minSeconds,result:checks.every(x=>x.ok)?'evidence-complete':'review-required',checks,receivers:rows,limitations:'보고서 간 동일 세션 및 실제 장치 여부를 자동 인증하지 않음. 정식 운영 승인 아님. 관측 간격 사이의 영상 연속성·실제 지연은 보장하지 않음.'};
+ return {format:'SHARE_FIELD_REVIEW_V1',expected,minSeconds,result:checks.every(x=>x.ok)?'evidence-complete':'review-required',checks,receivers:rows,limitations:'시험 번호와 슬롯 일치 여부만 확인하며 보고서 진위 및 실제 장치 여부는 자동 인증하지 않음. 정식 운영 승인 아님. 관측 간격 사이의 영상 연속성·실제 지연은 보장하지 않음.'};
 }
