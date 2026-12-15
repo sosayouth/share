@@ -7,7 +7,7 @@ const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 export class SignalError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(s,m)=>{throw new SignalError(s,m)};
 function boundedBroker({hostKey,now=Date.now,limit}={}){
- if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>20)throw Error('Invalid local server configuration');
+ if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>30)throw Error('Invalid local server configuration');
  const hostHash=digest(hostKey);let room=null;const TTL=900000,SLOT_TTL=300000,LEASE=120000;
  const clear=()=>{room=null;};
  function refresh(){const t=now();if(room&&(room.expires<=t||room.lease<=t))clear();if(room)for(const [id,x] of room.slots)if(x.expires<=t||x.lease<=t)room.slots.delete(id);}
@@ -34,4 +34,4 @@ function boundedBroker({hostKey,now=Date.now,limit}={}){
 
 // Normal application admission stays capped at three. Larger broker is for loopback CI only.
 export function createLanBroker(options={}){const limit=options.limit??3;if(!Number.isInteger(limit)||limit<1||limit>3)throw Error('Invalid local server configuration');return boundedBroker({...options,limit});}
-export function createSyntheticBroker(options={}){if(![5,10,20].includes(options.limit))throw Error('Invalid synthetic trial configuration');return boundedBroker(options);}
+export function createSyntheticBroker(options={}){if(![5,10,20,30].includes(options.limit))throw Error('Invalid synthetic trial configuration');return boundedBroker(options);}

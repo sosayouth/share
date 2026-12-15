@@ -196,3 +196,22 @@ jobs:
           name: SHARE-verified-field-candidate
           path: dist/verified/
           retention-days: 30
+
+  experimental-30-viewer:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '30'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-30-result
+          path: dist/SHARE-signal-soak-30.json
+          retention-days: 3
