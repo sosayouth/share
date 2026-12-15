@@ -45,3 +45,7 @@ export function summarizeHostSlots(slots,now=Date.now()){
  const rtts=connected.map(s=>freshHostMetrics(s,now)?.rttMs).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=60000);
  return {slots:slots.length,connected:connected.length,pending:slots.filter(s=>['waiting','preparing','waiting-answer','new','connecting'].includes(s.state)).length,other:slots.filter(s=>s.state!=='connected'&&!['waiting','preparing','waiting-answer','new','connecting'].includes(s.state)).length,measured:values.length,sendKbps:values.length?Math.round(values.reduce((a,b)=>a+b,0)):null,capMeasured:caps.length,capKbps:caps.length?Math.round(caps.reduce((a,b)=>a+b,0)/1000):null,rttMeasured:rtts.length,maxRttMs:rtts.length?Math.max(...rtts):null,remoteRenderingVerified:false};
 }
+
+// Display-only observation; a fresh statistic is not proof of a moving video.
+export function viewerFrameStatus({connected=false,observedAt=null,advancedAt=null,now=Date.now(),frozen=false}={}){if(frozen)return 'frozen';if(!connected)return 'disconnected';const recent=t=>Number.isFinite(t)&&Number.isFinite(now)&&now>=t&&now-t<=6000;if(!recent(observedAt))return 'unconfirmed';return recent(advancedAt)?'progressing':'no-progress';}
+export function remainingTrialSeconds(deadline,now=Date.now()){return Number.isFinite(deadline)&&Number.isFinite(now)?Math.max(0,Math.ceil((deadline-now)/1000)):null;}

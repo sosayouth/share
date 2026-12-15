@@ -85,7 +85,7 @@ try{
   lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
  }
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
- await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);assert.match(await exec("return document.getElementById('host-controls').textContent"),/6초 이내/);
+ await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);assert.match(await exec("return document.getElementById('host-controls').textContent"),/6초 이내/);assert.match(await exec("return document.getElementById('host-remaining').textContent"),/^[0-9]{1,2}:[0-5][0-9]$/);await exec("window.__keptKick=document.querySelector('#slots .kick');return true");await sleep(3500);assert.equal(await exec("return window.__keptKick===document.querySelector('#slots .kick')"),true);console.log('SHARE_STABLE_HOST_CONTROLS_PASS');
  await exec("document.getElementById('lock-joins').click();return true");
  await wait(()=>exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
  await exec("document.getElementById('rotate').click();return true");
@@ -102,7 +102,7 @@ try{
  await wd('POST','/session/'+session+'/window/rect',{width:oldRect.width,height:oldRect.height});
  console.log('SHARE_NARROW_VIEW_FOCUS_PASS');
  assert.equal(await exec("const z=document.getElementById('zoom');z.value='150';z.dispatchEvent(new Event('change'));document.getElementById('freeze').click();return document.getElementById('screen').classList.contains('zoom-150')&&!document.getElementById('frozen').hidden"),true);
- assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);
+ assert.equal(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);assert.notEqual(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');console.log('SHARE_VIEWER_FREEZE_LABEL_PASS');
  await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
  assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden"),true);
