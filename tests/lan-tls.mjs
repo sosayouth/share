@@ -13,7 +13,7 @@ try{
   return new Promise((resolve,reject)=>{const data=body===undefined?undefined:JSON.stringify(body);const req=https.request(origin+path,{method,...(trust?{ca}:{}),...(wrongHost?{servername:'wrong.invalid'}:{}),headers:{...headers,...(data?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{})},timeout:5000},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString(),authorized:res.socket?.authorized??true}));});req.on('error',reject);req.on('timeout',()=>req.destroy(Error('TLS request timeout')));req.end(data);});
  }
  await assert.rejects(request('/api/health',{trust:false}));await assert.rejects(request('/api/health',{wrongHost:true}),e=>e.code==='ERR_TLS_CERT_ALTNAME_INVALID');
- const r=await request('/api/health');assert.equal(r.status,200);assert.deepEqual(JSON.parse(r.body),{format:'SHARE_HEALTH_V1',version:'0.3.6',mode:'https',maxViewers:3,maxMinutes:15,relay:false});
+ const r=await request('/api/health');assert.equal(r.status,200);assert.deepEqual(JSON.parse(r.body),{format:'SHARE_HEALTH_V1',version:'0.3.7',mode:'https',maxViewers:3,maxMinutes:15,relay:false});
  assert.equal((await request('/capacity.html')).status,404);assert.equal((await request('/tests/signal-soak.html')).status,404);assert.equal((await request('/server/lan.js')).status,404);
  assert.equal((await request('/api/signal',{method:'POST',headers:{Origin:'https://other.invalid'},body:{op:'start',key}})).status,403);
  const h=await request('/api/signal',{method:'POST',headers:{Origin:origin},body:{op:'start',key}});assert.equal(h.status,200);const d=JSON.parse(h.body);assert.equal(d.limit,3);

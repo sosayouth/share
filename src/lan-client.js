@@ -59,7 +59,7 @@ export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directCo
  async function sample(){
   if(stopped||pc?.connectionState!=='connected'||sampling)return;sampling=true;
   try{const stats=await pc.getStats();if(stopped)return;const route=await selectedRoute({getStats:async()=>stats});if(stopped)return;if(route?.local==='relay'||route?.remote==='relay'){void stop('중계 경로 차단','relay-blocked');return;}
-   const v=videoSample(stats,'viewer',previous);previous=v.next;trial.sample(route,v.sample);if(v.sample?.framesDecoded>0)trial.markVideo();onMetrics(trial.snapshot());
+   const v=videoSample(stats,'viewer',previous);const reset=!!previous&&(!v.next||previous.id!==v.next.id);previous=v.next;trial.sample(route,v.sample,{reset});if(v.sample?.framesDecoded>0)trial.markVideo();onMetrics(trial.snapshot());
   }catch{}finally{sampling=false;}
  }
  async function tick(){if(Date.now()>=deadline)throw Error('공유 종료');const d=await api('viewer-poll',{token});check();if(d.phase==='offered'&&!answered){const m=decodeSignal(d.offer,{type:'offer'});await pc.setRemoteDescription({type:'offer',sdp:m.sdp});check();await pc.setLocalDescription(await pc.createAnswer());await gatherIce(pc,{signal:abort.signal});check();await api('answer',{token,signal:encodeSignal({session:m.session,type:'answer',sdp:pc.localDescription.sdp})});answered=true;}}
