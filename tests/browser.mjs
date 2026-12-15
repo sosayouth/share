@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';import {readFile,readdir} from 'node:fs/promises';import {spawn} from 'node:child_process';import {once} from 'node:events';
-const root=new URL('../docs/',import.meta.url),paths=['index.html','style.css','src/pilot-ui.js','src/pilot-core.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
+const root=new URL('../docs/',import.meta.url),paths=['index.html','style.css','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
 assert.deepEqual((await list(root)).sort(),[...paths].sort());
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
@@ -16,6 +16,8 @@ try{
  const until=async(fn,ms=5000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(200);}throw Error('UI test timeout');};
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
+ const cap=await exec("return document.getElementById('capacity-result').textContent");assert.match(cap,/31명/);assert.match(cap,/7,440분/);assert.match(cap,/81 GB/);assert.match(cap,/45 Mbps/);assert.match(cap,/무료 한도 초과/);assert.match(cap,/미검증/);
+ await exec("document.getElementById('capacity-minutes').value='15';document.getElementById('capacity-minutes').dispatchEvent(new Event('change'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/465분/);
  const before=await exec("return JSON.parse(document.getElementById('report').value)");assert.equal(before.externalMediaEnabled,false);assert.equal(before.otherDeviceMediaVerified,false);assert.equal(before.webPage,false);assert.equal(before.viewerCapability,true);
  await exec("document.getElementById('device').value='office-pc';document.getElementById('device').dispatchEvent(new Event('change'));document.getElementById('start').click();return true");
  await until(()=>exec("return document.getElementById('cancel').disabled&&JSON.parse(document.getElementById('report').value).selfTest.result!=='not-run'"),55000);

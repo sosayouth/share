@@ -1,5 +1,6 @@
 import {assess,safeSelfTest} from './pilot-core.js';
 import {runBrowserSelfTest} from './browser-selftest.js';
+import {estimate} from './capacity-plan.js';
 const $=id=>document.getElementById(id);let selfTest=null,active=null,preflight;
 function report(){return {...preflight,selfTest:selfTest??{result:'not-run',scope:'same-browser-only'}};}
 function refresh(){preflight=assess({protocol:location.protocol,secure:globalThis.isSecureContext,peer:typeof globalThis.RTCPeerConnection==='function',capture:typeof navigator.mediaDevices?.getDisplayMedia==='function',canvas:typeof HTMLCanvasElement.prototype.captureStream==='function',device:$('device').value});const yn=x=>x?'지원':'미확인';$('capabilities').textContent=['접속: '+(preflight.webPage?'HTTPS 웹페이지':'로컬 시험환경'),'보안 컨텍스트 '+yn(preflight.secure),'영상 통신 '+yn(preflight.webRTC),'발표 화면 선택 '+yn(preflight.screenSelection),'합성 영상 자체시험 '+yn(preflight.syntheticSource),'다른 장치 간 송수신: 미검증'].join('\n');$('start').disabled=!!active||!preflight.selfTestCapability;$('cancel').disabled=!active;$('report').value=JSON.stringify(report(),null,2);}
@@ -9,3 +10,7 @@ $('cancel').onclick=()=>active?.abort();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copy-status').textContent='복사했습니다.';}catch{$('report').focus();$('report').select();$('copy-status').textContent='선택한 내용을 복사하세요.';}};
 $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([$('report').value],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SHARE-web-preflight.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('pagehide',()=>active?.abort());refresh();
+
+function capacityRefresh(){const r=estimate({viewers:Number($('capacity-viewers').value),minutes:Number($('capacity-minutes').value),kbps:Number($('capacity-rate').value)});const f=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:3});$('capacity-result').textContent=['총 접속 인원: '+f(r.participants)+'명 (발표자 포함)','누적 참여시간: '+f(r.participantMinutes)+'분','중계 서버 송출량: 약 '+f(r.downstreamGB)+' GB','직접 전송 시 발표자 업로드: 약 '+f(r.directHostMbps)+' Mbps','단일 영상 중계 시 발표자 업로드: 약 '+f(r.sfuHostVideoMbps)+' Mbps','무료 한도 비교: '+(r.withinPublishedAllowance?'추정치 범위 내 (운영 승인 아님)':'무료 한도 초과'),'실제 동시 수신 성능: 미검증'].join('\n');}
+for(const id of ['capacity-viewers','capacity-minutes','capacity-rate'])$(id).onchange=capacityRefresh;
+capacityRefresh();
