@@ -1,6 +1,6 @@
 import http from 'node:http';import https from 'node:https';import {randomBytes} from 'node:crypto';import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';import {createLanBroker,createSyntheticBroker,SignalError} from './lan-signal.js';
 const root=new URL('../',import.meta.url);
-const paths=new Set(['lan.html','style.css','src/lan.js','src/lan-client.js','src/poll-recovery.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js','src/invite-qr.js','src/readiness.js','field-review.html','src/field-review.js','src/field-review-ui.js','vendor/qrcode.mjs']);
+const paths=new Set(['lan.html','join-display.html','src/join-display-window.js','style.css','src/lan.js','src/lan-client.js','src/poll-recovery.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js','src/invite-qr.js','src/readiness.js','field-review.html','src/field-review.js','src/field-review-ui.js','vendor/qrcode.mjs']);
 function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false}={}){
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Exact origin required');
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('LAN access requires trusted HTTPS');
