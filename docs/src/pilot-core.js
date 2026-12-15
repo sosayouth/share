@@ -4,7 +4,7 @@ const kinds=new Set(['host','srflx','prflx','relay','unknown']);
 const num=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max?Math.round(v):null;
 export function assess({protocol,secure,peer,capture,canvas,device}={}){
  const webPage=protocol==='https:';
- return {format:'SHARE_WEB_PREFLIGHT_V1',version:'0.5.0-alpha.3',device:labels.has(device)?device:'unknown',webPage,secure:secure===true,webRTC:peer===true,screenSelection:capture===true,syntheticSource:canvas===true,viewerCapability:secure===true&&peer===true,hostCapability:secure===true&&peer===true&&capture===true,selfTestCapability:secure===true&&peer===true&&canvas===true,externalMediaEnabled:false,otherDeviceMediaVerified:false};
+ return {format:'SHARE_WEB_PREFLIGHT_V1',version:'0.5.0-alpha.4',device:labels.has(device)?device:'unknown',webPage,secure:secure===true,webRTC:peer===true,screenSelection:capture===true,syntheticSource:canvas===true,viewerCapability:secure===true&&peer===true,hostCapability:secure===true&&peer===true&&capture===true,selfTestCapability:secure===true&&peer===true&&canvas===true,externalMediaEnabled:false,otherDeviceMediaVerified:false};
 }
 export function safeSelfTest(r){
  if(!r||r.result!=='passed'||r.scope!=='same-browser-loopback'||r.viewers!==1||r.receivers?.length!==1)return {result:'not-verified',scope:'same-browser-only'};

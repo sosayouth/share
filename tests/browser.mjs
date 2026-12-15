@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';import {readFile,readdir} from 'node:fs/promises';import {spawn} from 'node:child_process';import {once} from 'node:events';
-const root=new URL('../docs/',import.meta.url),paths=['index.html','trial.html','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
+const root=new URL('../docs/',import.meta.url),paths=['index.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
 assert.deepEqual((await list(root)).sort(),[...paths].sort());
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
@@ -40,8 +40,19 @@ try{
  const evidence=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.gate.videoObserved?j:null"),30000);
  assert.equal(evidence.gate.separateDevicesVerified,false);assert.equal(evidence.gate.continuous60s,false);assert.ok(evidence.evidence.video.framesDecoded>=3);
  assert.ok(!/candidate:|v=0|a=ice-/.test(JSON.stringify(evidence)));
+ const full=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.gate.continuous60s?j:null"),85000);
+ assert.ok(full.evidence.continuity.currentRunMs>=60000);assert.equal(full.gate.separateDevicesVerified,false);assert.match(full.trialRef,/^[0-9a-f]{32}$/);assert.notEqual(full.trialRef,JSON.parse(offer).session);
+ await wd('POST','/session/'+session+'/window',{handle:host});
+ const hostReport=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.evidence.firstConnectedMs!==null&&j.evidence.durationMs-j.evidence.firstConnectedMs>=60000&&j.evidence.route?j:null"),10000);
+ assert.equal(hostReport.trialRef,full.trialRef);
+ await wd('POST','/session/'+session+'/window',{handle:viewer});
  await exec("document.getElementById('end').click();return true");assert.equal(await exec("return document.getElementById('outgoing').value"),'');
  await wd('POST','/session/'+session+'/window',{handle:host});await exec("document.getElementById('end').click();return true");
+ await wd('POST','/session/'+session+'/url',{url:origin+'/review.html'});
+ await exec("document.getElementById('host-report').value="+JSON.stringify(JSON.stringify(hostReport))+";document.getElementById('viewer-report').value="+JSON.stringify(JSON.stringify(full))+";document.getElementById('review').click();return true");
+ const reviewed=await until(()=>exec("const t=document.getElementById('review-result').textContent;return t.includes('operator-confirmation-needed')?t:null"));
+ assert.match(reviewed,/independentVerification": false/);
+ console.log('SHARE_SYNTHETIC_CONTINUITY_PASS '+JSON.stringify({scope:'same-browser-two-tabs',currentRunMs:full.evidence.continuity.currentRunMs,frames:full.evidence.video.framesDecoded,matched:true,separateDevicesVerified:false}));
  console.log('SHARE_SYNTHETIC_CROSS_TAB_PASS '+JSON.stringify({scope:'same-browser-two-tabs',frames:evidence.evidence.video.framesDecoded,separateDevicesVerified:false}));
  console.log('SHARE_WEB_PILOT_PASS '+JSON.stringify({scope:'local-synthetic-only',selfTest:r.selfTest,externalMediaEnabled:r.externalMediaEnabled,externalResources:external}));
 }finally{if(session)try{await wd('DELETE','/session/'+session);}catch{}driver.kill();server.closeAllConnections();server.close();}

@@ -17,8 +17,8 @@ export function videoSample(report,role,previous=null){
 }
 export function createTrial(role,{now=()=>performance.now()}={}){
  const start=now();let connectedAt=null,firstVideo=null,lastState='new',interruptions=0,route=null,video=null,finished=null;
- let baseline=null,runMs=0;const continuity={samples:0,progressIntervals:0,stalledIntervals:0,gapIntervals:0,longestRunMs:0,lastSampleMs:null};
- const breakRun=()=>{baseline=null;runMs=0;};
+ let baseline=null,runMs=0;const continuity={samples:0,progressIntervals:0,stalledIntervals:0,gapIntervals:0,longestRunMs:0,currentRunMs:0,lastSampleMs:null};
+ const breakRun=()=>{baseline=null;runMs=0;continuity.currentRunMs=0;};
  const elapsed=()=>Math.max(0,Math.round(now()-start));
  const safeRoute=r=>r?{local:one(r.local,kinds),remote:one(r.remote,kinds),protocol:one(r.protocol,protocols),rttMs:num(r.rttMs,60000)}:null;
  const safeVideo=v=>v?{width:num(v.width,16384),height:num(v.height,16384),fps:num(v.fps,240),kbps:num(v.kbps,1e7),framesDecoded:num(v.framesDecoded),framesDropped:num(v.framesDropped)}:null;
@@ -33,7 +33,7 @@ export function createTrial(role,{now=()=>performance.now()}={}){
  if(baseline){const dt=t-baseline.t;if(dt<=0||dt>6000||frames<baseline.frames){continuity.gapIntervals++;runMs=0;}
  else if(frames===baseline.frames){continuity.stalledIntervals++;runMs=0;}
  else{continuity.progressIntervals++;runMs+=dt;continuity.longestRunMs=Math.max(continuity.longestRunMs,runMs);}}
- baseline={t,frames};
+ continuity.currentRunMs=runMs;baseline={t,frames};
  },
  finish(reason){if(!finished){const end=one(reason,reasons);finished={durationMs:elapsed(),result:role==='viewer'&&firstVideo!==null?'video-observed':connectedAt!==null?'transport-observed':'not-connected',reason:end};}return snapshot();},
  snapshot};
