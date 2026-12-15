@@ -19,7 +19,7 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   const row={pc,viewer,video};viewers.push(row);await viewer.join(code);return row;}
  async function denied(code,status){try{await api('join',{code});throw Error('Unexpected admission');}catch(e){if(e.status!==status)throw e;}}
  try{
-  host=createLanHost({api:faultApi,onRecovery:v=>{if(!v)recovered.host++;},stream,quality:profile,interval:1000,adaptive:false,makeGroup:o=>createCapacityTrialGroup(count,o),onState:v=>state=v});
+  host=createLanHost({api:faultApi,onRecovery:v=>{if(!v)recovered.host++;},stream,quality:profile,interval:1000,adaptive:false,makeGroup:o=>createCapacityTrialGroup(count,{...o,experimentalMaintainResolution:resolution===720}),onState:v=>state=v});
   const d=await host.start(key),link=localInvite(location.origin,d.code),code=readLocalInvite(link,location.origin);
   if(d.limit!==count||!code)throw Error('Trial capacity mismatch');
   for(let i=0;i<count;i++)await add(code);
@@ -49,8 +49,8 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   const qualityTarget=profile==='detail'?receivers.every(r=>r.fullResolutionSamples>=Math.ceil(r.samples*.9)&&r.frames/(duration/1000)>=8):null;
   const standardTarget=count===30?receivers.every(r=>r.frames/(duration/1000)>=8&&r.standardResolutionSamples>=Math.ceil(r.samples*.9)&&r.width===canvas.width&&r.height===canvas.height):null;
   const recoveryPassed=!exerciseRecovery||faults.host===1&&faults.viewer===1&&recovered.host===1&&recovered.viewer===1;
-  const h=host.report(),reports=active.map(r=>r.viewer.report());const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
+  const h=host.report(),resolutionPreference=resolution===720?h.receivers.map(x=>({slot:x.slot,status:x.resolutionPreference})):null,reports=active.map(r=>r.viewer.report());const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
   await host.stop();await until(()=>active.every(r=>r.video.srcObject===null),15000);
-  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched&&recoveryPassed?'passed':'not-passed',recovery:{exercised:exerciseRecovery,passed:recoveryPassed,hostFaults:faults.host,viewerFaults:faults.viewer},profile,qualityTarget,standardTarget,sourceWidth:canvas.width,sourceHeight:canvas.height,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:count!==30,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
+  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched&&recoveryPassed?'passed':'not-passed',recovery:{exercised:exerciseRecovery,passed:recoveryPassed,hostFaults:faults.host,viewerFaults:faults.viewer},profile,qualityTarget,standardTarget,resolutionPreference,sourceWidth:canvas.width,sourceHeight:canvas.height,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:count!==30,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
  }finally{clearInterval(drawing);await host?.stop();await Promise.allSettled(viewers.map(r=>r.viewer.stop()));for(const pc of peers)pc.close();stream.getTracks().forEach(t=>t.stop());}
 }

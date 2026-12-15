@@ -2,7 +2,7 @@ import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce} from './dir
 import {qualityProfile,sendOptions,setCaptureHint,preferDetailResolution} from './quality.js';
 import {peerMetrics,createRatePolicy,applyRateCap} from './peer-monitor.js';
 export const GROUP_LIMIT=3, GROUP_MS=15*60*1000, OFFER_MS=5*60*1000;
-function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{}}={}){
+function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,experimentalMaintainResolution=false,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{}}={}){
  qualityProfile(quality);
  const track=stream?.getVideoTracks?.()[0];
  if(!track||track.readyState==='ended'||stream.getTracks().some(t=>t.kind!=='video')||stream.getVideoTracks().length!==1)throw Error('영상 트랙 하나가 필요합니다.');
@@ -30,7 +30,7 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
   catch(e){remove(id);throw e;}
  }
  async function answer(id,raw){const x=slots.get(id);if(!x||!live(x)||now()>=x.expires||x.applied||x.busy||!x.offer)throw Error('응답 적용 불가');const m=decodeSignal(raw,{type:'answer',session:x.session,now:now()});x.busy=true;
-  try{await x.pc.setRemoteDescription({type:'answer',sdp:m.sdp});ensure(x);x.resolutionPreference=await preferDetailResolution(x.sender,quality);ensure(x);x.applied=true;x.offer='';if(x.state!=='connected')x.state='connecting';changed();}
+  try{await x.pc.setRemoteDescription({type:'answer',sdp:m.sdp});ensure(x);x.resolutionPreference=await preferDetailResolution(x.sender,experimentalMaintainResolution?'detail':quality);ensure(x);x.applied=true;x.offer='';if(x.state!=='connected')x.state='connecting';changed();}
   catch(e){remove(id);throw e;}finally{x.busy=false;}
  }
  async function sample(){
@@ -48,6 +48,6 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
 }
 
 // The production entry always retains the three-viewer cap.
-export function createDirectGroup(options){return createBoundedGroup(GROUP_LIMIT,options);}
+export function createDirectGroup(options){return createBoundedGroup(GROUP_LIMIT,{...options,experimentalMaintainResolution:false});}
 // Only the synthetic capacity lab calls this entry; not linked to LAN admission.
-export function createCapacityTrialGroup(count,options){if(![5,10,20,30].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,options);}
+export function createCapacityTrialGroup(count,options){if(![5,10,20,30].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,{...options,experimentalMaintainResolution:count===30&&options?.quality==='standard'&&options?.experimentalMaintainResolution===true});}
