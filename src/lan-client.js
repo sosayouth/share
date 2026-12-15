@@ -18,7 +18,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const enqueue=job=>{const task=flight.catch(()=>{}).then(()=>{check();return job();});flight=task;return task;};
  function view(s=group?.snapshot()){
   const local=new Map((s?.slots??[]).map(x=>[x.id,x]));
-  return {closed:stopped||!!s?.closed,deadline:expires??s?.deadline??null,locked,count:remote.size,slots:[...remote].map(([id,phase])=>{const x=local.get(slots.get(id));return {id,phase,state:x?.state??'waiting',cap:x?.cap??null,metrics:x?.metrics??null,adjustments:x?.adjustments??0};})};
+  return {closed:stopped||!!s?.closed,deadline:expires??s?.deadline??null,locked,count:remote.size,slots:[...remote].map(([id,phase])=>{const x=local.get(slots.get(id));return {id,phase,state:x?.state??'waiting',cap:x?.cap??null,metrics:x?.metrics??null,metricsAt:x?.metricsAt??null,adjustments:x?.adjustments??0};})};
  }
  const emit=s=>{if(!stopped)onState(view(s));};
  function stop(reason='공유 종료'){
