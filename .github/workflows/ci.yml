@@ -122,3 +122,36 @@ jobs:
           name: SHARE-signal-soak-${{ matrix.count }}-result
           path: dist/SHARE-signal-soak-${{ matrix.count }}.json
           retention-days: 3
+
+  detail-check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:capacity
+        env:
+          SHARE_DETAIL_TEST: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-detail-result
+          path: dist/SHARE-detail-result.json
+          retention-days: 3
+  windows-package-check:
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4
+      - run: npm run prepare:qr
+      - run: npm run build:lan
+      - run: npm run test:windows
+      - run: npm run test:package
