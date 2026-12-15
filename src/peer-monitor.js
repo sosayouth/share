@@ -49,3 +49,33 @@ export function summarizeHostSlots(slots,now=Date.now()){
 // Display-only observation; a fresh statistic is not proof of a moving video.
 export function viewerFrameStatus({connected=false,observedAt=null,advancedAt=null,now=Date.now(),frozen=false}={}){if(frozen)return 'frozen';if(!connected)return 'disconnected';const recent=t=>Number.isFinite(t)&&Number.isFinite(now)&&now>=t&&now-t<=6000;if(!recent(observedAt))return 'unconfirmed';return recent(advancedAt)?'progressing':'no-progress';}
 export function remainingTrialSeconds(deadline,now=Date.now()){return Number.isFinite(deadline)&&Number.isFinite(now)?Math.max(0,Math.ceil((deadline-now)/1000)):null;}
+
+// Advisory observations only: never infer a network fault from a single metric or low static-slide bitrate.
+const validMetric=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
+export function viewerDiagnostic({connected=false,observedAt=null,advancedAt=null,now=Date.now(),frozen=false,recovering=false,online=true,metrics=null}={}){
+ if(frozen)return 'frozen';
+ if(online===false)return 'browser-offline';
+ if(recovering)return 'signal-retry';
+ const state=viewerFrameStatus({connected,observedAt,advancedAt,now});
+ if(state!=='progressing')return state;
+ const r=metrics?.route,v=metrics?.video;
+ if(!r||!v)return 'unconfirmed';
+ if(r.local==='relay'||r.remote==='relay')return 'relay-observed';
+ if(!['host','srflx','prflx'].includes(r.local)||!['host','srflx','prflx'].includes(r.remote)||!['udp','tcp'].includes(r.protocol))return 'route-unconfirmed';
+ if(validMetric(r.rttMs,60000)&&r.rttMs>=350)return 'rtt-high';
+ if(validMetric(v.width,16384)&&v.width>0&&validMetric(v.height,16384)&&v.height>0&&(v.width<1280||v.height<720))return 'below-hd';
+ if(validMetric(v.fps,240)&&v.fps<8)return 'fps-low';
+ if(!validMetric(r.rttMs,60000)||!validMetric(v.width,16384)||v.width===0||!validMetric(v.height,16384)||v.height===0||!validMetric(v.fps,240))return 'partial-metrics';
+ return 'progressing';
+}
+export function hostDiagnostic(slots,{now=Date.now(),recovering=false,online=true}={}){
+ if(online===false)return 'browser-offline';
+ if(recovering)return 'signal-retry';
+ const s=summarizeHostSlots(slots,now);
+ if(s.other>0)return 'slot-interrupted';
+ if(s.connected===0)return s.pending?'waiting':'no-receivers';
+ if(s.maxRttMs!==null&&s.maxRttMs>=350)return 'rtt-high';
+ if(s.measured<s.connected||s.rttMeasured<s.connected)return 'partial-metrics';
+ if(s.pending)return 'waiting';
+ return 'host-observed';
+}
