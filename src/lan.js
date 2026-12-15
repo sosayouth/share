@@ -7,7 +7,7 @@ import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeco
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null,previousReport=null,qrVisible=true,qrRevision=0,viewerStatsAt=null,viewerAdvancedAt=null,viewerFrames=null,viewerConnected=false,closingUi=false;
 let diagnosticMetrics=null,signalRecovering=false;
-let joinMode='both',joinDisplayRevision=0,joinQrLink=null;
+let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
 const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);
 const stateLabels={waiting:'대기',preparing:'준비 중','waiting-answer':'응답 대기',new:'협상 준비',connecting:'연결 중',connected:'연결됨',disconnected:'중단'};
@@ -21,7 +21,9 @@ function renderDiagnostics(){const online=navigator.onLine!==false;if(role==='vi
 function renderViewerHealth(){const state=viewerFrameStatus({connected:viewerConnected,observedAt:viewerStatsAt,advancedAt:viewerAdvancedAt,frozen:role==='viewer'&&!$('frozen').hidden});const labels={frozen:'정지 화면 표시 중 · 실시간 복귀를 누르세요',disconnected:'영상 연결 대기 또는 중단',unconfirmed:'최근 영상 통계 미확인',progressing:'최근 수신 프레임 증가 관측','no-progress':'최근 프레임 증가 미확인'};const e=$('viewer-health');if(e.dataset.state!==state){e.dataset.state=state;e.textContent=labels[state];}renderDiagnostics();}
 function viewerControls(){const ready=role==='viewer'&&!!$('video').videoWidth&&!!$('video').srcObject;$('zoom').disabled=!ready;$('freeze').disabled=!ready||!$('frozen').hidden;$('resume').disabled=!ready||$('frozen').hidden;}
 function renderSessionGuide(){
- const host=role==='host',viewer=role==='viewer';$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
+ const host=role==='host',viewer=role==='viewer',hasVideo=!!$('video').srcObject;
+ document.body.dataset.role=role??'idle';$('host-invitation').hidden=!(host&&$('invite').value);$('screen').hidden=!hasVideo;$('screen-placeholder').hidden=hasVideo;$('screen-placeholder').textContent=viewer?'발표자의 공유 화면을 기다리고 있습니다.':host?'공유할 화면을 선택하세요.':'공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.';$('view-heading').textContent=host?'내 공유 화면 미리보기':viewer?'공유 화면':'연결 상태';
+ if(lastReport&&!role&&!closingUi)$('report-details').open=true;$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
  $('key').disabled=$('code').disabled=busy;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
  $('session-role').textContent=closingUi?'종료 처리 중':host?'발표자 · 공유 시험':viewer?'수신자 · 참여 시험':lastReport?'시험 종료':'시작 전';
  $('session-next').textContent=closingUi?'서버 정리 결과를 확인하고 시험 기록을 저장하세요.':host?($('invite').value?'참여 링크 또는 QR을 전달하고 수신 상태를 확인하세요.':'공유할 화면을 선택하고 연결을 준비하세요.'):viewer?(viewerConnected?'영상을 확인하세요. 정지 화면과 실시간 영상 상태를 구분하세요.':'발표자 연결 및 영상 수신을 기다리세요.'):lastReport?'시험 기록을 저장한 후 새 시험을 시작하세요.':'발표자 또는 수신자를 선택하세요.';
@@ -34,7 +36,7 @@ function refresh(){
  $('quality').disabled=$('adaptive').disabled=busy;$('lock-joins').disabled=controlBusy||role!=='host'||!hostState;$('rotate').disabled=$('lock-joins').disabled;$('copy').disabled=role!=='host'||!$('invite').value;$('qr-toggle').disabled=$('copy').disabled;$('qr-toggle').textContent=qrVisible?'QR 숨기기':'QR 표시';$('qr-toggle').setAttribute('aria-pressed',String(qrVisible));
  $('report').disabled=!lastReport&&!session;$('previous-report').disabled=!previousReport;$('host-controls').hidden=role!=='host';$('viewer-controls').hidden=role!=='viewer';$('focus-view').hidden=role!=='viewer';if(role!=='viewer')focusView(false);viewerControls();renderDiagnostics();renderJoinDisplay();
 }
-function clearJoinDisplay(){joinDisplayRevision++;joinQrLink=null;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;$('join-display-state').textContent='';$('join-display-note').textContent='';$('join-display-count').textContent='';}
+function clearJoinDisplay(){joinDisplayRevision++;joinQrLink=null;joinQrFailed=false;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;$('join-display-state').textContent='';$('join-display-note').textContent='';$('join-display-count').textContent='';}
 function closeJoinDisplay(){const d=$('join-display');clearJoinDisplay();if(document.fullscreenElement===d)document.exitFullscreen?.().catch(()=>{});if(d.open)d.close();}
 function renderJoinDisplay(){
  const d=$('join-display'),link=$('invite').value;
@@ -47,29 +49,29 @@ function renderJoinDisplay(){
  $('join-display-count').textContent=(hostState?.slots?.filter(x=>x.state==='connected').length??0)+'명 연결 · 최대 3명';
  $('join-display-note').textContent=loopback?'한 PC 전용 시험입니다. 다른 기기 접속에는 기관 승인 HTTPS가 필요합니다.':'승인된 기관 네트워크 안에서만 참여하세요. 주소와 QR을 외부에 공유하지 마세요.';
  $('join-display-state').textContent=controlBusy?'참여 정보 갱신 중':expired?'참여 가능 시간 확인 중 또는 만료':signalRecovering?'서버 상태 재확인 중':hostState?.locked!==false?'신규 참여가 잠겨 있습니다.':hostState.count>=3?'현재 참여 정원이 찼습니다.':'참여 주소 또는 QR을 사용하세요.';
- if(blocked){joinDisplayRevision++;joinQrLink=null;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;return;}
+ if(blocked){joinDisplayRevision++;joinQrLink=null;joinQrFailed=false;$('join-display-url').textContent='';const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;$('join-display-content').hidden=true;return;}
  $('join-display-content').hidden=false;
  const wantsQr=joinMode!=='url',wantsUrl=joinMode!=='qr';
  $('join-display-url-wrap').hidden=!wantsUrl;$('join-display-url').textContent=wantsUrl?link:'';
  $('join-display-qr-wrap').hidden=!wantsQr;
- if(!wantsQr){joinDisplayRevision++;joinQrLink=null;const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;return;}
- if(joinQrLink===link)return;
- joinQrLink=link;const rev=++joinDisplayRevision,c=$('join-display-qr');c.width=c.height=0;c.hidden=true;
- void import('../vendor/qrcode.mjs').then(m=>{if(rev!==joinDisplayRevision||!d.open||role!=='host'||$('invite').value!==link||joinMode==='url')return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(rev===joinDisplayRevision&&d.open){$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';}});
+ if(!wantsQr){joinDisplayRevision++;joinQrLink=null;joinQrFailed=false;const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;return;}
+ if(joinQrLink===link){if(joinQrFailed)$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';return;}
+ joinQrLink=link;joinQrFailed=false;const rev=++joinDisplayRevision,c=$('join-display-qr');c.width=c.height=0;c.hidden=true;
+ void import('../vendor/qrcode.mjs').then(m=>{if(rev!==joinDisplayRevision||!d.open||role!=='host'||$('invite').value!==link||joinMode==='url')return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(rev===joinDisplayRevision&&d.open){joinQrFailed=true;$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';}});
 }
 function setJoinMode(mode){joinMode=mode;for(const x of ['both','url','qr'])$('join-mode-'+x).setAttribute('aria-pressed',String(x===mode));renderJoinDisplay();}
 $('join-display-open').onclick=()=>{if($('join-display-open').disabled)return;const d=$('join-display');if(!d.open){d.showModal();setJoinMode('both');}};
 for(const x of ['both','url','qr'])$('join-mode-'+x).onclick=()=>setJoinMode(x);
 $('join-display-close').onclick=closeJoinDisplay;
 $('join-display').addEventListener('cancel',e=>{e.preventDefault();closeJoinDisplay();});
-$('join-display').addEventListener('close',clearJoinDisplay);
+$('join-display').addEventListener('close',()=>{if(!$('join-display').open)clearJoinDisplay();});
 $('join-display-full').onclick=async()=>{const d=$('join-display');try{if(document.fullscreenElement===d)await document.exitFullscreen();else await d.requestFullscreen();}catch{$('join-display-note').textContent='전체 화면 기능이 지원되지 않습니다. 현재 큰 안내 화면을 사용하세요.';}};
 document.addEventListener('fullscreenchange',()=>{$('join-display-full').textContent=document.fullscreenElement===$('join-display')?'전체 화면 해제':'전체 화면';});
 function hideQr(){qrRevision++;const c=$('invite-qr');c.width=c.height=0;c.hidden=true;$('qr-status').textContent='';}
 async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
 function recovery(v){signalRecovering=!!v;$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';renderDiagnostics();renderJoinDisplay();}
-function reset(){closeJoinDisplay();diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
-function lock(r){diagnosticMetrics=null;busy=true;role=r;previousReport=retainEndedReport(previousReport,lastReport);lastReport=null;$('report-status').textContent='';$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
+function reset(){closeJoinDisplay();for(const id of ['quality-details','environment-details','viewer-technical','host-technical','report-details'])$(id).open=false;diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
+function lock(r){for(const id of ['quality-details','environment-details','report-details'])$(id).open=false;diagnosticMetrics=null;busy=true;role=r;previousReport=retainEndedReport(previousReport,lastReport);lastReport=null;$('report-status').textContent='';$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
 const api=makeLanApi();
 function renderSummary(slots){const s=summarizeHostSlots(slots);$('host-connected').textContent=s.connected+'명';$('host-pending').textContent=s.pending+'명';$('host-other').textContent=s.other+'명';$('host-bandwidth').textContent=s.sendKbps===null?'미측정':(s.sendKbps/1000).toFixed(2)+' Mbps';$('host-measured').textContent=s.measured+'/'+s.connected+'명';$('host-rtt').textContent=s.maxRttMs===null?'미측정':s.maxRttMs+' ms ('+s.rttMeasured+'/'+s.connected+'명)';$('host-cap').textContent=s.capKbps===null?'미측정':(s.capKbps/1000).toFixed(2)+' Mbps ('+s.capMeasured+'/'+s.connected+'명)';}
 function slotText(x){const m=freshHostMetrics(x);return '영상 상한 '+(x.cap===null?'?':x.cap/1000)+'kbps · '+(m?'실측 '+(m.video?.kbps??'?')+'kbps · RTT '+(m.rttMs??'?')+'ms · '+(m.video?.width??'?')+'×'+(m.video?.height??'?')+' · '+(m.video?.fps??'?')+'fps · 코덱 '+(m.codec??'미확인')+' · 조정 '+x.adjustments+'회':'최근 통계 미확인');}
