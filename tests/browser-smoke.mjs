@@ -85,6 +85,20 @@ try{
  await exec("document.getElementById('join-mode-qr').click();return true");await wait(()=>exec("return document.getElementById('join-display-qr').width>0&&document.getElementById('join-display-url').textContent===''"),10000);
  await exec("document.getElementById('join-display-close').click();return true");assert.equal(await exec("return !document.getElementById('join-display').open&&document.getElementById('join-display-qr').width===0&&document.getElementById('join-display-url').textContent===''"),true);
  console.log('SHARE_JOIN_DISPLAY_MODES_PASS');
+ const handles=()=>wd('GET','/session/'+session+'/window/handles');
+ const beforeProjector=await handles();
+ await exec("document.getElementById('join-display-open').click();return true");
+ const popupButton=await wd('POST','/session/'+session+'/element',{using:'css selector',value:'#join-display-window'});
+ await wd('POST','/session/'+session+'/element/'+popupButton['element-6066-11e4-a52e-4f735466cecf']+'/click',{});
+ const projectorHandle=await wait(async()=> (await handles()).find(x=>!beforeProjector.includes(x)),10000);
+ await switchTo(projectorHandle);
+ await wait(()=>exec("return document.getElementById('projector-url')?.textContent&&document.getElementById('projector-qr')?.width>0"),10000);
+ assert.equal(await exec("return document.getElementById('projector-url').textContent"),link);
+ assert.equal(await exec("return !document.querySelector('input')&&!location.hash&&!location.search"),true);
+ await switchTo(hostHandle);await exec("document.getElementById('join-mode-url').click();return true");
+ await switchTo(projectorHandle);await wait(()=>exec("return document.getElementById('projector-qr').width===0&&document.getElementById('projector-qr-wrap').hidden"),10000);
+ await switchTo(hostHandle);await exec("document.getElementById('join-mode-both').click();document.getElementById('join-display-close').click();return true");
+ console.log('SHARE_PROJECTOR_WINDOW_PASS');
 
  await exec("document.getElementById('qr-toggle').click();return true");assert.equal(await exec("return document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0"),true);await exec("document.getElementById('qr-toggle').click();return true");await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
 
@@ -107,6 +121,7 @@ try{
  assert.notEqual(rotated,link);
  await exec("document.getElementById('join-display-open').click();return true");assert.equal(await exec("return document.getElementById('join-display').open&&document.getElementById('join-display-content').hidden&&document.getElementById('join-display-url').textContent===''&&document.getElementById('join-display-qr').width===0"),true);
  await exec("document.getElementById('join-display-close').click();return true");console.log('SHARE_JOIN_DISPLAY_LOCKED_PASS');
+ await switchTo(projectorHandle);await wait(()=>exec("return document.getElementById('projector-content').hidden&&document.getElementById('projector-url').textContent===''&&document.getElementById('projector-qr').width===0"),10000);await switchTo(hostHandle);console.log('SHARE_PROJECTOR_CONCEAL_PASS');
 
  await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
  // Every receiver is still active before the host stops the room.
@@ -135,7 +150,7 @@ try{
  await switchTo(lanTabs[0]);await exec("document.getElementById('code').value="+JSON.stringify(rotated)+";document.getElementById('join').click();return true");await wait(()=>exec("const v=document.getElementById('video');return v.srcObject!==null&&v.videoWidth>0"),25000);assert.equal(await exec("return document.getElementById('rejoin-guide').hidden"),true);
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('host-connected').textContent==='3명'&&!!document.querySelector('#slots .kick[data-id=\"4\"]')"),15000);console.log('SHARE_MANUAL_REJOIN_POLICY_PASS');
  await exec("document.getElementById('join-display-open').click();return true");await wait(()=>exec("return document.getElementById('join-display').open"),10000);
- assert.equal(await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return document.getElementById('video').srcObject===null&&document.getElementById('invite').value===''&&document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0&&!document.getElementById('join-display').open&&document.getElementById('join-display-url').textContent===''&&document.getElementById('join-display-qr').width===0&&document.getElementById('host').disabled&&document.getElementById('stop').disabled"),true);await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));console.log('SHARE_IMMEDIATE_CONCEAL_PASS');
+ assert.equal(await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return document.getElementById('video').srcObject===null&&document.getElementById('invite').value===''&&document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0&&!document.getElementById('join-display').open&&document.getElementById('join-display-url').textContent===''&&document.getElementById('join-display-qr').width===0&&document.getElementById('host').disabled&&document.getElementById('stop').disabled"),true);await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));console.log('SHARE_IMMEDIATE_CONCEAL_PASS');await wait(async()=>!(await handles()).includes(projectorHandle),10000);console.log('SHARE_PROJECTOR_CLOSE_PASS');
  console.log('SHARE_LAN_OPERATIONS_PASS');
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}
  await switchTo(hostHandle);
