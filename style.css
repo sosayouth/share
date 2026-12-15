@@ -69,3 +69,14 @@ body.lan-focus .lan-setup{display:none!important}body.lan-focus main{padding:8px
 .lan-page[data-role=viewer] #view-heading{font-size:1.35rem}
 .lan-page #viewer-controls .actions button{min-height:44px}
 @media(max-width:600px){.lan-page[data-role=viewer] main{padding:8px}.lan-page[data-role=viewer] #lan-view-panel{padding:10px}.lan-page[data-role=viewer] #viewer-controls .actions button{flex:1 1 120px}.lan-page #host-invitation .actions button{flex:1 1 140px}}
+
+/* Independent projector window: no presenter controls or credentials. */
+body.join-window{min-height:100vh;background:#102c42;color:#fff}
+.join-window main{max-width:1100px;padding:clamp(16px,4vw,48px);text-align:center}
+.join-window .join-display-toolbar{margin-bottom:24px}
+.join-window h1{font-size:clamp(28px,5vw,64px)}
+.join-window #projector-content{display:grid;justify-items:center;gap:12px;margin:20px auto}
+.join-window #projector-qr-wrap{width:min(340px,75vw)}
+.join-window #projector-qr{width:100%;height:auto;max-height:none;aspect-ratio:1;background:#fff;image-rendering:pixelated;border-radius:4px}
+.join-window #projector-url-wrap{width:100%;min-width:0}
+.join-window footer,.join-window #projector-note,.join-window #projector-count{color:#dceaf5}
