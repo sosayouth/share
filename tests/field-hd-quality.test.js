@@ -27,3 +27,15 @@ test('legacy and inconsistent reports cannot pass HD quality',()=>{
  for(const patch of [{samples:0},{hdSamples:26},{directSamples:26},{decodedDelta:999999},{intervalMs:61001}])assert.notEqual(review({...v,quality:{...quality,...patch}}).hdQuality,'met');
  assert.equal(reviewFieldEvidence({host,viewers:[v],expected:1}).hdQuality,'review-required');
 });
+
+test('summary separates complete records, actual quality failure and missing measurements',()=>{
+ const v=trial();const ok=review(v);assert.equal(ok.decision,'ready-for-human-review');assert.equal(ok.summary.met,1);assert.deepEqual(ok.summary.actions,['submit-for-human-review']);assert.equal(ok.receivers[0].admissionSlot,1);
+ const bad=review(trial({low:3,fps:6,relayAt:5}));assert.equal(bad.decision,'retest-required');assert.equal(bad.summary.notMet,1);assert.ok(bad.receivers[0].issues.includes('hd'));assert.ok(bad.receivers[0].issues.includes('fps'));assert.ok(bad.receivers[0].issues.includes('route-observations'));assert.ok(bad.summary.actions.includes('retest-before-approval'));
+ const {quality,...old}=v;const unknown=review(old);assert.equal(unknown.decision,'additional-evidence-required');assert.equal(unknown.summary.unmeasured,1);assert.ok(unknown.summary.actions.includes('collect-measurements'));
+ const failed=review(trial({stop:'connection-failed'}));assert.equal(failed.result,'review-required');assert.ok(failed.receivers[0].issues.includes('termination'));
+ const noHuman=reviewFieldEvidence({host,viewers:[v],expected:1});assert.equal(noHuman.decision,'additional-evidence-required');assert.ok(noHuman.summary.actions.includes('verify-evidence'));
+});
+test('duplicate slots and mismatched trial prevent a review-ready decision',()=>{
+ const v=trial();const h={...host,peakConnected:3,receivers:[1,2,3].map(admissionSlot=>({admissionSlot,connected:true}))};
+ const result=reviewFieldEvidence({host:h,viewers:[v,v,{...v,admissionSlot:3,trialId:'e'.repeat(32)}],expected:3,operatorConfirmed:true});assert.notEqual(result.decision,'ready-for-human-review');assert.ok(result.summary.failedChecks.length>=2);
+});
