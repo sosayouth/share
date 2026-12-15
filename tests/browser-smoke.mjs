@@ -105,10 +105,12 @@ try{
  await wd('POST','/session/'+session+'/window/rect',{width:oldRect.width,height:oldRect.height});
  console.log('SHARE_NARROW_VIEW_FOCUS_PASS');
  assert.equal(await exec("const z=document.getElementById('zoom');z.value='150';z.dispatchEvent(new Event('change'));document.getElementById('freeze').click();return document.getElementById('screen').classList.contains('zoom-150')&&!document.getElementById('frozen').hidden"),true);
- assert.equal(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);assert.notEqual(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');console.log('SHARE_VIEWER_FREEZE_LABEL_PASS');
+ assert.equal(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');
+ assert.equal(await exec("return document.getElementById('viewer-diagnostic').dataset.state"),'frozen');assert.match(await exec("return document.getElementById('viewer-diagnostic').textContent"),/실시간 복귀/);assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);assert.notEqual(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');console.log('SHARE_VIEWER_FREEZE_LABEL_PASS');
  await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
  assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden&&!document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('full').disabled&&!document.getElementById('ended-guide').hidden"),true);
+ assert.equal(await exec("return document.getElementById('viewer-diagnostic').dataset.state==='idle'&&document.getElementById('host-diagnostic').dataset.state==='idle'"),true);console.log('SHARE_DIAGNOSTIC_UI_PASS');
  console.log('SHARE_ROLE_GUIDANCE_PASS');
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');console.log('SHARE_HOST_SUMMARY_PASS');
  // Manual rejoin must honor both rotated invite and admission lock, then create a fresh slot.
