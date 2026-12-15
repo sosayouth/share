@@ -80,9 +80,22 @@ try{
   lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
  }
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
+ await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);
+ await exec("document.getElementById('lock-joins').click();return true");
+ await wait(()=>exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
+ await exec("document.getElementById('rotate').click();return true");
+ const rotated=await wait(()=>exec("const v=document.getElementById('invite').value;return v!=="+JSON.stringify(link)+"?v:null"));
+ assert.notEqual(rotated,link);
  // Every receiver is still active before the host stops the room.
  for(const handle of lanTabs){await switchTo(handle);assert.equal(await exec("return document.getElementById('video').srcObject!==null&&document.getElementById('video').videoWidth>0"),true);}
- await switchTo(hostHandle);await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");
+ await switchTo(lanTabs[0]);await wait(()=>exec("return !document.getElementById('zoom').disabled"));
+ assert.equal(await exec("const z=document.getElementById('zoom');z.value='150';z.dispatchEvent(new Event('change'));document.getElementById('freeze').click();return document.getElementById('screen').classList.contains('zoom-150')&&!document.getElementById('frozen').hidden"),true);
+ assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);
+ await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
+ await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
+ await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);
+ await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));
+ console.log('SHARE_LAN_OPERATIONS_PASS');
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}
  await switchTo(hostHandle);
  console.log('SHARE_LAN_AUTO_JOIN_PASS '+JSON.stringify({viewers:3,dimensions:lanSizes}));

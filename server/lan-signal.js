@@ -8,21 +8,23 @@ export class SignalError extends Error{constructor(status,message){super(message
 const fail=(s,m)=>{throw new SignalError(s,m)};
 export function createLanBroker({hostKey,now=Date.now,limit=3}={}){
  if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>3)throw Error('Invalid local server configuration');
- const hostHash=digest(hostKey);let room=null;const TTL=900000,SLOT_TTL=300000;
+ const hostHash=digest(hostKey);let room=null;const TTL=900000,SLOT_TTL=300000,LEASE=120000;
  const clear=()=>{room=null;};
- function refresh(){const t=now();if(room&&room.expires<=t)clear();if(room)for(const [id,x] of room.slots)if(x.expires<=t)room.slots.delete(id);}
+ function refresh(){const t=now();if(room&&(room.expires<=t||room.lease<=t))clear();if(room)for(const [id,x] of room.slots)if(x.expires<=t||x.lease<=t)room.slots.delete(id);}
  function authHost(t){if(!room||!matches(t,room.host))fail(403,'발표자 권한 없음');return room;}
  function authViewer(t){if(!room||!hex(t,64))fail(403,'수신자 권한 없음');for(const x of room.slots.values())if(matches(t,x.hash))return x;fail(403,'수신자 권한 없음');}
  function checkSignal(raw,type,session){try{return decodeSignal(raw,{type,session,now:now()});}catch{fail(400,'연결문 오류');}}
  function publicSlot(x){return {id:x.id,phase:x.phase,answer:x.answer};}
  return {clear,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
-  case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');const t=token(),code=randomBytes(16).toString('hex');room={host:digest(t),code:digest(code),expires:now()+TTL,slots:new Map(),seq:0};return {token:t,code,expires:room.expires,limit};}
-  case 'join':{if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=30)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),offer:null,answer:null,session:null});return {token:t,id,expires:room.expires};}
-  case 'host-poll':{const r=authHost(d.token);return {expires:r.expires,slots:[...r.slots.values()].map(publicSlot)};}
+  case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');const t=token(),code=randomBytes(16).toString('hex');room={host:digest(t),code:digest(code),expires:now()+TTL,lease:now()+LEASE,locked:false,slots:new Map(),seq:0};return {token:t,code,expires:room.expires,limit,locked:false};}
+  case 'join':{if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');if(room.locked)fail(403,'신규 참여가 잠겨 있습니다.');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=30)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),lease:now()+LEASE,offer:null,answer:null,session:null});return {token:t,id,expires:room.expires};}
+  case 'host-poll':{const r=authHost(d.token);r.lease=now()+LEASE;return {expires:r.expires,locked:r.locked,limit,slots:[...r.slots.values()].map(publicSlot)};}
   case 'offer':{const r=authHost(d.token),x=r.slots.get(d.id);if(!x||x.phase!=='pending')fail(409,'슬롯 상태 오류');const m=checkSignal(d.signal,'offer');x.offer=JSON.stringify(m);x.session=m.session;x.phase='offered';return {ok:true};}
-  case 'viewer-poll':{const x=authViewer(d.token);return {phase:x.phase,offer:x.phase==='offered'?x.offer:null,expires:room.expires};}
+  case 'viewer-poll':{const x=authViewer(d.token);x.lease=now()+LEASE;return {phase:x.phase,offer:x.phase==='offered'?x.offer:null,expires:room.expires};}
   case 'answer':{const x=authViewer(d.token);if(x.phase!=='offered')fail(409,'응답 단계 오류');x.answer=JSON.stringify(checkSignal(d.signal,'answer',x.session));x.offer=null;x.phase='answered';return {ok:true};}
   case 'ack':{const r=authHost(d.token),x=r.slots.get(d.id);if(!x||x.phase!=='answered')fail(409,'응답 단계 오류');x.answer=null;x.phase='active';x.expires=r.expires;return {ok:true};}
+  case 'admission':{const r=authHost(d.token);if(typeof d.locked!=='boolean')fail(400,'참여 잠금 값 오류');r.locked=d.locked;return {locked:r.locked};}
+  case 'rotate':{const r=authHost(d.token),code=randomBytes(16).toString('hex');r.code=digest(code);return {code,locked:r.locked};}
   case 'remove':{const r=authHost(d.token);r.slots.delete(d.id);return {ok:true};}
   case 'leave':{const x=authViewer(d.token);room.slots.delete(x.id);return {ok:true};}
   case 'stop':authHost(d.token);clear();return {ok:true};

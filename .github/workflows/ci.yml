@@ -69,7 +69,7 @@ jobs:
           mkdir -p dist/lan/server dist/lan/src dist/lan/docs
           cp server/lan.js server/lan-signal.js dist/lan/server/
           cp src/lan.js src/lan-client.js src/direct-group.js src/direct-protocol.js src/quality.js src/field-diagnostics.js src/peer-monitor.js dist/lan/src/
-          cp docs/LAN_TRIAL.md dist/lan/docs/
+          cp docs/LAN_TRIAL.md docs/LAN_OPERATIONS.md dist/lan/docs/
           cd dist/lan && zip -qr ../SHARE-lan-trial.zip .
       - name: Package offline field lab
         run: |

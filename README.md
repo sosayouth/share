@@ -65,3 +65,6 @@ npm run build:portable / npm run test:browser (ChromeDriver 환경). GitHub Page
 Node.js 로컬 신호 서버, 발표자 인증, 참여 링크, 자동 WebRTC 협상, 로컬/승인 HTTPS 실행, 브라우저 회귀검사. [운영 안내](docs/LAN_TRIAL.md).
 
 Windows 기본 실행용 배치 파일과 LAN 시험 안내 포함. Node.js 22 이상 필요, 기본 실행은 로컬 PC 한정. 승인된 기관 네트워크 설정은 별도 필요.
+
+## V0.3.1 기관 내부 통합 운영관리
+참여 잠금, 링크 재발급, 개별 종료, heartbeat, 수신자 화면 제어와 로컬 보고서. [운영 및 검증 안내](docs/LAN_OPERATIONS.md).
