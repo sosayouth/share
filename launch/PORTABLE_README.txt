@@ -1,10 +1,16 @@
-SHARE Windows x64 portable trial (Node.js bundled)
-Extract the entire ZIP. Double-click SHARE.cmd. Do not move the runtime or app folders separately.
-No Node.js installation or administrator elevation is requested. A browser is required.
-The local server opens the browser at http://127.0.0.1:8788/lan.html. If it does not open, enter that address manually.
-Copy the presenter key from the console into the presenter field; never share the key.
-Close the sharing session, then press Ctrl+C in the console to stop the server.
-SHARE.cmd --check verifies the bundled runtime and app; --ready also checks the local port.
-This package is loopback-only. Other physical devices require separately approved LAN HTTPS configuration; it does not change firewall settings or bypass certificates.
-The official Node.js 22.24.0 Windows x64 binary and license are included. Not a single EXE; no app code-signing certificate is supplied.
-Institutional software approval and actual Windows/device tests remain required. Keep verified originals and replace the complete package for upgrades.
+SHARE Windows x64 무설치 시험판
+1. ZIP 전체를 압축 해제합니다. SHARE.exe를 더블클릭합니다.
+2. 기본 브라우저가 열립니다. 열리지 않으면 http://127.0.0.1:8788/lan.html 을 직접 엽니다.
+3. 발표자 전용 키는 실행 창에서 확인하고 발표자 입력란에 넣습니다. 수신자에게는 참여 주소 또는 QR만 전달합니다.
+4. 공유 종료 후 실행 창에서 Ctrl+C를 눌러 서버도 종료합니다.
+5. runtime 및 app 폴더는 SHARE.exe와 같은 폴더에 유지합니다.
+
+Node.js 별도 설치와 관리자 권한 요청 없음. Windows x64 및 .NET Framework 4.x 실행환경 필요.
+SHARE.exe --check : 내장 Node.js 및 프로그램 무결성 검사
+SHARE.exe --ready : 무결성과 로컬 포트 검사
+SHARE.cmd : 기존 대체 실행 방식
+이 시험판은 한 PC 전용입니다. 다른 물리 기기는 기관 승인 LAN HTTPS를 별도 설정해야 합니다.
+방화벽 변경·인증서 경고 무시·외부 중계 없음.
+공식 Node.js 22.24.0 및 라이선스 포함. SHARE.exe는 별도 폴더와 함께 사용하는 실행파일이며 단일 파일 배포본이 아닙니다.
+SHARE.exe 자체 코드 서명은 제공하지 않으며 Windows 정책·보안 제품에 따라 실행 제한 가능. 기관 소프트웨어 승인과 실제 장치 시험 필요.
+검증된 원본을 보존하고 업데이트할 때 전체 패키지를 교체하세요.
