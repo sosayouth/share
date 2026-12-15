@@ -75,6 +75,15 @@ try{
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
  assert.equal(await exec("return document.getElementById('viewer-setup').hidden&&!document.getElementById('host-setup').hidden&&document.getElementById('key').disabled&&document.getElementById('stop').textContent==='공유 종료'&&document.getElementById('session-role').textContent.includes('발표자')"),true);
  await wait(()=>exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"),10000);
+ await wait(()=>exec("return document.getElementById('admission').textContent==='신규 참여 허용'&&!document.getElementById('join-display-open').disabled"),10000);
+ await exec("document.getElementById('join-display-open').click();return true");
+ await wait(()=>exec("const d=document.getElementById('join-display'),c=document.getElementById('join-display-qr');return d.open&&!c.hidden&&c.width>0"),10000);
+ assert.equal(await exec("return document.getElementById('join-display-url').textContent===document.getElementById('invite').value&&document.getElementById('join-display-note').textContent.includes('한 PC 전용')&&!document.getElementById('join-display').querySelector('input')"),true);
+ await exec("document.getElementById('join-mode-url').click();return true");assert.equal(await exec("return document.getElementById('join-display-qr').width===0&&document.getElementById('join-display-qr-wrap').hidden&&!document.getElementById('join-display-url-wrap').hidden"),true);
+ await exec("document.getElementById('join-mode-qr').click();return true");await wait(()=>exec("return document.getElementById('join-display-qr').width>0&&document.getElementById('join-display-url').textContent===''"),10000);
+ await exec("document.getElementById('join-display-close').click();return true");assert.equal(await exec("return !document.getElementById('join-display').open&&document.getElementById('join-display-qr').width===0&&document.getElementById('join-display-url').textContent===''"),true);
+ console.log('SHARE_JOIN_DISPLAY_MODES_PASS');
+
  await exec("document.getElementById('qr-toggle').click();return true");assert.equal(await exec("return document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0"),true);await exec("document.getElementById('qr-toggle').click();return true");await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
 
  const lanTabs=[],lanSizes=[];
@@ -94,6 +103,9 @@ try{
  await exec("document.getElementById('rotate').click();return true");
  const rotated=await wait(()=>exec("const v=document.getElementById('invite').value;return v!=="+JSON.stringify(link)+"?v:null"));
  assert.notEqual(rotated,link);
+ await exec("document.getElementById('join-display-open').click();return true");assert.equal(await exec("return document.getElementById('join-display').open&&document.getElementById('join-display-content').hidden&&document.getElementById('join-display-url').textContent===''&&document.getElementById('join-display-qr').width===0"),true);
+ await exec("document.getElementById('join-display-close').click();return true");console.log('SHARE_JOIN_DISPLAY_LOCKED_PASS');
+
  await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
  // Every receiver is still active before the host stops the room.
  for(const handle of lanTabs){await switchTo(handle);assert.equal(await exec("return document.getElementById('video').srcObject!==null&&document.getElementById('video').videoWidth>0"),true);}
@@ -120,7 +132,8 @@ try{
  await switchTo(hostHandle);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');await exec("document.getElementById('lock-joins').click();return true");await wait(()=>exec("return document.getElementById('admission').textContent==='신규 참여 허용'"),15000);
  await switchTo(lanTabs[0]);await exec("document.getElementById('code').value="+JSON.stringify(rotated)+";document.getElementById('join').click();return true");await wait(()=>exec("const v=document.getElementById('video');return v.srcObject!==null&&v.videoWidth>0"),25000);assert.equal(await exec("return document.getElementById('rejoin-guide').hidden"),true);
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('host-connected').textContent==='3명'&&!!document.querySelector('#slots .kick[data-id=\"4\"]')"),15000);console.log('SHARE_MANUAL_REJOIN_POLICY_PASS');
- assert.equal(await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return document.getElementById('video').srcObject===null&&document.getElementById('invite').value===''&&document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0&&document.getElementById('host').disabled&&document.getElementById('stop').disabled"),true);await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));console.log('SHARE_IMMEDIATE_CONCEAL_PASS');
+ await exec("document.getElementById('join-display-open').click();return true");await wait(()=>exec("return document.getElementById('join-display').open"),10000);
+ assert.equal(await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return document.getElementById('video').srcObject===null&&document.getElementById('invite').value===''&&document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0&&!document.getElementById('join-display').open&&document.getElementById('join-display-url').textContent===''&&document.getElementById('join-display-qr').width===0&&document.getElementById('host').disabled&&document.getElementById('stop').disabled"),true);await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));console.log('SHARE_IMMEDIATE_CONCEAL_PASS');
  console.log('SHARE_LAN_OPERATIONS_PASS');
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}
  await switchTo(hostHandle);
