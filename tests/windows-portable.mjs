@@ -33,3 +33,22 @@ try{
 }finally{if(child.exitCode===null){child.kill();await once(child,'exit');}}
 assert.equal(run('--ready').status,0);
 console.log('SHARE_PORTABLE_NO_PATH_NODE_PASS');
+const exe=join(cwd,'SHARE.exe');
+const runExe=arg=>spawnSync(exe,[arg],{cwd:system,env,encoding:'utf8',timeout:30000});
+assert.equal(runExe('--unknown').status,2);
+const exeCheck=runExe('--check');assert.equal(exeCheck.status,0,exeCheck.stdout+'\n'+exeCheck.stderr);assert.match(exeCheck.stdout,/SHARE package verified/);
+assert.equal(runExe('--ready').status,0);
+try{await appendFile(node,Buffer.from('CI EXE integrity test'));const bad=runExe('--check');assert.equal(bad.status,1);assert.match(bad.stderr,/Bundled runtime integrity check failed/);}finally{await truncate(node,size);}
+assert.equal(runExe('--check').status,0);
+const native=spawn(exe,['--no-browser'],{cwd:system,env,stdio:['ignore','pipe','pipe']});
+let nativeOut='';native.stdout.on('data',b=>nativeOut+=b);native.stderr.on('data',b=>nativeOut+=b);
+try{
+ const deadline=Date.now()+15000;while(!nativeOut.includes('SHARE_PORTABLE_READY')&&Date.now()<deadline&&native.exitCode===null)await new Promise(r=>setTimeout(r,100));
+ assert.match(nativeOut,/SHARE_PORTABLE_READY http:\/\/127\.0\.0\.1:8788/);
+ assert.equal((await fetch('http://127.0.0.1:8788/lan.html')).status,200);
+ assert.equal(runExe('--ready').status,1);
+ const blocked=runExe('--no-browser');assert.equal(blocked.status,1);assert.match(blocked.stderr,/Local port 8788 is in use/);
+}finally{if(native.exitCode===null){const exited=once(native,'exit');spawnSync(join(system,'taskkill.exe'),['/PID',String(native.pid),'/T','/F'],{env,encoding:'utf8',timeout:10000});await exited;}}
+assert.equal(runExe('--ready').status,0);
+console.log('SHARE_EXE_NO_PATH_NODE_PASS');
+
