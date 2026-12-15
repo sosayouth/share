@@ -260,3 +260,36 @@ jobs:
           name: SHARE-experimental-30-codec-${{ matrix.codec }}
           path: dist/SHARE-signal-soak-30-720p-*.json
           retention-days: 3
+
+  experimental-h264-sustained:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - count: 30
+            profile: standard
+            resolution: 720
+          - count: 20
+            profile: detail
+            resolution: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: ${{ matrix.count }}
+          SHARE_SOAK_PROFILE: ${{ matrix.profile }}
+          SHARE_SOAK_RESOLUTION: ${{ matrix.resolution }}
+          SHARE_SOAK_CODEC: H264
+          SHARE_SOAK_HOLD_MS: '300000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-h264-sustained-${{ matrix.count }}
+          path: dist/SHARE-signal-soak-*-h264*.json
+          retention-days: 3
