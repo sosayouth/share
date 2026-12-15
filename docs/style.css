@@ -9,3 +9,5 @@ fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px
 .stage-list{padding-left:24px}.stage-list li{margin:8px 0;overflow-wrap:anywhere}
 
 select,input[type=number]{min-height:44px;max-width:100%}input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit}input[type=number]:focus-visible{outline:3px solid #b98a2d;outline-offset:2px}select:disabled{background:var(--bg);opacity:.8}
+
+.monitor-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0;background:var(--bg)}#live-monitor{font-weight:650;overflow-wrap:anywhere}#remaining-time{font-size:24px;font-variant-numeric:tabular-nums;font-weight:700}#live-monitor[data-state=disconnected],#live-monitor[data-state=failed],#live-monitor[data-state=stats-pending]{color:#854c17}@media(max-width:380px){.monitor-panel{grid-template-columns:1fr;gap:4px}}
