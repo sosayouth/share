@@ -39,15 +39,15 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
    active=viewers.slice(1);
   }
   const before=await Promise.all(active.map(r=>getStats(r.pc)));
-  armed=exerciseRecovery;const begin=performance.now(),rows=before.map((x,i)=>({slot:i+1,first:x.frames,last:x.frames,samples:0,progressSamples:0,fullResolutionSamples:0,direct:true,width:x.width,height:x.height}));
+  armed=exerciseRecovery;const begin=performance.now(),rows=before.map((x,i)=>({slot:i+1,first:x.frames,last:x.frames,samples:0,progressSamples:0,fullResolutionSamples:0,standardResolutionSamples:0,direct:true,width:x.width,height:x.height}));
   while(performance.now()-begin<holdMs){
    check();await wait(3000);const current=await Promise.all(active.map(r=>getStats(r.pc)));
-   current.forEach((v,i)=>{const r=rows[i];r.samples++;if(v.width===1920&&v.height===1080)r.fullResolutionSamples++;if(v.connected&&v.frames>r.last)r.progressSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
+   current.forEach((v,i)=>{const r=rows[i];r.samples++;if(v.width===1920&&v.height===1080)r.fullResolutionSamples++;if(v.width===640&&v.height===360)r.standardResolutionSamples++;if(v.connected&&v.frames>r.last)r.progressSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
   }
-  const duration=Math.round(performance.now()-begin),receivers=rows.map(r=>({slot:r.slot,frames:r.last-r.first,samples:r.samples,progressSamples:r.progressSamples,fullResolutionSamples:r.fullResolutionSamples,direct:r.direct,width:r.width,height:r.height}));
+  const duration=Math.round(performance.now()-begin),receivers=rows.map(r=>({slot:r.slot,frames:r.last-r.first,samples:r.samples,progressSamples:r.progressSamples,fullResolutionSamples:r.fullResolutionSamples,standardResolutionSamples:r.standardResolutionSamples,direct:r.direct,width:r.width,height:r.height}));
   const passed=receivers.every(r=>r.direct&&r.samples>=holdMs/3000&&r.progressSamples===r.samples&&r.frames>=duration/1000);
   const qualityTarget=profile==='detail'?receivers.every(r=>r.fullResolutionSamples>=Math.ceil(r.samples*.9)&&r.frames/(duration/1000)>=8):null;
-  const standardTarget=count===30?receivers.every(r=>r.frames/(duration/1000)>=8&&r.width===640&&r.height===360):null;
+  const standardTarget=count===30?receivers.every(r=>r.frames/(duration/1000)>=8&&r.standardResolutionSamples>=Math.ceil(r.samples*.9)&&r.width===640&&r.height===360):null;
   const recoveryPassed=!exerciseRecovery||faults.host===1&&faults.viewer===1&&recovered.host===1&&recovered.viewer===1;
   const h=host.report(),reports=active.map(r=>r.viewer.report());const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
   await host.stop();await until(()=>active.every(r=>r.video.srcObject===null),15000);
