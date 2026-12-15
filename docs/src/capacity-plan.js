@@ -10,3 +10,7 @@ export function estimate({viewers,minutes,kbps,usedMinutes=0,usedGB=0,availableU
  const directHostMbps=viewers*kbps/1000,plannedDirectMbps=directHostMbps*1.2;
  return {plannedDirectMbps,availableUplinkMbps,uplinkPlanFits:availableUplinkMbps===null?null:availableUplinkMbps>=plannedDirectMbps,participants:viewers+1,participantMinutes,downstreamGB,directHostMbps:viewers*kbps/1000,sfuHostVideoMbps:kbps/1000,withinPublishedAllowance:participantMinutes<=remainingMinutes&&downstreamGB<=remainingGB,excludesOverhead:true,providerActivationAllowed:false};
 }
+
+// Explicit planning and synthetic source presets, not guarantees of negotiated quality.
+const PROFILES=Object.freeze({low:Object.freeze({id:'low',width:640,height:360,fps:10,kbps:350}),slides:Object.freeze({id:'slides',width:1280,height:720,fps:10,kbps:750}),motion:Object.freeze({id:'motion',width:640,height:360,fps:10,kbps:750}),detail:Object.freeze({id:'detail',width:1920,height:1080,fps:10,kbps:1500})});
+export function contentProfile(id,{trial=false}={}){if(typeof id!=='string'||!Object.hasOwn(PROFILES,id)||trial&&id==='detail')throw Error('Unsupported content profile');return PROFILES[id];}

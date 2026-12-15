@@ -17,6 +17,7 @@ try{
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
  assert.match(await exec("return document.body.innerText"),/600[.]938[/]600[.]711[/]600[.]971[/]600[.]732초/);assert.match(await exec("return document.body.innerText"),/8회 통과/);assert.match(await exec("return document.body.innerText"),/4회 연속 통과/);assert.match(await exec("return document.body.innerText"),/1802[.]052초 통과/);assert.match(await exec("return document.body.innerText"),/120[.]146초 통과/);assert.match(await exec("return document.body.innerText"),/현장 소규모/);assert.match(await exec("return document.body.innerText"),/정규 운영: 30명·4시간 및 기관 승인/);
+ await exec("const p=document.getElementById('content-profile');p.value='motion';p.dispatchEvent(new Event('change'));return true");assert.equal(await exec("return document.getElementById('capacity-rate').value"),'750');assert.match(await exec("return document.getElementById('capacity-result').textContent"),/27 Mbps/);await exec("const p=document.getElementById('capacity-rate');p.value='1500';p.dispatchEvent(new Event('change'));return true");assert.equal(await exec("return document.getElementById('content-profile').value"),'custom');
  const cap=await exec("return document.getElementById('capacity-result').textContent");assert.match(cap,/31명/);assert.match(cap,/7,440분/);assert.match(cap,/81 GB/);assert.match(cap,/45 Mbps/);assert.match(cap,/무료 한도 초과/);assert.match(cap,/미검증/);assert.match(cap,/54 Mbps/);assert.match(cap,/미측정/);await exec("const i=document.getElementById('capacity-uplink');i.value='50';i.dispatchEvent(new Event('input'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/계획 수치 미달/);await exec("const i=document.getElementById('capacity-uplink');i.value='100';i.dispatchEvent(new Event('input'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/계획 수치 충족/);
  await exec("document.getElementById('capacity-minutes').value='15';document.getElementById('capacity-minutes').dispatchEvent(new Event('change'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/465분/);
  assert.match(await exec("return document.getElementById('field-status').textContent"),/0[/]4/);
@@ -29,7 +30,8 @@ try{
  const external=await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length");assert.equal(external,0);
  await wd('POST','/session/'+session+'/url',{url:origin+'/trial.html'});
  await until(()=>exec("return document.getElementById('sender').disabled&&document.getElementById('receiver').disabled"));
- await exec("document.getElementById('approved').click();document.getElementById('sender').click();return true");
+ await exec("document.getElementById('trial-quality').value='slides';document.getElementById('approved').click();document.getElementById('sender').click();return true");
+ assert.equal(await exec("return document.getElementById('trial-quality').disabled"),true);
  const offer=await until(()=>exec("return document.getElementById('outgoing').value||null"),15000);
  const host=await wd('GET','/session/'+session+'/window');
  const viewer=(await wd('POST','/session/'+session+'/window/new',{type:'tab'})).handle;
@@ -48,7 +50,7 @@ try{
  assert.equal(await exec("return !document.getElementById('report-save').disabled"),true);assert.ok(full.evidence.continuity.currentRunMs>=60000);assert.equal(full.gate.separateDevicesVerified,false);assert.match(full.trialRef,/^[0-9a-f]{32}$/);assert.notEqual(full.trialRef,JSON.parse(offer).session);
  await wd('POST','/session/'+session+'/window',{handle:host});
  const hostReport=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.evidence.firstConnectedMs!==null&&j.evidence.durationMs-j.evidence.firstConnectedMs>=60000&&j.evidence.route?j:null"),10000);
- assert.equal(hostReport.trialRef,full.trialRef);
+ assert.equal(hostReport.trialRef,full.trialRef);assert.deepEqual(hostReport.requestedQuality,{id:'slides',width:1280,height:720,fps:10,kbps:750});assert.equal(full.evidence.video.width,1280);assert.equal(full.evidence.video.height,720);console.log('SHARE_HD_PROFILE_PASS');
  await wd('POST','/session/'+session+'/window',{handle:viewer});
  await exec("document.getElementById('end').click();return true");assert.equal(await exec("return document.getElementById('outgoing').value"),'');
  const finalViewer=await exec("return JSON.parse(document.getElementById('report').value)");assert.equal(finalViewer.evidence.reason,'user-stop');assert.equal(finalViewer.gate.continuous60s,true);assert.equal(finalViewer.trialRef,full.trialRef);

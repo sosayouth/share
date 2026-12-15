@@ -7,3 +7,5 @@ input[type=file]{display:block;width:100%;max-width:100%;font:inherit;margin:6px
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0;min-width:0}fieldset label{font-weight:400;padding:5px 0}legend{font-weight:700}#field-plan ol{padding-left:24px}#field-plan li{margin:6px 0}
 
 .stage-list{padding-left:24px}.stage-list li{margin:8px 0;overflow-wrap:anywhere}
+
+select,input[type=number]{min-height:44px;max-width:100%}input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit}input[type=number]:focus-visible{outline:3px solid #b98a2d;outline-offset:2px}select:disabled{background:var(--bg);opacity:.8}
