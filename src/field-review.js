@@ -21,10 +21,13 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
   const reason=['user-stop','test-timeout','video-ended','screen-ended','connection-failed'].includes(v?.reason);
   const c=v?.continuity;const sustained=finite(c?.longestRunMs,minimum,v?.durationMs??0)&&finite(c?.lastSampleMs,0,v?.durationMs??0)&&v.durationMs-c.lastSampleMs<=6000&&Number.isInteger(c?.samples)&&c.samples>=Math.ceil(minimum/6000)+1&&Number.isInteger(c?.progressIntervals)&&c.progressIntervals>=Math.ceil(minimum/6000)&&c.progressIntervals<c.samples&&c.stalledIntervals===0&&c.gapIntervals===0;
   add('수신 '+(i+1)+' 최초 영상~종료 시간',received);add('수신 '+(i+1)+' 연속 프레임 증가 관측',sustained);add('수신 '+(i+1)+' 직접 경로 및 영상 통계',direct&&video);add('수신 '+(i+1)+' 중단 없음 및 종료 기록',stable&&reason);
-  return {slot:i+1,observedVideoSeconds:received?Math.floor((v.durationMs-v.firstVideoMs)/1000):null,continuousSampleSeconds:sustained?Math.floor(c.longestRunMs/1000):null,width:video?v.video.width:null,height:video?v.video.height:null,interruptions:finite(v?.interruptions)?v.interruptions:null};
+  const q=v?.quality;const measured=q?.format==='SHARE_HD_OBSERVATION_V1'&&Number.isInteger(q.samples)&&q.samples>1&&q.samples===c?.samples&&Number.isInteger(q.hdSamples)&&q.hdSamples>=0&&q.hdSamples<=q.samples&&Number.isInteger(q.directSamples)&&q.directSamples>=0&&q.directSamples<=q.samples&&finite(q.intervalMs,minimum,v?.durationMs??0)&&Number.isInteger(q.decodedDelta)&&q.decodedDelta>0&&q.decodedDelta<=(v?.video?.framesDecoded??0);
+  const hdRatio=measured?q.hdSamples/q.samples:null,avgFps=measured?q.decodedDelta*1000/q.intervalMs:null;
+  const qualityStatus=!measured?'unmeasured':received&&direct&&stable&&sustained&&['user-stop','test-timeout','screen-ended'].includes(v?.reason)&&q.intervalMs===c.longestRunMs&&q.directSamples===q.samples&&hdRatio>=.9&&avgFps>=8?'met':'not-met';
+  return {slot:i+1,qualityStatus,hdRatio,avgFps,directSamples:measured?q.directSamples:null,qualitySamples:measured?q.samples:null,observedVideoSeconds:received?Math.floor((v.durationMs-v.firstVideoMs)/1000):null,continuousSampleSeconds:sustained?Math.floor(c.longestRunMs/1000):null,width:video?v.video.width:null,height:video?v.video.height:null,interruptions:finite(v?.interruptions)?v.interruptions:null};
  });
  add('담당자 현장 확인(서로 다른 승인 장치·동일 시험·실제 화면·정상 종료)',operatorConfirmed===true);
- return {format:'SHARE_FIELD_REVIEW_V1',expected,minSeconds,result:checks.every(x=>x.ok)?'evidence-complete':'review-required',checks,receivers:rows,limitations:'시험 번호와 슬롯 일치 여부만 확인하며 보고서 진위 및 실제 장치 여부는 자동 인증하지 않음. 정식 운영 승인 아님. 관측 간격 사이의 영상 연속성·실제 지연은 보장하지 않음.'};
+ return {format:'SHARE_FIELD_REVIEW_V1',expected,minSeconds,result:checks.every(x=>x.ok)?'evidence-complete':'review-required',checks,receivers:rows,hdQuality:checks.every(x=>x.ok)&&rows.length===expected&&rows.every(r=>r.qualityStatus==='met')?'met':rows.some(r=>r.qualityStatus==='not-met')?'not-met':'review-required',limitations:'시험 번호와 슬롯 일치 여부만 확인하며 보고서 진위 및 실제 장치 여부는 자동 인증하지 않음. 정식 운영 승인 아님. 관측 간격 사이의 영상 연속성·실제 지연은 보장하지 않음.'};
 }
 
 // In-memory revision guard: never publish a result for superseded inputs.
