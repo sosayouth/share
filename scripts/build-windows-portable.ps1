@@ -18,6 +18,13 @@ Copy-Item (Join-Path $source 'node.exe') (Join-Path $target 'runtime/node.exe')
 Copy-Item (Join-Path $source 'LICENSE') (Join-Path $target 'runtime/LICENSE.txt')
 Copy-Item (Join-Path $dist 'lan') (Join-Path $target 'app') -Recurse
 Copy-Item (Join-Path $root 'launch/SHARE.cmd') $target
+$csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+if (!(Test-Path -LiteralPath $csc)) { throw 'Windows .NET Framework compiler unavailable' }
+$exe = Join-Path $target 'SHARE.exe'
+& $csc /nologo /target:exe /platform:x64 /optimize+ "/out:$exe" (Join-Path $root 'launch/ShareLauncher.cs')
+if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $exe)) { throw 'SHARE.exe compilation failed' }
+Write-Host 'SHARE_EXE_BUILD_PASS'
+
 Copy-Item (Join-Path $root 'launch/PORTABLE_README.txt') $target
 Copy-Item (Join-Path $root 'launch/portable-start.mjs') (Join-Path $target 'app')
 $manifestPath = Join-Path $target 'app/MANIFEST.json'
