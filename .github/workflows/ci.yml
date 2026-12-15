@@ -59,6 +59,11 @@ jobs:
         run: |
           google-chrome --version
           chromedriver --version
+      - name: Prepare pinned QR libraries (build and test only)
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4 jsqr@1.4.0
+          node scripts/prepare-qr.mjs
+          node tests/qr-decode.mjs
       - run: npm run build:portable
       - run: npm run test:browser
       - run: npm run build:lan

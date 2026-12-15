@@ -13,3 +13,5 @@ textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1p
 .check-label{display:flex;align-items:center;gap:8px}.check-label input{width:18px;height:18px}.slot-stats{color:#24556d;font-variant-numeric:tabular-nums}
 
 [hidden]{display:none!important}.lan-slots{list-style:none;padding:0;margin:12px 0}.lan-slot{padding:12px;border:1px solid #d8e2e9;border-radius:8px;margin:8px 0;background:#f9fbfc}.lan-slot p{font-size:.85rem;color:#24556d}
+
+.qr-wrap{margin:12px 0}.qr-wrap canvas{display:block;width:auto;max-width:100%;height:auto;background:white;image-rendering:pixelated;border:1px solid #d8e2e9}

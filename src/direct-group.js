@@ -49,4 +49,4 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
 // The production entry always retains the three-viewer cap.
 export function createDirectGroup(options){return createBoundedGroup(GROUP_LIMIT,options);}
 // Only the synthetic capacity lab calls this entry; not linked to LAN admission.
-export function createCapacityTrialGroup(count,options){if(![5,10].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,options);}
+export function createCapacityTrialGroup(count,options){if(![5,10,20].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,options);}

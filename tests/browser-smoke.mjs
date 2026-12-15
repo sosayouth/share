@@ -69,6 +69,7 @@ try{
  await wait(()=>exec("return !document.getElementById('host').disabled"));
  await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
+ await wait(()=>exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"),10000);
 
  const lanTabs=[],lanSizes=[];
  for(let i=0;i<3;i++){
@@ -86,6 +87,7 @@ try{
  await exec("document.getElementById('rotate').click();return true");
  const rotated=await wait(()=>exec("const v=document.getElementById('invite').value;return v!=="+JSON.stringify(link)+"?v:null"));
  assert.notEqual(rotated,link);
+ await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
  // Every receiver is still active before the host stops the room.
  for(const handle of lanTabs){await switchTo(handle);assert.equal(await exec("return document.getElementById('video').srcObject!==null&&document.getElementById('video').videoWidth>0"),true);}
  await switchTo(lanTabs[0]);await wait(()=>exec("return !document.getElementById('zoom').disabled"));

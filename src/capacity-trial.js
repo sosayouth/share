@@ -1,16 +1,17 @@
 import {createCapacityTrialGroup} from './direct-group.js';
 import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
-export const CAPACITY_COUNTS=Object.freeze([5,10]);
+export const CAPACITY_COUNTS=Object.freeze([5,10,20]);
 export function capacitySummary({count,setupMs,holdMs,receivers}){
  if(!CAPACITY_COUNTS.includes(count)||!Array.isArray(receivers)||receivers.length!==count)throw Error('시험 결과 불완전');
  const ids=new Set(receivers.map(r=>r.slot));
  if(ids.size!==count||receivers.some(r=>!Number.isInteger(r.slot)||r.slot<1||r.slot>count||!Number.isFinite(r.framesDuringHold)||r.framesDuringHold<0||!Number.isFinite(r.activeSamples)||!Number.isFinite(r.samples)||r.samples<1||r.activeSamples<0||r.activeSamples>r.samples))throw Error('시험 결과 오류');
- const passed=receivers.every(r=>r.framesDuringHold>=20&&r.activeSamples===r.samples&&r.direct===true);
+ const targetMs=count===20?60000:20000;
+ const passed=Number.isFinite(holdMs)&&holdMs>=targetMs&&receivers.every(r=>r.framesDuringHold>=targetMs/1000&&r.samples>=targetMs/2000&&r.activeSamples===r.samples&&r.direct===true);
  return {format:'SHARE_CAPACITY_V1',scope:'same-browser-synthetic-only',result:passed?'passed':'not-passed',count,setupMs,holdMs,minFrames:Math.min(...receivers.map(r=>r.framesDuringHold)),meanFps:Math.round(receivers.reduce((s,r)=>s+r.framesDuringHold,0)/count/(holdMs/1000)*100)/100,receivers};
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 export async function runCapacityTrial({count,signal,onProgress=()=>{}}={}){
- if(!CAPACITY_COUNTS.includes(count))throw Error('5명 또는 10명 합성 시험만 지원합니다.');
+ if(!CAPACITY_COUNTS.includes(count))throw Error('5명·10명·20명 합성 시험만 지원합니다.');
  if(!isSecureContext||!window.RTCPeerConnection)throw Error('브라우저 시험 미지원');
  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;
  const ctx=canvas.getContext('2d');if(!ctx||!canvas.captureStream)throw Error('합성 영상 미지원');
@@ -18,7 +19,8 @@ export async function runCapacityTrial({count,signal,onProgress=()=>{}}={}){
  draw();const drawing=setInterval(draw,100);
  let stream=null,group=null;const peers=[],sinks=[];const started=performance.now(),controller=new AbortController();
  const abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
- const timeout=setTimeout(abort,90000);
+ const targetMs=count===20?60000:20000;
+ const timeout=setTimeout(abort,count===20?150000:90000);
  const check=()=>{if(controller.signal.aborted)throw Error('시험 취소 또는 시간 초과');};
  async function stats(pc){
   const report=await pc.getStats(),v=[...report.values()].find(x=>x.type==='inbound-rtp'&&(x.kind==='video'||x.mediaType==='video'));
@@ -38,10 +40,10 @@ export async function runCapacityTrial({count,signal,onProgress=()=>{}}={}){
   let before;const waitUntil=performance.now()+25000;
   for(;;){check();before=await Promise.all(peers.map(stats));if(before.every(x=>x.connected&&x.direct&&x.frames>=3))break;if(performance.now()>waitUntil)throw Error('초기 영상 수신 검증 실패');await delay(200);}
   const holdStart=performance.now(),setupMs=Math.round(holdStart-started),tracking=before.map((x,i)=>({slot:i+1,initial:x.frames,last:x.frames,activeSamples:0,samples:0,direct:true,width:x.width,height:x.height}));
-  while(performance.now()-holdStart<20000){
+  while(performance.now()-holdStart<targetMs){
    check();await delay(2000);check();const current=await Promise.all(peers.map(stats));
    current.forEach((v,i)=>{const r=tracking[i];r.samples++;if(v.connected&&v.frames>r.last)r.activeSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
-   onProgress('동시 수신 유지 '+Math.min(20,Math.round((performance.now()-holdStart)/1000))+' / 20초');
+   onProgress('동시 수신 유지 '+Math.min(targetMs/1000,Math.round((performance.now()-holdStart)/1000))+' / '+targetMs/1000+'초');
   }
   const holdMs=Math.round(performance.now()-holdStart);
   return capacitySummary({count,setupMs,holdMs,receivers:tracking.map(r=>({slot:r.slot,framesDuringHold:r.last-r.initial,activeSamples:r.activeSamples,samples:r.samples,direct:r.direct,width:r.width,height:r.height}))});

@@ -9,15 +9,15 @@ try{
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  await wd('POST','/session/'+session+'/url',{url:origin+'/capacity.html'});
  const wait=async(fn,ms)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(250);}throw Error('capacity check timed out');};
- for(const count of [5,10]){
+ for(const count of [5,10,20]){
   await wait(()=>exec("return !document.getElementById('run-"+count+"').disabled"),5000);
   await exec("document.getElementById('run-"+count+"').click();return true");
-  const r=await wait(()=>exec("return document.getElementById('cancel').disabled?{progress:document.getElementById('progress').textContent,result:document.getElementById('result').textContent}:null"),105000);
+  const r=await wait(()=>exec("return document.getElementById('cancel').disabled?{progress:document.getElementById('progress').textContent,result:document.getElementById('result').textContent}:null"),count===20?165000:105000);
   let row;try{row=JSON.parse(r.result).find(v=>v.count===count);}catch{}
   if(!row)row={count,result:'error',progress:r.progress};results.push(row);
   console.log('SHARE_CAPACITY_RESULT '+JSON.stringify(row));
  }
- assert.equal(results.length,2);assert.ok(results.every(x=>x.result==='passed'),'One or more synthetic capacity gates not met');
+ assert.equal(results.length,3);assert.ok(results.every(x=>x.result==='passed'),'One or more synthetic capacity gates not met');
 }finally{
  await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL('../dist/SHARE-capacity-result.json',import.meta.url),JSON.stringify(results,null,2)+'\n');
  if(session)try{await wd('DELETE','/session/'+session);}catch{}
