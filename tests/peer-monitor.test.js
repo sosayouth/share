@@ -15,3 +15,22 @@ test('missing, stale, future or disconnected observations do not count as fresh'
 
 import {viewerFrameStatus,remainingTrialSeconds} from '../src/peer-monitor.js';
 test('viewer display distinguishes freeze, no frame progress, stale data and disconnect',()=>{const c={connected:true,observedAt:10000,advancedAt:8000,now:12000};assert.equal(viewerFrameStatus(c),'progressing');assert.equal(viewerFrameStatus({...c,frozen:true}),'frozen');assert.equal(viewerFrameStatus({...c,connected:false}),'disconnected');assert.equal(viewerFrameStatus({...c,advancedAt:null}),'no-progress');assert.equal(viewerFrameStatus({...c,now:15000}),'no-progress');assert.equal(viewerFrameStatus({...c,now:16001}),'unconfirmed');assert.equal(remainingTrialSeconds(15001,10000),6);assert.equal(remainingTrialSeconds(10000,15000),0);assert.equal(remainingTrialSeconds(null,15000),null);});
+
+import {viewerDiagnostic,hostDiagnostic} from '../src/peer-monitor.js';
+const goodDiagnostic={connected:true,observedAt:10000,advancedAt:10000,now:12000,metrics:{route:{local:'host',remote:'host',protocol:'udp',rttMs:25},video:{width:1280,height:720,fps:10,kbps:1}}};
+test('viewer advice separates intentional freeze, browser offline, signaling recovery and stale observations',()=>{
+ const d=goodDiagnostic;
+ for(const [patch,expected] of [[{frozen:true},'frozen'],[{online:false},'browser-offline'],[{recovering:true},'signal-retry'],[{connected:false},'disconnected'],[{now:16001},'unconfirmed'],[{advancedAt:null},'no-progress'],[{},'progressing']])assert.equal(viewerDiagnostic({...d,...patch}),expected);
+});
+test('viewer advice separates path, RTT, resolution, fps and missing observations',()=>{
+ const d=goodDiagnostic,m=d.metrics;
+ for(const [route,video,expected] of [[{local:'relay'}, {},'relay-observed'],[{protocol:'unknown'}, {},'route-unconfirmed'],[{rttMs:350},{},'rtt-high'],[{}, {width:640},'below-hd'],[{}, {fps:7},'fps-low'],[{}, {fps:null},'partial-metrics'],[{rttMs:null},{},'partial-metrics'],[{}, {kbps:0},'progressing']])assert.equal(viewerDiagnostic({...d,metrics:{route:{...m.route,...route},video:{...m.video,...video}}}),expected);
+ assert.equal(viewerDiagnostic({...d,metrics:null}),'unconfirmed');
+});
+test('host diagnostic excludes stale measurements and never equates sender stats with remote rendering',()=>{
+ const s={state:'connected',metricsAt:10000,metrics:{rttMs:25,video:{kbps:0}}};
+ assert.equal(hostDiagnostic([],{now:12000}),'no-receivers');assert.equal(hostDiagnostic([{state:'waiting'}],{now:12000}),'waiting');
+ assert.equal(hostDiagnostic([s],{now:12000}),'host-observed');assert.equal(hostDiagnostic([s],{now:16001}),'partial-metrics');
+ assert.equal(hostDiagnostic([s,{state:'disconnected'}],{now:12000}),'slot-interrupted');assert.equal(hostDiagnostic([s],{now:12000,recovering:true}),'signal-retry');
+ assert.equal(hostDiagnostic([{...s,metrics:{rttMs:350,video:{kbps:1}}}],{now:12000}),'rtt-high');
+});
