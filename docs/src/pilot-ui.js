@@ -1,4 +1,4 @@
-import {assess,safeSelfTest} from './pilot-core.js';
+import {assess,safeSelfTest,fieldPreparation} from './pilot-core.js';
 import {runBrowserSelfTest} from './browser-selftest.js';
 import {estimate} from './capacity-plan.js';
 const $=id=>document.getElementById(id);let selfTest=null,active=null,preflight;
@@ -15,3 +15,11 @@ function capacityRefresh(){const input=$('capacity-uplink');if(input.value!==''&
 for(const id of ['capacity-viewers','capacity-minutes','capacity-rate'])$(id).onchange=capacityRefresh;
 $('capacity-uplink').oninput=capacityRefresh;
 capacityRefresh();
+
+const fieldKeys=['approved','devices','safe','stop'];
+function fieldRefresh(){const r=fieldPreparation(Object.fromEntries(fieldKeys.map(k=>[k,$('field-'+k).checked])));$('field-status').textContent='담당자 준비 확인 '+r.confirmedCount+'/4 · '+(r.operatorPreparationComplete?'준비 항목 확인 완료':'추가 확인 필요')+'\n실제 송수신·운영 승인: 미검증';return r;}
+function fieldReset(){for(const k of fieldKeys)$('field-'+k).checked=false;fieldRefresh();}
+for(const k of fieldKeys)$('field-'+k).onchange=fieldRefresh;
+$('field-reset').onclick=fieldReset;
+$('field-save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(fieldRefresh(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SHARE-field-preparation.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+window.addEventListener('pagehide',fieldReset);fieldReset();
