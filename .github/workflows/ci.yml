@@ -65,6 +65,7 @@ jobs:
         run: |
           mkdir -p dist/lan
           cp lan.html style.css package.json dist/lan/
+          cp launch/START_WINDOWS.cmd launch/START_HERE.txt dist/lan/
           mkdir -p dist/lan/server dist/lan/src dist/lan/docs
           cp server/lan.js server/lan-signal.js dist/lan/server/
           cp src/lan.js src/lan-client.js src/direct-group.js src/direct-protocol.js src/quality.js src/field-diagnostics.js src/peer-monitor.js dist/lan/src/

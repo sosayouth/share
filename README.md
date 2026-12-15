@@ -63,3 +63,5 @@ npm run build:portable / npm run test:browser (ChromeDriver 환경). GitHub Page
 
 ## V0.3.0 기관 내부 자동 연결 시험판
 Node.js 로컬 신호 서버, 발표자 인증, 참여 링크, 자동 WebRTC 협상, 로컬/승인 HTTPS 실행, 브라우저 회귀검사. [운영 안내](docs/LAN_TRIAL.md).
+
+Windows 기본 실행용 배치 파일과 LAN 시험 안내 포함. Node.js 22 이상 필요, 기본 실행은 로컬 PC 한정. 승인된 기관 네트워크 설정은 별도 필요.

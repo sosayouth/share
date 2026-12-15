@@ -69,17 +69,23 @@ try{
  await wait(()=>exec("return !document.getElementById('host').disabled"));
  await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
- const lanTab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});
- await switchTo(lanTab.handle);await wd('POST','/session/'+session+'/url',{url:link});
- await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));
- await exec("document.getElementById('join').click();return true");
- await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2"),25000);
- const lanSize=await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}");
- await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('1명')"),15000);
- await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");
- await switchTo(lanTab.handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
- await wd('DELETE','/session/'+session+'/window');await switchTo(hostHandle);
- console.log('SHARE_LAN_AUTO_JOIN_PASS '+JSON.stringify(lanSize));
+
+ const lanTabs=[],lanSizes=[];
+ for(let i=0;i<3;i++){
+  const tab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});lanTabs.push(tab.handle);
+  await switchTo(tab.handle);await wd('POST','/session/'+session+'/url',{url:link});
+  await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));
+  await exec("document.getElementById('join').click();return true");
+  await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2"),25000);
+  lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
+ }
+ await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
+ // Every receiver is still active before the host stops the room.
+ for(const handle of lanTabs){await switchTo(handle);assert.equal(await exec("return document.getElementById('video').srcObject!==null&&document.getElementById('video').videoWidth>0"),true);}
+ await switchTo(hostHandle);await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");
+ for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}
+ await switchTo(hostHandle);
+ console.log('SHARE_LAN_AUTO_JOIN_PASS '+JSON.stringify({viewers:3,dimensions:lanSizes}));
  await navigate('auto.html');assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  console.log('SHARE_AUTO_DISABLED_PASS');
 }finally{
