@@ -341,3 +341,30 @@ jobs:
           name: SHARE-experimental-h264-rejoin-result
           path: dist/SHARE-signal-soak-30-720p-h264-rejoin.json
           retention-days: 3
+
+  experimental-h264-motion-bitrate:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        bitrate: [1000000, 1500000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '30'
+          SHARE_SOAK_RESOLUTION: '720'
+          SHARE_SOAK_CODEC: H264
+          SHARE_SOAK_WORKLOAD: motion
+          SHARE_SOAK_BITRATE: ${{ matrix.bitrate }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-motion-bitrate-${{ matrix.bitrate }}
+          path: dist/SHARE-signal-soak-30-720p-h264-motion-*.json
+          retention-days: 3
