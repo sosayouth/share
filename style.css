@@ -22,3 +22,11 @@ body.lan-focus .lan-setup{display:none!important}body.lan-focus main{padding:8px
 .host-summary{margin-bottom:12px}.host-summary strong{font-variant-numeric:tabular-nums}.host-summary div{overflow-wrap:anywhere}@media(max-width:380px){.host-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.host-summary strong{font-size:1rem}}
 
 .viewer-health{font-weight:650;padding:8px 12px;border-left:3px solid #647888;background:#f3f7f9}.viewer-health[data-state=frozen],.viewer-health[data-state=no-progress],.viewer-health[data-state=unconfirmed]{border-color:#a36c27}.viewer-health[data-state=progressing]{border-color:#23785a}#host-remaining{font-variant-numeric:tabular-nums}
+
+/* Role-specific field UI, scoped to LAN; keep the exit control visible in focus mode. */
+.lan-page .single-role{grid-template-columns:minmax(0,1fr)}
+.lan-page .lan-session-guide{background:#f3f7f9;border:1px solid #d8e2e9;border-radius:8px;padding:10px 14px;margin:8px 0;overflow-wrap:anywhere}
+.lan-page .lan-session-guide strong{font-size:1rem;color:#15344b}.lan-page .lan-session-guide p{font-size:.88rem;margin:3px 0;color:#405a69}
+.lan-page .lan-stop:not(:disabled){border-color:#a83c39;color:#922f2c;background:#fff5f4}.lan-page #ended-guide{padding:9px 12px;background:#f3f7f9;border-left:3px solid #24766e}
+.lan-page #lan-view-panel .actions button{min-height:44px}.lan-page .lan-slots button{min-height:44px}
+@media(max-width:480px){.lan-page main{padding:12px}.lan-page #lan-view-panel .actions button{flex:1 1 120px}.lan-page .panel{padding:12px}.lan-page header{gap:8px;padding:10px 12px}}
