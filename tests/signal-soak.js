@@ -1,11 +1,11 @@
 // CI-only: same browser, actual HTTP signaling and synthetic video, never desktop capture.
-import {createLanHost,createLanViewer,makeLanApi,localInvite,readLocalInvite} from '../src/lan-client.js';
+import {createLanHost,createLanViewer,createSyntheticRejoinViewer,makeLanApi,localInvite,readLocalInvite} from '../src/lan-client.js';
 import {createCapacityTrialGroup} from '../src/direct-group.js';
 import {directConfig,selectedRoute} from '../src/direct-protocol.js';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard',resolution=360,codec='default',workload='baseline'}={}){
+export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard',resolution=360,codec='default',workload='baseline',rejoinTrial=false}={}){
  const hd30=count===30&&resolution===720&&profile==='standard',fhd20=count===20&&profile==='detail'&&resolution===360;
- if(!['baseline','slides','motion'].includes(workload)||workload!=='baseline'&&!(hd30&&codec==='H264'&&holdMs===120000)||!['default','VP8','H264'].includes(codec)||codec!=='default'&&!hd30&&!(fhd20&&codec==='H264')||![360,720].includes(resolution)||resolution===720&&(count!==30||profile!=='standard')||![10,20,30].includes(count)||!['standard','detail'].includes(profile)||(holdMs!==(profile==='detail'?300000:count>=20?120000:60000)&&!(hd30&&codec==='H264'&&holdMs===300000))||profile==='detail'&&count!==20||location.hostname!=='127.0.0.1'||location.protocol!=='http:')throw Error('Invalid loopback test');
+ if(typeof rejoinTrial!=='boolean'||rejoinTrial&&!(hd30&&codec==='H264'&&holdMs===120000&&workload==='baseline')||!['baseline','slides','motion'].includes(workload)||workload!=='baseline'&&!(hd30&&codec==='H264'&&holdMs===120000)||!['default','VP8','H264'].includes(codec)||codec!=='default'&&!hd30&&!(fhd20&&codec==='H264')||![360,720].includes(resolution)||resolution===720&&(count!==30||profile!=='standard')||![10,20,30].includes(count)||!['standard','detail'].includes(profile)||(holdMs!==(profile==='detail'?300000:count>=20?120000:60000)&&!(hd30&&codec==='H264'&&holdMs===300000))||profile==='detail'&&count!==20||location.hostname!=='127.0.0.1'||location.protocol!=='http:')throw Error('Invalid loopback test');
  const canvas=document.createElement('canvas');canvas.width=profile==='detail'?1920:resolution===720?1280:640;canvas.height=profile==='detail'?1080:resolution;const ctx=canvas.getContext('2d');let n=0;
  const draw=()=>{if(workload==='slides'){const frame=n++,page=Math.floor(frame/100);ctx.fillStyle='#f7f9fc';ctx.fillRect(0,0,1280,720);ctx.fillStyle='#15344b';ctx.font='bold 32px sans-serif';ctx.fillText('SHARE | Training slide '+page,36,60);ctx.font='22px monospace';for(let row=0;row<12;row++)ctx.fillText('Section '+(row+1)+' | Sample text | '+(page*12+row),36,110+row*43);for(let col=0;col<8;col++){const h=80+(page*37+col*71)%300;ctx.fillStyle=col%2?'#407eaa':'#216b7c';ctx.fillRect(730+col*62,610-h,44,h);}ctx.fillStyle='#bb3344';ctx.fillRect(36+(frame*11)%620,655,38,12);return;}
  if(workload==='motion'){const frame=n++;ctx.fillStyle='#101e30';ctx.fillRect(0,0,1280,720);for(let y=0;y<12;y++)for(let x=0;x<20;x++){const k=(x*17+y*31+frame*7)%360;ctx.fillStyle='hsl('+k+' 75% 50%)';ctx.fillRect(x*64+(frame%8),y*60,58,54);}ctx.fillStyle='#fff';ctx.font='28px sans-serif';ctx.fillText('Motion pattern '+frame,24,45);return;}
@@ -23,7 +23,7 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
  async function encoderCounters(pc){try{const s=await pc.getStats(),r=[...s.values()].find(x=>x.type==='outbound-rtp'&&(x.kind==='video'||x.mediaType==='video')&&!x.isRemote);if(!r)return null;const source=s.get(r.mediaSourceId);return {id:r.id,sourceId:source?.id??null,framesEncoded:finite(r.framesEncoded),framesSent:finite(r.framesSent),encodeSeconds:finite(r.totalEncodeTime),sourceFrames:finite(source?.frames),cpuSeconds:finite(r.qualityLimitationDurations?.cpu),bandwidthSeconds:finite(r.qualityLimitationDurations?.bandwidth),bytesSent:finite(r.bytesSent)};}catch{return null;}}
  function encoderDelta(a,b){if(!a||!b||a.id!==b.id)return null;return Object.fromEntries(['framesEncoded','framesSent','encodeSeconds','sourceFrames','cpuSeconds','bandwidthSeconds','bytesSent'].map(k=>[k,a[k]!==null&&b[k]!==null&&b[k]>=a[k]&&(k!=='sourceFrames'||a.sourceId===b.sourceId)?Number((b[k]-a[k]).toFixed(4)):null]));}
  async function add(code){const pc=new RTCPeerConnection(directConfig()),video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;peers.push(pc);
-  const viewer=createLanViewer({api:faultApi,onRecovery:v=>{if(!v)recovered.viewer++;},interval:count===30?8000:count===20?5000:2500,makePeer:()=>pc,onTrack:t=>{video.srcObject=new MediaStream([t]);void video.play().catch(()=>{});},onEnd:()=>{video.pause();video.srcObject=null;}});
+  const viewer=(rejoinTrial?createSyntheticRejoinViewer:createLanViewer)({api:faultApi,onRecovery:v=>{if(!v)recovered.viewer++;},interval:count===30?8000:count===20?5000:2500,makePeer:()=>pc,onTrack:t=>{video.srcObject=new MediaStream([t]);void video.play().catch(()=>{});},onEnd:()=>{video.pause();video.srcObject=null;}});
   const row={pc,viewer,video};viewers.push(row);await viewer.join(code);return row;}
  async function denied(code,status){try{await api('join',{code});throw Error('Unexpected admission');}catch(e){if(e.status!==status)throw e;}}
  try{
@@ -36,7 +36,7 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   // Actual leave, rotate, lock, stale invite rejection, then refill one released slot.
   await host.setAdmission(true);const next=await host.rotateInvite();
   let active=viewers;
-  if(count===30){
+  if(count===30&&!rejoinTrial){
    // A 30-slot room exhausts the existing 30 lifetime admissions. Do not relax that guard.
    await denied(next,403);await host.setAdmission(false);await denied(code,404);await denied(next,409);
   }else{
@@ -46,6 +46,7 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
    await until(async()=>state?.slots.filter(x=>x.state==='connected').length===count&&(await getStats(replacement.pc)).frames>=3);
    active=viewers.slice(1);
   }
+  const rejoinAdmission=rejoinTrial?active.at(-1).viewer.report().admissionSlot:null;if(rejoinTrial&&rejoinAdmission!==31)throw Error('Rejoin slot not confirmed');
   const before=await Promise.all(active.map(r=>getStats(r.pc)));
   const measureMotion=workload==='motion';const encoderBefore=measureMotion?await Promise.all(senders.map(encoderCounters)):null;const drawnBefore=n;
   armed=exerciseRecovery;const begin=performance.now(),rows=before.map((x,i)=>({slot:i+1,first:x.frames,last:x.frames,samples:0,progressSamples:0,stalledSamples:0,disconnectedSamples:0,counterResetSamples:0,fullResolutionSamples:0,standardResolutionSamples:0,codecSamples:0,codec:x.codec,direct:true,width:x.width,height:x.height}));
@@ -60,8 +61,8 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   const qualityTarget=profile==='detail'?receivers.every(r=>r.fullResolutionSamples>=Math.ceil(r.samples*.9)&&r.frames/(duration/1000)>=8):null;
   const standardTarget=count===30?receivers.every(r=>r.frames/(duration/1000)>=8&&r.standardResolutionSamples>=Math.ceil(r.samples*.9)&&r.width===canvas.width&&r.height===canvas.height):null;
   const recoveryPassed=!exerciseRecovery||faults.host===1&&faults.viewer===1&&recovered.host===1&&recovered.viewer===1;
-  const h=host.report(),resolutionPreference=resolution===720?h.receivers.map(x=>({slot:x.slot,status:x.resolutionPreference})):null,reports=active.map(r=>r.viewer.report());const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
+  const h=host.report(),reports=active.map(r=>r.viewer.report()),resolutionPreference=resolution===720?h.receivers.filter(x=>reports.some(r=>r.admissionSlot===x.admissionSlot)).map(x=>({slot:x.slot,status:x.resolutionPreference})):null;const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
   await host.stop();await until(()=>active.every(r=>r.video.srcObject===null),15000);
-  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched&&recoveryPassed?'passed':'not-passed',recovery:{exercised:exerciseRecovery,passed:recoveryPassed,hostFaults:faults.host,viewerFaults:faults.viewer},profile,workload,motionDiagnostics,requestedHoldMs:holdMs,requestedCodec:codec,qualityTarget,standardTarget,resolutionPreference,sourceWidth:canvas.width,sourceHeight:canvas.height,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:count!==30,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
+  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched&&recoveryPassed?'passed':'not-passed',recovery:{exercised:exerciseRecovery,passed:recoveryPassed,hostFaults:faults.host,viewerFaults:faults.viewer},profile,workload,motionDiagnostics,requestedHoldMs:holdMs,requestedCodec:codec,qualityTarget,standardTarget,resolutionPreference,sourceWidth:canvas.width,sourceHeight:canvas.height,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:count!==30||rejoinTrial,rejoinTrial,rejoinAdmission,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
  }finally{clearInterval(drawing);await host?.stop();await Promise.allSettled(viewers.map(r=>r.viewer.stop()));for(const pc of peers)pc.close();stream.getTracks().forEach(t=>t.stop());}
 }
