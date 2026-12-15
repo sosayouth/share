@@ -70,8 +70,10 @@ try{
  await exec("document.getElementById('check-ready').click();return true");
  await wait(()=>exec("return !document.getElementById('save-ready').disabled&&document.getElementById('ready-output').textContent.includes('한 PC 전용')&&document.getElementById('ready-output').textContent.includes('QR 지원')"),10000);
  console.log('SHARE_READINESS_UI_PASS');
+ assert.equal(await exec("return !document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('full').disabled&&document.getElementById('session-role').textContent==='시작 전'"),true);
  await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
+ assert.equal(await exec("return document.getElementById('viewer-setup').hidden&&!document.getElementById('host-setup').hidden&&document.getElementById('key').disabled&&document.getElementById('stop').textContent==='공유 종료'&&document.getElementById('session-role').textContent.includes('발표자')"),true);
  await wait(()=>exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"),10000);
  await exec("document.getElementById('qr-toggle').click();return true");assert.equal(await exec("return document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0"),true);await exec("document.getElementById('qr-toggle').click();return true");await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
 
@@ -80,8 +82,9 @@ try{
   const tab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});lanTabs.push(tab.handle);
   await switchTo(tab.handle);await wd('POST','/session/'+session+'/url',{url:link});
   await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));
-  await exec("document.getElementById('join').click();return true");
+  await exec("document.getElementById('code').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));return true");
   await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2"),25000);
+  assert.equal(await exec("return document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('code').disabled&&document.getElementById('stop').textContent==='참여 종료'&&!document.getElementById('full').disabled&&document.getElementById('session-role').textContent.includes('수신자')"),true);
   lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
  }
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
@@ -105,7 +108,8 @@ try{
  assert.equal(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');assert.equal(await exec("document.getElementById('resume').click();return document.getElementById('frozen').hidden"),true);assert.notEqual(await exec("return document.getElementById('viewer-health').dataset.state"),'frozen');console.log('SHARE_VIEWER_FREEZE_LABEL_PASS');
  await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
- assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden"),true);
+ assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden&&!document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('full').disabled&&!document.getElementById('ended-guide').hidden"),true);
+ console.log('SHARE_ROLE_GUIDANCE_PASS');
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');console.log('SHARE_HOST_SUMMARY_PASS');
  // Manual rejoin must honor both rotated invite and admission lock, then create a fresh slot.
  await switchTo(lanTabs[0]);assert.equal(await exec("return !document.getElementById('rejoin-guide').hidden&&document.getElementById('code').value===''"),true);
