@@ -177,7 +177,7 @@ jobs:
           retention-days: 3
 
   verified-candidate:
-    if: github.event.repository.private == false && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event.repository.private == false && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/field-quality-candidate')
     needs: [check, postgres-check, browser-check, capacity-check, signal-soak-check, detail-check, windows-package-check, detail-soak-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -195,4 +195,5 @@ jobs:
         with:
           name: SHARE-verified-field-candidate
           path: dist/verified/
+          if-no-files-found: error
           retention-days: 30
