@@ -41,7 +41,7 @@ try{
  assert.equal(evidence.gate.separateDevicesVerified,false);assert.equal(evidence.gate.continuous60s,false);assert.ok(evidence.evidence.video.framesDecoded>=3);
  assert.ok(!/candidate:|v=0|a=ice-/.test(JSON.stringify(evidence)));
  const full=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.gate.continuous60s?j:null"),85000);
- assert.ok(full.evidence.continuity.currentRunMs>=60000);assert.equal(full.gate.separateDevicesVerified,false);assert.match(full.trialRef,/^[0-9a-f]{32}$/);assert.notEqual(full.trialRef,JSON.parse(offer).session);
+ assert.equal(await exec("return !document.getElementById('report-save').disabled"),true);assert.ok(full.evidence.continuity.currentRunMs>=60000);assert.equal(full.gate.separateDevicesVerified,false);assert.match(full.trialRef,/^[0-9a-f]{32}$/);assert.notEqual(full.trialRef,JSON.parse(offer).session);
  await wd('POST','/session/'+session+'/window',{handle:host});
  const hostReport=await until(()=>exec("const v=document.getElementById('report').value;if(!v)return null;const j=JSON.parse(v);return j.evidence.firstConnectedMs!==null&&j.evidence.durationMs-j.evidence.firstConnectedMs>=60000&&j.evidence.route?j:null"),10000);
  assert.equal(hostReport.trialRef,full.trialRef);
@@ -52,6 +52,13 @@ try{
  await exec("document.getElementById('host-report').value="+JSON.stringify(JSON.stringify(hostReport))+";document.getElementById('viewer-report').value="+JSON.stringify(JSON.stringify(full))+";document.getElementById('review').click();return true");
  const reviewed=await until(()=>exec("const t=document.getElementById('review-result').textContent;return t.includes('operator-confirmation-needed')?t:null"));
  assert.match(reviewed,/independentVerification": false/);
+ await exec("document.getElementById('operator').click();const i=document.getElementById('host-file'),d=new DataTransfer();d.items.add(new File(["+JSON.stringify(JSON.stringify(hostReport))+"],'host.json',{type:'application/json'}));i.files=d.files;i.dispatchEvent(new Event('change'));return true");
+ await until(()=>exec("return document.getElementById('host-report').value.length>0&&!document.getElementById('operator').checked"));
+ await exec("const i=document.getElementById('viewer-file'),d=new DataTransfer();d.items.add(new File(["+JSON.stringify(JSON.stringify(hostReport))+"],'wrong.json',{type:'application/json'}));i.files=d.files;i.dispatchEvent(new Event('change'));return true");
+ await until(()=>exec("return document.getElementById('review-result').textContent.includes('역할·형식')&&!document.getElementById('viewer-report').value"));
+ await exec("const i=document.getElementById('viewer-file'),d=new DataTransfer();d.items.add(new File(["+JSON.stringify(JSON.stringify(full))+"],'viewer.json',{type:'application/json'}));i.files=d.files;i.dispatchEvent(new Event('change'));return true");
+ await until(()=>exec("return document.getElementById('viewer-report').value.length>0"));
+ await exec("document.getElementById('review').click();return true");assert.match(await exec("return document.getElementById('review-result').textContent"),/operator-confirmation-needed/);console.log('SHARE_LOCAL_REPORT_IMPORT_PASS');
  console.log('SHARE_SYNTHETIC_CONTINUITY_PASS '+JSON.stringify({scope:'same-browser-two-tabs',currentRunMs:full.evidence.continuity.currentRunMs,frames:full.evidence.video.framesDecoded,matched:true,separateDevicesVerified:false}));
  console.log('SHARE_SYNTHETIC_CROSS_TAB_PASS '+JSON.stringify({scope:'same-browser-two-tabs',frames:evidence.evidence.video.framesDecoded,separateDevicesVerified:false}));
  console.log('SHARE_WEB_PILOT_PASS '+JSON.stringify({scope:'local-synthetic-only',selfTest:r.selfTest,externalMediaEnabled:r.externalMediaEnabled,externalResources:external}));
