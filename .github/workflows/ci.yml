@@ -156,6 +156,38 @@ jobs:
       - run: npm run test:windows
       - run: npm run test:package
 
+  windows-portable-check:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/windows-portable'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4
+      - run: npm run prepare:qr
+      - run: npm run build:lan
+      - name: Build with pinned official Windows x64 runtime
+        shell: pwsh
+        run: ./scripts/build-windows-portable.ps1
+      - run: node --check launch/portable-start.mjs
+      - run: node tests/windows-portable.mjs
+      - name: Create portable candidate archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/windows-portable/* -DestinationPath dist/SHARE-windows-x64-portable.zip
+          $hash = (Get-FileHash dist/SHARE-windows-x64-portable.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SHARE-windows-x64-portable.zip" | Set-Content -Encoding ascii dist/SHARE-windows-x64-portable.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-windows-x64-portable
+          path: |
+            dist/SHARE-windows-x64-portable.zip
+            dist/SHARE-windows-x64-portable.sha256
+          if-no-files-found: error
+          retention-days: 30
+
   detail-soak-check:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
