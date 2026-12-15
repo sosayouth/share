@@ -67,6 +67,9 @@ try{
  // Separate LAN server, automatic offer/answer exchange in actual Chrome tabs.
  await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/lan.html'});
  await wait(()=>exec("return !document.getElementById('host').disabled"));
+ await exec("document.getElementById('check-ready').click();return true");
+ await wait(()=>exec("return !document.getElementById('save-ready').disabled&&document.getElementById('ready-output').textContent.includes('한 PC 전용')&&document.getElementById('ready-output').textContent.includes('QR 지원')"),10000);
+ console.log('SHARE_READINESS_UI_PASS');
  await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
  await wait(()=>exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"),10000);

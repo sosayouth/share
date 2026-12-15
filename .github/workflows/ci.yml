@@ -68,6 +68,7 @@ jobs:
       - run: npm run test:browser
       - run: npm run build:lan
       - run: npm run test:package
+      - run: npm run test:tls
       - name: Package local signaling trial
         run: cd dist/lan && zip -qr ../SHARE-lan-trial.zip .
       - name: Package offline field lab
@@ -102,16 +103,22 @@ jobs:
   signal-soak-check:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [10, 20]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: ${{ matrix.count }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: SHARE-signal-soak-result
-          path: dist/SHARE-signal-soak.json
+          name: SHARE-signal-soak-${{ matrix.count }}-result
+          path: dist/SHARE-signal-soak-${{ matrix.count }}.json
           retention-days: 3

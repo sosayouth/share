@@ -1,6 +1,6 @@
 import http from 'node:http';import https from 'node:https';import {randomBytes} from 'node:crypto';import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';import {createLanBroker,createSyntheticBroker,SignalError} from './lan-signal.js';
 const root=new URL('../',import.meta.url);
-const paths=new Set(['lan.html','style.css','src/lan.js','src/lan-client.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js','src/invite-qr.js','vendor/qrcode.mjs']);
+const paths=new Set(['lan.html','style.css','src/lan.js','src/lan-client.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js','src/invite-qr.js','src/readiness.js','vendor/qrcode.mjs']);
 function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false}={}){
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Exact origin required');
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('LAN access requires trusted HTTPS');
@@ -16,6 +16,7 @@ function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false}
    if(synthetic&&req.socket.remoteAddress!=='127.0.0.1')return send(403,{error:'Loopback required'});
    if(req.headers.host!==u.host)return send(403,{error:'Host denied'});
    const path=new URL(req.url,origin);if(path.origin!==origin||path.search)return send(404,{error:'Not found'});
+   if(req.method==='GET'&&path.pathname==='/api/health')return send(200,{format:'SHARE_HEALTH_V1',version:'0.3.5',mode:synthetic?'synthetic':allowLab?'loopback':'https',maxViewers:limit,maxMinutes:15,relay:false});
    if(req.method==='GET'){const file=path.pathname==='/'?'lan.html':path.pathname.slice(1);if(!paths.has(file)&&!(allowLab&&labPaths.has(file))&&!(synthetic&&ciPaths.has(file)))return send(404,{error:'Not found'});const body=await readFile(new URL(file,root));res.writeHead(200,{...headers,'Content-Type':(file.endsWith('.js')||file.endsWith('.mjs'))?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});return res.end(body);}
    if(path.pathname!=='/api/signal'||req.method!=='POST')return send(404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return send(403,{error:'Origin denied'});

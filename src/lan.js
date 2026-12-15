@@ -1,6 +1,7 @@
 import {makeLanApi,localInvite,readLocalInvite,createLanHost,createLanViewer} from './lan-client.js';
 import {captureOptions,qualityText} from './quality.js';
 import {qrMatrix,drawQr} from './invite-qr.js';
+import {checkReadiness} from './readiness.js';
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
@@ -42,3 +43,7 @@ $('report').onclick=()=>{const r=session?.report()??lastReport;if(!r)return;cons
 window.addEventListener('pagehide',()=>{run++;void session?.stop();clearFreeze();});
 
 $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
+
+let readinessResult=null;
+$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;$('ready-output').textContent='점검 중';try{const r=await checkReadiness();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}finally{b.disabled=false;}};
+$('save-ready').onclick=()=>{if(!readinessResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(readinessResult,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-readiness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
