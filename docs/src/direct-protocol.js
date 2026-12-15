@@ -45,3 +45,6 @@ export async function selectedRoute(pc){
  const l=stats.get(pair.localCandidateId),r=stats.get(pair.remoteCandidateId);
  return {local:l?.candidateType||'unknown',remote:r?.candidateType||'unknown',protocol:l?.protocol||'unknown',rttMs:Number.isFinite(pair.currentRoundTripTime)?Math.round(pair.currentRoundTripTime*1000):null};
 }
+
+// A local file is accepted only within the same bounded decoder; never auto-applied.
+export async function readSignalFile(file,options){if(!file||!Number.isFinite(file.size)||file.size<1||file.size>MAX_SDP*2)throw signalError('length','연결문 파일 크기 오류');const raw=await file.text();decodeSignal(raw,options);return raw;}
