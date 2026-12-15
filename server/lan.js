@@ -1,19 +1,22 @@
-import http from 'node:http';import https from 'node:https';import {randomBytes} from 'node:crypto';import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';import {createLanBroker,SignalError} from './lan-signal.js';
+import http from 'node:http';import https from 'node:https';import {randomBytes} from 'node:crypto';import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';import {createLanBroker,createSyntheticBroker,SignalError} from './lan-signal.js';
 const root=new URL('../',import.meta.url);
 const paths=new Set(['lan.html','style.css','src/lan.js','src/lan-client.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js']);
-export function makeLanServer({origin,hostKey,now=Date.now,tls,limit=3}={}){
+function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false}={}){
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Exact origin required');
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('LAN access requires trusted HTTPS');
  if((u.protocol==='https:')!==!!tls)throw Error('TLS configuration mismatch');
  const labPaths=new Set(['capacity.html','src/capacity-trial.js','src/capacity-ui.js']);const allowLab=u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);
- const broker=createLanBroker({hostKey,now,limit});let windowStart=now(),calls=0;
+ if(synthetic&&(!allowLab||u.hostname!=='127.0.0.1'))throw Error('Synthetic trial must be loopback only');
+ const ciPaths=new Set(['tests/signal-soak.html','tests/signal-soak-ui.js','tests/signal-soak.js']);
+ const broker=(synthetic?createSyntheticBroker:createLanBroker)({hostKey,now,limit});let windowStart=now(),calls=0;
  const handler=async(req,res)=>{
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
   const send=(s,d)=>{res.writeHead(s,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(d));};
   try{
+   if(synthetic&&req.socket.remoteAddress!=='127.0.0.1')return send(403,{error:'Loopback required'});
    if(req.headers.host!==u.host)return send(403,{error:'Host denied'});
    const path=new URL(req.url,origin);if(path.origin!==origin||path.search)return send(404,{error:'Not found'});
-   if(req.method==='GET'){const file=path.pathname==='/'?'lan.html':path.pathname.slice(1);if(!paths.has(file)&&!(allowLab&&labPaths.has(file)))return send(404,{error:'Not found'});const body=await readFile(new URL(file,root));res.writeHead(200,{...headers,'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});return res.end(body);}
+   if(req.method==='GET'){const file=path.pathname==='/'?'lan.html':path.pathname.slice(1);if(!paths.has(file)&&!(allowLab&&labPaths.has(file))&&!(synthetic&&ciPaths.has(file)))return send(404,{error:'Not found'});const body=await readFile(new URL(file,root));res.writeHead(200,{...headers,'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});return res.end(body);}
    if(path.pathname!=='/api/signal'||req.method!=='POST')return send(404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return send(403,{error:'Origin denied'});
    if(!/^application\/json(?:;.*)?$/i.test(req.headers['content-type']??''))return send(415,{error:'JSON required'});
@@ -26,6 +29,8 @@ export function makeLanServer({origin,hostKey,now=Date.now,tls,limit=3}={}){
  const server=tls?https.createServer(tls,handler):http.createServer(handler);server.requestTimeout=10000;server.headersTimeout=5000;server.maxConnections=40;
  const timer=setInterval(()=>broker.status(),1000);timer.unref();server.on('close',()=>{clearInterval(timer);broker.clear();});return server;
 }
+export function makeLanServer(options={}){return boundedServer({...options,synthetic:false});}
+export function makeSyntheticLanServer(options={}){return boundedServer({...options,synthetic:true});}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const lan=process.env.SHARE_LAN==='1',hostKey=randomBytes(32).toString('hex');
  let origin='http://127.0.0.1:8788',bind='127.0.0.1',tls;

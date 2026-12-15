@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {once} from 'node:events';import {mkdir,writeFile} from 'node:fs/promises';import {randomBytes} from 'node:crypto';import {makeSyntheticLanServer} from '../server/lan.js';
+const origin='http://127.0.0.1:18792',key=randomBytes(32).toString('hex'),s=makeSyntheticLanServer({origin,hostKey:key,limit:10});s.listen(18792,'127.0.0.1');await once(s,'listening');
+const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session,result={result:'error',reason:'No result'};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wd(method,path,data){const r=await fetch('http://127.0.0.1:9515'+path,{method,headers:{'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(20000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+(j.value?.error??r.status));return j.value;}
+try{
+ let ready=false;for(let i=0;i<40;i++){try{await wd('GET','/status');ready=true;break;}catch{await sleep(250);}}assert.ok(ready);
+ const x=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio']}}}});session=x.sessionId;
+ const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
+ await wd('POST','/session/'+session+'/url',{url:origin+'/tests/signal-soak.html'});
+ const until=async(fn,ms)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(250);}throw Error('Soak check timeout');};
+ await until(()=>exec("return typeof window.runSignalSoak==='function'"),5000);
+ await exec("void window.runSignalSoak("+JSON.stringify(key)+");return true");
+ const raw=await until(()=>exec("const t=document.getElementById('result').textContent;return t.startsWith('{')?t:null"),180000);
+ result=JSON.parse(raw);console.log('SHARE_SIGNAL_SOAK_RESULT '+JSON.stringify(result));assert.equal(result.result,'passed');assert.equal(result.count,10);assert.ok(result.holdMs>=60000&&result.rejoin&&result.allEnded);
+}finally{
+ await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL('../dist/SHARE-signal-soak.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
+ if(session)try{await wd('DELETE','/session/'+session);}catch{}
+ driver.kill();s.closeAllConnections();s.close();
+}

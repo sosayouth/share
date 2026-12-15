@@ -93,3 +93,20 @@ jobs:
           name: SHARE-capacity-result
           path: dist/SHARE-capacity-result.json
           retention-days: 3
+
+  signal-soak-check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-signal-soak-result
+          path: dist/SHARE-signal-soak.json
+          retention-days: 3

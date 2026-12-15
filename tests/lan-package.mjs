@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import {readFile,readdir} from 'node:fs/promises';import {createHash} from 'node:crypto';import {once} from 'node:events';import {makeLanServer} from '../dist/lan/server/lan.js';
 const root=new URL('../dist/lan/',import.meta.url);
+const {verifyRelease}=await import('../dist/lan/preflight.mjs');const verified=await verifyRelease(root);assert.ok(verified.files>=21);
 const m=JSON.parse(await readFile(new URL('MANIFEST.json',root),'utf8'));assert.ok(m.files.length>=18);
 const actual=(await readdir(root,{recursive:true,withFileTypes:true})).filter(x=>x.isFile()).map(x=>x.parentPath.replace(/\\/g,'/').split('/dist/lan')[1]?.replace(/^\//,'')??'').length;
 // Compare complete file count and each declared digest; no extra files except manifest.

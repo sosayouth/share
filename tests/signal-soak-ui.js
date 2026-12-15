@@ -1,0 +1,3 @@
+import {runSignalSoak} from './signal-soak.js';
+// CI harness only, no embedded credential. The test runner passes its ephemeral key locally.
+window.runSignalSoak=async key=>{const el=document.getElementById('result');el.textContent='running';try{el.textContent=JSON.stringify(await runSignalSoak({key}));}catch(e){el.textContent=JSON.stringify({result:'error',reason:String(e.message).slice(0,120)});}};
