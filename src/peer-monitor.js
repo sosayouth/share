@@ -1,5 +1,5 @@
 // Per-peer adaptation based on observed path quality, not low bitrate of static slides.
-import {qualityProfile} from './quality.js';
+import {qualityProfile,measuredVideoCodec} from './quality.js';
 import {videoSample} from './field-diagnostics.js';
 const finiteMetric=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max?Math.round(x):null;
 export function peerMetrics(stats,previous=null){
@@ -10,7 +10,8 @@ export function peerMetrics(stats,previous=null){
  const local=pair&&stats.get(pair.localCandidateId),remote=pair&&stats.get(pair.remoteCandidateId);
  const kinds=['host','srflx','prflx','relay'];
  const type=x=>kinds.includes(x)?x:'unknown';
- return {next:v.next,metrics:{video:v.sample,rttMs:finiteMetric(pair?.currentRoundTripTime*1000,60000),availableKbps:finiteMetric(pair?.availableOutgoingBitrate/1000,1e7),local:type(local?.candidateType),remote:type(remote?.candidateType)}};
+ const outbound=[...stats.values()].find(x=>x.type==='outbound-rtp'&&(x.kind==='video'||x.mediaType==='video')&&!x.isRemote);
+ return {next:v.next,metrics:{video:v.sample,codec:measuredVideoCodec(stats,outbound),rttMs:finiteMetric(pair?.currentRoundTripTime*1000,60000),availableKbps:finiteMetric(pair?.availableOutgoingBitrate/1000,1e7),local:type(local?.candidateType),remote:type(remote?.candidateType)}};
 }
 export function createRatePolicy(name='standard',{enabled=true,now=Date.now}={}){
  const ceiling=qualityProfile(name).bitrate;

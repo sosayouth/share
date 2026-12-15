@@ -1,4 +1,5 @@
 import {createCapacityTrialGroup} from './direct-group.js';
+import {measuredVideoCodec} from './quality.js';
 import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
 export const CAPACITY_COUNTS=Object.freeze([5,10,20]);
 export function capacitySummary({count,setupMs,holdMs,receivers,profile='standard',encoder=null}){
@@ -28,7 +29,7 @@ export async function runCapacityTrial({count,profile='standard',signal,onProgre
  async function stats(pc){
   const report=await pc.getStats(),v=[...report.values()].find(x=>x.type==='inbound-rtp'&&(x.kind==='video'||x.mediaType==='video'));
   const route=await selectedRoute({getStats:async()=>report});
-  return {frames:v?.framesDecoded??0,width:v?.frameWidth??null,height:v?.frameHeight??null,direct:route?.local==='host'&&route?.remote==='host'&&route?.protocol==='udp',connected:pc.connectionState==='connected'};
+  return {codec:measuredVideoCodec(report,v),frames:v?.framesDecoded??0,width:v?.frameWidth??null,height:v?.frameHeight??null,direct:route?.local==='host'&&route?.remote==='host'&&route?.protocol==='udp',connected:pc.connectionState==='connected'};
  }
  try{
   stream=canvas.captureStream(10);group=createCapacityTrialGroup(count,{stream,quality:profile,adaptive:false});
@@ -42,14 +43,14 @@ export async function runCapacityTrial({count,profile='standard',signal,onProgre
   }
   let before;const waitUntil=performance.now()+25000;
   for(;;){check();before=await Promise.all(peers.map(stats));if(before.every(x=>x.connected&&x.direct&&x.frames>=3))break;if(performance.now()>waitUntil)throw Error('초기 영상 수신 검증 실패');await delay(200);}
-  const holdStart=performance.now(),setupMs=Math.round(holdStart-started),tracking=before.map((x,i)=>({slot:i+1,initial:x.frames,last:x.frames,activeSamples:0,samples:0,fullResolutionSamples:0,direct:true,width:x.width,height:x.height}));
+  const holdStart=performance.now(),setupMs=Math.round(holdStart-started),tracking=before.map((x,i)=>({slot:i+1,initial:x.frames,last:x.frames,activeSamples:0,samples:0,fullResolutionSamples:0,h264Samples:0,codec:x.codec,direct:true,width:x.width,height:x.height}));
   while(performance.now()-holdStart<targetMs){
    check();await delay(2000);check();const current=await Promise.all(peers.map(stats));
-   current.forEach((v,i)=>{const r=tracking[i];r.samples++;if(v.width===1920&&v.height===1080)r.fullResolutionSamples++;if(v.connected&&v.frames>r.last)r.activeSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
+   current.forEach((v,i)=>{const r=tracking[i];r.samples++;r.codec=v.codec;if(v.codec==='H264')r.h264Samples++;if(v.width===1920&&v.height===1080)r.fullResolutionSamples++;if(v.connected&&v.frames>r.last)r.activeSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
    onProgress('동시 수신 유지 '+Math.min(targetMs/1000,Math.round((performance.now()-holdStart)/1000))+' / '+targetMs/1000+'초');
   }
   const holdMs=Math.round(performance.now()-holdStart);
-  const final=group.snapshot();const encoder={hintApplied:final.hintApplied,preferences:final.slots.map(x=>x.resolutionPreference)};
-  return capacitySummary({count,setupMs,holdMs,profile,encoder,receivers:tracking.map(r=>({slot:r.slot,framesDuringHold:r.last-r.initial,activeSamples:r.activeSamples,samples:r.samples,fullResolutionSamples:r.fullResolutionSamples,direct:r.direct,width:r.width,height:r.height}))});
+  const final=group.snapshot();const encoder={hintApplied:final.hintApplied,preferences:final.slots.map(x=>x.resolutionPreference),codecPreferences:final.slots.map(x=>x.codecPreference)};
+  return capacitySummary({count,setupMs,holdMs,profile,encoder,receivers:tracking.map(r=>({slot:r.slot,framesDuringHold:r.last-r.initial,activeSamples:r.activeSamples,samples:r.samples,fullResolutionSamples:r.fullResolutionSamples,h264Samples:r.h264Samples,codec:r.codec,direct:r.direct,width:r.width,height:r.height}))});
  }finally{controller.abort();clearTimeout(timeout);signal?.removeEventListener('abort',abort);clearInterval(drawing);group?.end();for(const v of sinks){v.pause();v.srcObject=null;}for(const pc of peers)pc.close();stream?.getTracks().forEach(t=>t.stop());}
 }

@@ -19,7 +19,7 @@ try{
   if(!row)row={count,profile,result:'error',progress:r.progress};results.push(row);
   console.log('SHARE_CAPACITY_RESULT '+JSON.stringify(row));
  }
- assert.equal(results.length,detail?2:3);assert.ok(results.every(x=>x.profile===profile),'Incorrect test profile');assert.ok(results.every(x=>x.result==='passed'),'One or more synthetic capacity gates not met');
+ assert.equal(results.length,detail?2:3);assert.ok(results.every(x=>x.profile===profile),'Incorrect test profile');assert.ok(results.every(x=>x.result==='passed'),'One or more synthetic capacity gates not met');if(detail)assert.ok(results.every(x=>x.qualityTarget===true&&x.receivers?.length===x.count&&x.receivers.every(r=>r.codec==='H264'&&r.h264Samples===r.samples)&&x.encoder?.codecPreferences?.length===x.count&&x.encoder.codecPreferences.every(p=>p==='h264-requested')),'Detail quality or negotiated H264 evidence missing');
 }finally{
  await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL(detail?'../dist/SHARE-detail-result.json':'../dist/SHARE-capacity-result.json',import.meta.url),JSON.stringify(results,null,2)+'\n');
  if(session)try{await wd('DELETE','/session/'+session);}catch{}

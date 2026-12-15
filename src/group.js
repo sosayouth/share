@@ -4,7 +4,7 @@ import {captureOptions,qualityText} from './quality.js';
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 const supported=()=>!!(isSecureContext&&window.RTCPeerConnection&&globalThis.crypto?.getRandomValues);
 let group=null,generation=0,capturing=false,testing=null,lastGroupReport=null;const cards=new Map();
-function refreshButtons(){const busy=!!testing||capturing;$('adaptive').disabled=busy||!!group;$('save-report').disabled=!group&&!lastGroupReport;$('quality').disabled=busy||!!group;$('quality-info').textContent=qualityText(group?.snapshot().quality??$('quality').value,3);$('start').disabled=busy||!!group||!supported()||!navigator.mediaDevices?.getDisplayMedia;$('add').disabled=busy||!group||group.snapshot().count>=GROUP_LIMIT;$('stop').disabled=!group&&!capturing;$('selftest').disabled=busy||!!group||!supported();$('cancel-test').disabled=!testing;}
+function refreshButtons(){const busy=!!testing||capturing;$('adaptive').disabled=busy||!!group;$('save-report').disabled=!group&&!lastGroupReport;$('quality').disabled=busy||!!group;$('quality-info').textContent=qualityText(group?.snapshot().quality??$('quality').value,3)+((group?.snapshot().quality??$('quality').value)==='detail'?' · H.264 지원 시 요청, 연결 불가 시 표준 품질로 새 시험':'');$('start').disabled=busy||!!group||!supported()||!navigator.mediaDevices?.getDisplayMedia;$('add').disabled=busy||!group||group.snapshot().count>=GROUP_LIMIT;$('stop').disabled=!group&&!capturing;$('selftest').disabled=busy||!!group||!supported();$('cancel-test').disabled=!testing;}
 function make(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 function card(s){
  const panel=make('section');panel.className='panel';const h=make('h3','수신자 슬롯 '+s.id),state=make('p','준비 중');
@@ -23,7 +23,7 @@ function card(s){
 const labels={'preparing':'제안문 준비 중','waiting-answer':'응답문 대기','new':'연결 준비','connecting':'연결 협상 중','connected':'연결됨','disconnected':'연결 중단'};
 function render(s){
  for(const [id,c] of cards)if(!s.slots.some(x=>x.id===id)){c.offer.value=c.answer.value='';c.panel.remove();cards.delete(id);}
- for(const x of s.slots){const c=cards.get(x.id)??card(x);c.state.textContent=labels[x.state]??'연결 상태 확인 중';const m=x.metrics;c.stats.textContent='영상 상한 '+x.cap/1000+'kbps · '+(m?'실측 '+(m.video?.kbps??'?')+'kbps · RTT '+(m.rttMs??'?')+'ms · '+(m.video?.width??'?')+'×'+(m.video?.height??'?')+' · 조정 '+x.adjustments+'회':'품질 측정 대기');if(c.offer.value!==x.offer)c.offer.value=x.offer;c.copy.disabled=!x.offer;c.answer.disabled=!x.offer||c.busy;c.apply.disabled=c.answer.disabled;if(!x.offer)c.answer.value='';}
+ for(const x of s.slots){const c=cards.get(x.id)??card(x);c.state.textContent=labels[x.state]??'연결 상태 확인 중';const m=x.metrics;c.stats.textContent='영상 상한 '+x.cap/1000+'kbps · '+(m?'실측 '+(m.video?.kbps??'?')+'kbps · RTT '+(m.rttMs??'?')+'ms · '+(m.video?.width??'?')+'×'+(m.video?.height??'?')+' · 코덱 '+(m.codec??'미확인')+' · 조정 '+x.adjustments+'회':'품질 측정 대기');if(c.offer.value!==x.offer)c.offer.value=x.offer;c.copy.disabled=!x.offer;c.answer.disabled=!x.offer||c.busy;c.apply.disabled=c.answer.disabled;if(!x.offer)c.answer.value='';}
  $('count').textContent=s.slots.filter(x=>x.state==='connected').length+'명 연결 / '+s.count+'개 슬롯 (최대 3명)';
  $('deadline').textContent=s.closed?'종료':new Date(s.deadline).toLocaleTimeString('ko-KR')+'까지';
  refreshButtons();

@@ -17,6 +17,8 @@ try{
   const misses=result.receivers.filter(r=>r.fullResolutionSamples<Math.ceil(r.samples*.9)||r.frames/(result.holdMs/1000)<8).map(r=>({slot:r.slot,fps:Number((r.frames/(result.holdMs/1000)).toFixed(2)),fullResolutionSamples:r.fullResolutionSamples,samples:r.samples}));
   console.log('SHARE_DETAIL_QUALITY '+JSON.stringify({targetFps:8,minFps:Number((Math.min(...result.receivers.map(r=>r.frames))/(result.holdMs/1000)).toFixed(2)),failedSlots:misses}));
   console.log('SHARE_MEDIA_DIAGNOSTICS '+JSON.stringify(result.mediaDiagnostics??null));
+  assert.ok(result.codecPreferences?.length===count&&result.codecPreferences.every(x=>x.preference==='h264-requested'),'H264 preference missing');
+  assert.ok(result.receivers.length===count&&result.receivers.every(r=>r.codec==='H264'&&r.h264Samples===r.samples),'Negotiated H264 evidence missing');
   assert.equal(result.qualityTarget,true,'1080p sustained quality target not met: '+JSON.stringify(misses));
   assert.equal(misses.length,0,'Per-receiver evidence does not meet the detail quality target');
  }

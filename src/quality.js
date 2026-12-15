@@ -42,3 +42,14 @@ export async function preferDetailResolution(sender,name='standard'){
   return after.degradationPreference==='maintain-resolution'&&after.encodings?.[0]?.scaleResolutionDownBy===1?'applied':'unconfirmed';
  }catch{return 'unsupported';}
 }
+
+// Only detail group transmission requests H.264. No SDP rewriting or raised caps.
+// Missing local support leaves browser defaults; this is not a remote fallback guarantee.
+export function preferDetailCodec(transceiver,name='standard',senderApi=globalThis.RTCRtpSender){
+ qualityProfile(name);if(name!=='detail')return 'not-requested';
+ try{const codecs=senderApi?.getCapabilities?.('video')?.codecs?.filter(c=>typeof c.mimeType==='string'&&c.mimeType.toLowerCase()==='video/h264')??[];
+  if(!codecs.length||typeof transceiver?.setCodecPreferences!=='function')return 'unsupported';
+  transceiver.setCodecPreferences(codecs);return 'h264-requested';
+ }catch{return 'unsupported';}
+}
+export function measuredVideoCodec(report,rtp){const mime=report?.get?.(rtp?.codecId)?.mimeType;const value=typeof mime==='string'?mime.toUpperCase():'';return ['VIDEO/H264','VIDEO/VP8','VIDEO/VP9','VIDEO/AV1','VIDEO/H265'].includes(value)?value.slice(6):null;}
