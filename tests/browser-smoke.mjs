@@ -73,6 +73,7 @@ try{
  await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
  const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
  await wait(()=>exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"),10000);
+ await exec("document.getElementById('qr-toggle').click();return true");assert.equal(await exec("return document.getElementById('invite-qr').hidden&&document.getElementById('invite-qr').width===0"),true);await exec("document.getElementById('qr-toggle').click();return true");await wait(()=>exec("return !document.getElementById('invite-qr').hidden"),10000);
 
  const lanTabs=[],lanSizes=[];
  for(let i=0;i<3;i++){
@@ -84,7 +85,7 @@ try{
   lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
  }
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
- await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);
+ await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);
  await exec("document.getElementById('lock-joins').click();return true");
  await wait(()=>exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
  await exec("document.getElementById('rotate').click();return true");
@@ -105,7 +106,7 @@ try{
  await switchTo(hostHandle);await exec("document.querySelector('#slots .kick').click();return true");
  await switchTo(lanTabs[0]);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
  assert.equal(await exec("return !document.body.classList.contains('lan-focus')&&document.getElementById('focus-view').hidden"),true);
- await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);
+ await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('2명')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'2명');console.log('SHARE_HOST_SUMMARY_PASS');
  await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");await wait(()=>exec("return document.getElementById('host').disabled===false&&!document.getElementById('report').disabled"));
  console.log('SHARE_LAN_OPERATIONS_PASS');
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);await wd('DELETE','/session/'+session+'/window');}

@@ -18,3 +18,5 @@ textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1p
 
 /* LAN viewer-only focus mode: retain exit, status, zoom and frozen-frame controls. */
 body.lan-focus .lan-setup{display:none!important}body.lan-focus main{padding:8px;max-width:none}body.lan-focus #lan-view-panel{margin:0;padding:8px}body.lan-focus #lan-view-panel .screen{max-height:78vh}body.lan-focus #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,body.lan-focus #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:78vh}body.lan-focus #lan-view-panel .screen:fullscreen{max-height:none}body.lan-focus #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,body.lan-focus #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
+
+.host-summary{margin-bottom:12px}.host-summary strong{font-variant-numeric:tabular-nums}.host-summary div{overflow-wrap:anywhere}@media(max-width:380px){.host-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.host-summary strong{font-size:1rem}}

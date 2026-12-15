@@ -34,3 +34,13 @@ export async function applyRateCap(sender,cap){
  if(!sender?.getParameters||!sender?.setParameters)return false;
  try{const p=sender.getParameters();if(p.encodings?.length!==1)return false;p.encodings[0].maxBitrate=cap;await sender.setParameters(p);return true;}catch{return false;}
 }
+
+// Presenter-side observations only; no assertion of remote rendering or fresh sample timestamps.
+export function summarizeHostSlots(slots){
+ if(!Array.isArray(slots))throw Error('Invalid slot list');
+ const connected=slots.filter(s=>s.state==='connected');
+ const values=connected.map(s=>s.metrics?.video?.kbps).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e7);
+ const caps=connected.map(s=>s.cap).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1500000);
+ const rtts=connected.map(s=>s.metrics?.rttMs).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=60000);
+ return {slots:slots.length,connected:connected.length,pending:slots.filter(s=>['waiting','preparing','waiting-answer','new','connecting'].includes(s.state)).length,other:slots.filter(s=>s.state!=='connected'&&!['waiting','preparing','waiting-answer','new','connecting'].includes(s.state)).length,measured:values.length,sendKbps:values.length?Math.round(values.reduce((a,b)=>a+b,0)):null,capMeasured:caps.length,capKbps:caps.length?Math.round(caps.reduce((a,b)=>a+b,0)/1000):null,rttMeasured:rtts.length,maxRttMs:rtts.length?Math.max(...rtts):null,remoteRenderingVerified:false};
+}
