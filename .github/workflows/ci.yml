@@ -391,3 +391,26 @@ jobs:
           name: SHARE-experimental-h264-slides-10min-result
           path: dist/SHARE-signal-soak-30-720p-h264-600s-slides.json
           retention-days: 3
+
+  experimental-h264-slides-30min:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/lab-30-viewers' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:soak
+        env:
+          SHARE_TEST_COUNT: '30'
+          SHARE_SOAK_RESOLUTION: '720'
+          SHARE_SOAK_CODEC: H264
+          SHARE_SOAK_WORKLOAD: slides
+          SHARE_SOAK_HOLD_MS: '1800000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-experimental-h264-slides-30min-result
+          path: dist/SHARE-signal-soak-30-720p-h264-1800s-slides.json
+          retention-days: 3

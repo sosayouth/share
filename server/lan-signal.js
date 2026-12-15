@@ -6,9 +6,9 @@ const matches=(s,h)=>typeof s==='string'&&s.length<=256&&Buffer.isBuffer(h)&&tim
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 export class SignalError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(s,m)=>{throw new SignalError(s,m)};
-function boundedBroker({hostKey,now=Date.now,limit,maxAdmissions=30}={}){
+function boundedBroker({hostKey,now=Date.now,limit,maxAdmissions=30,roomMs=900000}={}){
  if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>30)throw Error('Invalid local server configuration');
- const hostHash=digest(hostKey);let room=null;const TTL=900000,SLOT_TTL=300000,LEASE=120000;
+ const hostHash=digest(hostKey);let room=null;const TTL=roomMs,SLOT_TTL=300000,LEASE=120000;
  const clear=()=>{room=null;};
  function refresh(){const t=now();if(room&&(room.expires<=t||room.lease<=t))clear();if(room)for(const [id,x] of room.slots)if(x.expires<=t||x.lease<=t)room.slots.delete(id);}
  function authHost(t){if(!room||!matches(t,room.host))fail(403,'발표자 권한 없음');return room;}
@@ -33,5 +33,5 @@ function boundedBroker({hostKey,now=Date.now,limit,maxAdmissions=30}={}){
 }
 
 // Normal application admission stays capped at three. Larger broker is for loopback CI only.
-export function createLanBroker(options={}){const limit=options.limit??3;if(!Number.isInteger(limit)||limit<1||limit>3)throw Error('Invalid local server configuration');return boundedBroker({...options,limit,maxAdmissions:30});}
-export function createSyntheticBroker(options={}){if(![5,10,20,30].includes(options.limit))throw Error('Invalid synthetic trial configuration');if(options.rejoinTrial===true&&options.limit!==30)throw Error('Rejoin trial requires 30 slots');return boundedBroker({...options,maxAdmissions:options.rejoinTrial===true?60:30});}
+export function createLanBroker(options={}){const limit=options.limit??3;if(!Number.isInteger(limit)||limit<1||limit>3)throw Error('Invalid local server configuration');return boundedBroker({...options,limit,maxAdmissions:30,roomMs:900000});}
+export function createSyntheticBroker(options={}){if(![5,10,20,30].includes(options.limit))throw Error('Invalid synthetic trial configuration');if(options.rejoinTrial===true&&options.limit!==30)throw Error('Rejoin trial requires 30 slots');if(options.longTrial===true&&(options.limit!==30||options.rejoinTrial===true))throw Error('Long trial requires 30 slots without rejoin');return boundedBroker({...options,maxAdmissions:options.rejoinTrial===true?60:30,roomMs:options.longTrial===true?2700000:900000});}
