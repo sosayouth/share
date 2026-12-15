@@ -175,3 +175,24 @@ jobs:
           name: SHARE-signal-soak-20-detail-result
           path: dist/SHARE-signal-soak-20-detail.json
           retention-days: 3
+
+  verified-candidate:
+    if: github.event.repository.private == false && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, postgres-check, browser-check, capacity-check, signal-soak-check, detail-check, windows-package-check, detail-soak-check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: SHARE-*
+          path: verified-input
+      - run: node scripts/verify-candidate.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-verified-field-candidate
+          path: dist/verified/
+          retention-days: 30

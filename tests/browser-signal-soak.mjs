@@ -12,7 +12,7 @@ try{
  await until(()=>exec("return typeof window.runSignalSoak==='function'"),5000);
  await exec("void window.runSignalSoak("+JSON.stringify({key,count,holdMs,profile})+");return true");
  const raw=await until(()=>exec("const t=document.getElementById('result').textContent;return t.startsWith('{')?t:null"),profile==='detail'?450000:count===20?250000:180000);
- result=JSON.parse(raw);console.log('SHARE_SIGNAL_SOAK_RESULT '+JSON.stringify(result));assert.equal(result.result,'passed');assert.equal(result.count,count);assert.equal(result.profile,profile);assert.equal(result.evidenceMatched,true);assert.ok(result.holdMs>=holdMs&&result.rejoin&&result.allEnded);
+ result=JSON.parse(raw);console.log('SHARE_SIGNAL_SOAK_RESULT '+JSON.stringify(result));assert.equal(result.result,'passed');assert.equal(result.count,count);assert.equal(result.profile,profile);assert.equal(result.evidenceMatched,true);if(count===10&&profile==='standard'){assert.equal(result.recovery?.exercised,true);assert.equal(result.recovery?.passed,true);}assert.ok(result.holdMs>=holdMs&&result.rejoin&&result.allEnded);
 }finally{
  await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL('../dist/SHARE-signal-soak-'+count+(profile==='detail'?'-detail':'')+'.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
  if(session)try{await wd('DELETE','/session/'+session);}catch{}

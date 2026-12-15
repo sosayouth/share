@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';import {readFile,writeFile,copyFile,mkdir} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const root=new URL('../',import.meta.url),input=new URL('verified-input/',root),out=new URL('dist/verified/',root);
+const load=async(name,file)=>JSON.parse(await readFile(new URL(name+'/'+file,input),'utf8'));
+const version=JSON.parse(await readFile(new URL('package.json',root),'utf8')).version;
+const capacity=await load('SHARE-capacity-result','SHARE-capacity-result.json'),detail=await load('SHARE-detail-result','SHARE-detail-result.json');
+assert.equal(capacity.length,3);assert.equal(detail.length,2);
+for(const count of [5,10,20])assert.ok(capacity.some(r=>r.count===count&&r.result==='passed'&&r.profile==='standard'));
+for(const count of [5,10])assert.ok(detail.some(r=>r.count===count&&r.result==='passed'&&r.profile==='detail'&&r.qualityTarget===true));
+const standard10=await load('SHARE-signal-soak-10-result','SHARE-signal-soak-10.json'),standard20=await load('SHARE-signal-soak-20-result','SHARE-signal-soak-20.json'),detail20=await load('SHARE-signal-soak-20-detail-result','SHARE-signal-soak-20-detail.json');
+for(const [r,count,hold,profile] of [[standard10,10,60000,'standard'],[standard20,20,120000,'standard'],[detail20,20,300000,'detail']]){assert.equal(r.result,'passed');assert.equal(r.count,count);assert.equal(r.profile,profile);assert.ok(r.holdMs>=hold&&r.allEnded&&r.rejoin&&r.evidenceMatched);assert.equal(r.receivers.length,count);}
+assert.equal(standard10.recovery?.exercised,true);assert.equal(standard10.recovery?.passed,true);assert.equal(detail20.qualityTarget,true);
+await mkdir(out,{recursive:true});
+const copies=[['SHARE-field-lab','SHARE-lan-trial.zip'],['SHARE-field-lab','SHARE-field-lab.zip'],['SHARE-capacity-result','SHARE-capacity-result.json'],['SHARE-detail-result','SHARE-detail-result.json'],['SHARE-signal-soak-10-result','SHARE-signal-soak-10.json'],['SHARE-signal-soak-20-result','SHARE-signal-soak-20.json'],['SHARE-signal-soak-20-detail-result','SHARE-signal-soak-20-detail.json']];
+const files=[];for(const [dir,name] of copies){const source=new URL(dir+'/'+name,input),b=await readFile(source);assert.ok(b.length>0);await copyFile(source,new URL(name,out));files.push({name,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}
+const manifest={format:'SHARE_VERIFIED_CANDIDATE_V1',version,commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,scope:'automated-synthetic-and-package-tests-only',fieldApproved:false,normalLimit:3,normalMinutes:15,files};
+await writeFile(new URL('VERIFIED_CANDIDATE.json',out),JSON.stringify(manifest,null,2)+'\n');console.log('SHARE_RELEASE_GATE_PASS '+JSON.stringify({version,files:files.length,fieldApproved:false}));

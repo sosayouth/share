@@ -7,17 +7,19 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
  if(![10,20].includes(count)||!['standard','detail'].includes(profile)||holdMs!==(profile==='detail'?300000:count===20?120000:60000)||profile==='detail'&&count!==20||location.hostname!=='127.0.0.1'||location.protocol!=='http:')throw Error('Invalid loopback test');
  const canvas=document.createElement('canvas');canvas.width=profile==='detail'?1920:640;canvas.height=profile==='detail'?1080:360;const ctx=canvas.getContext('2d');let n=0;
  const draw=()=>{ctx.fillStyle='#15344b';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='28px sans-serif';ctx.fillText('SHARE SIGNAL SOAK '+n,20,50);ctx.fillRect((n++*13)%(canvas.width-120),90,100,100);if(profile==='detail'){ctx.font='20px monospace';for(let y=160;y<canvas.height;y+=32)ctx.fillText('SHARE 1080p detail sample | '+y+' | '+n,40,y);}};
- draw();const drawing=setInterval(draw,100),stream=canvas.captureStream(10),api=makeLanApi({transport:(_url,opts)=>fetch('/api/signal',opts)}),peers=[],viewers=[];let state=null,host;
+ draw();const drawing=setInterval(draw,100),stream=canvas.captureStream(10),api=makeLanApi({transport:(_url,opts)=>fetch('/api/signal',opts)}),peers=[],viewers=[];let state=null,host,armed=false;const faults={host:0,viewer:0},recovered={host:0,viewer:0};
+ const exerciseRecovery=count===10&&profile==='standard';
+ const faultApi=async(op,fields)=>{const role=op==='host-poll'?'host':op==='viewer-poll'?'viewer':null;if(armed&&role&&faults[role]===0){faults[role]++;throw Object.assign(Error('CI synthetic gateway failure'),{status:503});}return api(op,fields);};
  const started=performance.now(),deadline=started+(profile==='detail'?430000:count===20?220000:150000);
  const check=()=>{if(performance.now()>deadline)throw Error('Soak deadline');};
  async function until(fn,ms=count===20?45000:25000){const end=performance.now()+ms;for(;;){check();if(await fn())return;if(performance.now()>end)throw Error('Readiness timeout');await wait(200);}}
  async function getStats(pc){const s=await pc.getStats(),v=[...s.values()].find(x=>x.type==='inbound-rtp'&&(x.kind==='video'||x.mediaType==='video')),route=await selectedRoute({getStats:async()=>s});return {frames:v?.framesDecoded??0,width:v?.frameWidth??null,height:v?.frameHeight??null,connected:pc.connectionState==='connected',direct:route?.local==='host'&&route?.remote==='host'&&route?.protocol==='udp'};}
  async function add(code){const pc=new RTCPeerConnection(directConfig()),video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;peers.push(pc);
-  const viewer=createLanViewer({api,interval:count===20?5000:2500,makePeer:()=>pc,onTrack:t=>{video.srcObject=new MediaStream([t]);void video.play().catch(()=>{});},onEnd:()=>{video.pause();video.srcObject=null;}});
+  const viewer=createLanViewer({api:faultApi,onRecovery:v=>{if(!v)recovered.viewer++;},interval:count===20?5000:2500,makePeer:()=>pc,onTrack:t=>{video.srcObject=new MediaStream([t]);void video.play().catch(()=>{});},onEnd:()=>{video.pause();video.srcObject=null;}});
   const row={pc,viewer,video};viewers.push(row);await viewer.join(code);return row;}
  async function denied(code,status){try{await api('join',{code});throw Error('Unexpected admission');}catch(e){if(e.status!==status)throw e;}}
  try{
-  host=createLanHost({api,stream,quality:profile,interval:1000,adaptive:false,makeGroup:o=>createCapacityTrialGroup(count,o),onState:v=>state=v});
+  host=createLanHost({api:faultApi,onRecovery:v=>{if(!v)recovered.host++;},stream,quality:profile,interval:1000,adaptive:false,makeGroup:o=>createCapacityTrialGroup(count,o),onState:v=>state=v});
   const d=await host.start(key),link=localInvite(location.origin,d.code),code=readLocalInvite(link,location.origin);
   if(d.limit!==count||!code)throw Error('Trial capacity mismatch');
   for(let i=0;i<count;i++)await add(code);
@@ -30,7 +32,7 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   const replacement=await add(readLocalInvite(localInvite(location.origin,next),location.origin));
   await until(async()=>state?.slots.filter(x=>x.state==='connected').length===count&&(await getStats(replacement.pc)).frames>=3);
   const active=viewers.slice(1),before=await Promise.all(active.map(r=>getStats(r.pc)));
-  const begin=performance.now(),rows=before.map((x,i)=>({slot:i+1,first:x.frames,last:x.frames,samples:0,progressSamples:0,fullResolutionSamples:0,direct:true,width:x.width,height:x.height}));
+  armed=exerciseRecovery;const begin=performance.now(),rows=before.map((x,i)=>({slot:i+1,first:x.frames,last:x.frames,samples:0,progressSamples:0,fullResolutionSamples:0,direct:true,width:x.width,height:x.height}));
   while(performance.now()-begin<holdMs){
    check();await wait(3000);const current=await Promise.all(active.map(r=>getStats(r.pc)));
    current.forEach((v,i)=>{const r=rows[i];r.samples++;if(v.width===1920&&v.height===1080)r.fullResolutionSamples++;if(v.connected&&v.frames>r.last)r.progressSamples++;r.direct=r.direct&&v.direct;r.last=v.frames;r.width=v.width;r.height=v.height;});
@@ -38,8 +40,9 @@ export async function runSignalSoak({key,count=10,holdMs=60000,profile='standard
   const duration=Math.round(performance.now()-begin),receivers=rows.map(r=>({slot:r.slot,frames:r.last-r.first,samples:r.samples,progressSamples:r.progressSamples,fullResolutionSamples:r.fullResolutionSamples,direct:r.direct,width:r.width,height:r.height}));
   const passed=receivers.every(r=>r.direct&&r.samples>=holdMs/3000&&r.progressSamples===r.samples&&r.frames>=duration/1000);
   const qualityTarget=profile==='detail'?receivers.every(r=>r.fullResolutionSamples>=Math.ceil(r.samples*.9)&&r.frames/(duration/1000)>=8):null;
+  const recoveryPassed=!exerciseRecovery||faults.host===1&&faults.viewer===1&&recovered.host===1&&recovered.viewer===1;
   const h=host.report(),reports=active.map(r=>r.viewer.report());const evidenceMatched=typeof h.trialId==='string'&&reports.every(r=>r.trialId===h.trialId&&h.receivers.some(x=>x.admissionSlot===r.admissionSlot&&x.connected))&&new Set(reports.map(r=>r.admissionSlot)).size===count;
   await host.stop();await until(()=>active.every(r=>r.video.srcObject===null),15000);
-  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched?'passed':'not-passed',profile,qualityTarget,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:true,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
+  return {scope:'same-browser-http-signaling-synthetic',result:passed&&evidenceMatched&&recoveryPassed?'passed':'not-passed',recovery:{exercised:exerciseRecovery,passed:recoveryPassed,hostFaults:faults.host,viewerFaults:faults.viewer},profile,qualityTarget,evidenceMatched,count,holdMs:duration,setupMs:Math.round(begin-started),rejoin:true,lock:true,oldInviteRejected:true,fullRoomRejected:true,allEnded:true,minFrames:Math.min(...receivers.map(r=>r.frames)),receivers};
  }finally{clearInterval(drawing);await host?.stop();await Promise.allSettled(viewers.map(r=>r.viewer.stop()));for(const pc of peers)pc.close();stream.getTracks().forEach(t=>t.stop());}
 }
