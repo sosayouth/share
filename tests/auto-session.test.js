@@ -7,3 +7,18 @@ test('host builds offer, reserves room and stops track and peer',async()=>{const
 test('viewer negotiates answer with same session',async()=>{const pc=new PC(),sent=[];const api={join:async()=>({offer:{...offer,session:code},expires}),answer:async raw=>sent.push(JSON.parse(raw)),close:async()=>{}};const s=createAutoSession({api,makePeer:()=>pc,gather:async()=>{},now:()=>n});try{await s.viewer(code);assert.equal(sent[0].session,code);assert.equal(sent[0].type,'answer');}finally{await s.end();}});
 test('cancel while room creation is pending revokes token after completion',async()=>{const pc=new PC();let resolveCreate,started;const startedPromise=new Promise(r=>started=r);let closed=false;const api={create:()=>{started();return new Promise(r=>resolveCreate=r);},close:async()=>{closed=true;}};const s=createAutoSession({api,makePeer:()=>pc,gather:async()=>{},now:()=>n});const track={stop(){}};const p=s.host('test',{getVideoTracks:()=>[track],getTracks:()=>[track]});const rejection=assert.rejects(p,/취소/);await startedPromise;const end=s.end();resolveCreate({code,expires});await end;await rejection;assert.ok(closed&&pc.closed);});
 test('poll decodes answer only once so expired SDP does not break later status',async()=>{let t=n;const client=makeSignalClient({enabled:true,endpoint:'https://testproject.supabase.co/functions/v1/share-signal',publishableKey:'sb_publishable_test',now:()=>t,transport:async(u,o)=>{const p=JSON.parse(o.body);return Response.json(p.op==='create'?{mediaRelay:false,token:'b'.repeat(64),code,expires}:{mediaRelay:false,role:'host',answer:{v:1,session:code,created:n,...answer},expires});}});await client.create('test',JSON.stringify({v:1,session:code,created:n,...offer}));assert.equal((await client.poll()).answer.type,'answer');t+=360000;assert.equal((await client.poll()).answer,null);});
+
+test('concurrent shutdown is shared and new room waits until token cleanup completes',async()=>{
+ const pc=new PC();let release,started;const start=new Promise(r=>started=r);let closeCalls=0;
+ const api={create:async()=>({code,expires}),close:()=>{closeCalls++;started();return new Promise(r=>release=r);}};
+ const s=createAutoSession({api,makePeer:()=>pc,gather:async()=>{},now:()=>n});
+ const stream=()=>{const track={stop(){this.stopped=true;}};return {getTracks:()=>[track],getVideoTracks:()=>[track]};};
+ await s.host('test',stream());const e1=s.end();const e2=s.end();await start;
+ assert.equal(e1,e2);await assert.rejects(s.host('test',stream()),/이전 공유방 종료 중/);assert.equal(closeCalls,1);release();await e1;
+});
+test('remote track ending closes room and notifies UI only after cleanup',async()=>{
+ const pc=new PC();let release,started;const start=new Promise(r=>started=r);const reasons=[];
+ const api={join:async()=>({offer:{...offer,session:code},expires}),answer:async()=>{},close:()=>{started();return new Promise(r=>release=r);}};
+ const s=createAutoSession({api,makePeer:()=>pc,gather:async()=>{},now:()=>n,onEnd:r=>reasons.push(r)});
+ await s.viewer(code);const track={kind:'video'};pc.ontrack({track});track.onended();await start;assert.deepEqual(reasons,[]);const e=s.end();release();await e;assert.deepEqual(reasons,['수신 영상 종료']);assert.equal(pc.closed,true);
+});

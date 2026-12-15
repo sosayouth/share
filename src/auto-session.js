@@ -3,18 +3,24 @@ const validCode=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
 export function inviteLink(base,code){if(!validCode(code))throw Error('참여코드 오류');const u=new URL('./auto.html',base);u.search='';u.hash='room='+code;return u.href;}
 export function parseInvite(raw,base){const x=String(raw??'').trim();if(validCode(x))return x;try{const u=new URL(x,base),b=new URL('./auto.html',base),c=new URLSearchParams(u.hash.slice(1)).get('room');return u.origin===b.origin&&u.pathname===b.pathname&&!u.search&&validCode(c)?c:null;}catch{return null;}}
 export function createAutoSession({api,makePeer=()=>new RTCPeerConnection(directConfig()),now=Date.now,onState=()=>{},onTrack=()=>{},onEnd=()=>{},gather=gatherIce}={}){
- let r=null;
+ let r=null,closing=null;
  const active=x=>r===x&&!x.abort.signal.aborted;
  const state=(x,message)=>{if(active(x))onState(message);};
- async function end(reason='연결 종료'){
-  const x=r;if(!x)return;r=null;x.abort.abort();clearTimeout(x.timer);clearTimeout(x.poll);x.pc.close();x.stream?.getTracks().forEach(t=>t.stop());onEnd(reason);
-  // A create/join may still be in flight. Wait for it, then revoke its token.
-  try{await x.pending;}catch{}try{await api.close();}catch{}
+ function end(reason='연결 종료'){
+  if(closing)return closing;
+  const x=r;if(!x)return Promise.resolve();
+  r=null;x.abort.abort();clearTimeout(x.timer);clearTimeout(x.poll);x.pc.close();x.stream?.getTracks().forEach(t=>t.stop());
+  // Block the next session until the previous token has been revoked.
+  closing=(async()=>{
+   try{await x.pending;}catch{}
+   try{await api.close();}catch{}
+  })().finally(()=>{closing=null;onEnd(reason);});
+  return closing;
  }
  function begin(role,stream=null){
-  if(r)throw Error('이미 시험 중');const pc=makePeer(),x={role,pc,stream,abort:new AbortController(),timer:null,poll:null,pending:null,answered:false,deadline:now()+300000};r=x;
+  if(r||closing)throw Error('이전 공유방 종료 중이거나 이미 시험 중');const pc=makePeer(),x={role,pc,stream,abort:new AbortController(),timer:null,poll:null,pending:null,answered:false,deadline:now()+300000};r=x;
   pc.onconnectionstatechange=()=>{if(!active(x))return;state(x,pc.connectionState);if(['failed','closed'].includes(pc.connectionState))void end('직접 연결 실패 또는 종료');};
-  pc.ontrack=e=>{if(active(x)&&role==='viewer'&&e.track.kind==='video')onTrack(e.track);};
+  pc.ontrack=e=>{if(active(x)&&role==='viewer'&&e.track.kind==='video'){e.track.onended=()=>{if(active(x))void end('수신 영상 종료');};onTrack(e.track);}};
   x.timer=setTimeout(()=>{if(active(x))void end('협상 시간 초과');},300000);
   return x;
  }
@@ -24,7 +30,7 @@ export function createAutoSession({api,makePeer=()=>new RTCPeerConnection(direct
  }
  async function pollOnce(x){
   if(!active(x))return;
-  try{const d=await api.poll();if(!active(x))return;
+  try{x.pending=api.poll();const d=await x.pending;if(!active(x))return;
    if(x.role==='host'&&!x.answered&&d.answer){await x.pc.setRemoteDescription({type:'answer',sdp:d.answer.sdp});if(!active(x))return;x.answered=true;}
    if(now()>=x.deadline)throw Error('공유방 만료');
    if(active(x))x.poll=setTimeout(()=>void pollOnce(x),x.answered||x.role==='viewer'?15000:4000);

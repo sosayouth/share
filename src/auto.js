@@ -6,7 +6,7 @@ const initial=parseInvite(location.href,location.href);if(initial){$('code').val
 if(SIGNAL_CONFIG.enabled&&window.isSecureContext&&window.RTCPeerConnection){
  let session=null,working=false,generation=0;
  const reset=()=>{$('host').disabled=!navigator.mediaDevices?.getDisplayMedia;$('join').disabled=false;$('secret').disabled=$('code').disabled=false;$('stop').disabled=$('copy').disabled=true;$('invite').value='';$('video').srcObject=null;};
- try{const api=makeSignalClient(SIGNAL_CONFIG);session=createAutoSession({api,onState:say,onTrack:t=>{$('video').srcObject=new MediaStream([t]);},onEnd:s=>{say(s);$('video').srcObject=null;$('invite').value='';$('copy').disabled=true;}});
+ try{const api=makeSignalClient(SIGNAL_CONFIG);session=createAutoSession({api,onState:say,onTrack:t=>{$('video').srcObject=new MediaStream([t]);},onEnd:s=>{generation++;working=false;reset();say(s);}});
  const lock=()=>{working=true;$('host').disabled=$('join').disabled=$('secret').disabled=$('code').disabled=true;$('stop').disabled=false;};
  const stop=async()=>{generation++;working=true;await session.end();working=false;reset();};
  $('host').onclick=async()=>{if(working)return;const secret=$('secret').value;if(secret.length<32){say('시험용 발표자 키 확인');return;}const run=++generation;lock();$('secret').value='';try{const stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:10,max:10}},audio:false});if(run!==generation){stream.getTracks().forEach(t=>t.stop());return;}$('video').srcObject=stream;const d=await session.host(secret,stream);if(run!==generation)return;$('invite').value=inviteLink(location.href,d.code);$('copy').disabled=false;}catch(e){if(run===generation){say(e.message);await stop();}}};
