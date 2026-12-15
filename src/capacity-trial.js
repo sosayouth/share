@@ -1,7 +1,7 @@
 import {createCapacityTrialGroup} from './direct-group.js';
 import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
 export const CAPACITY_COUNTS=Object.freeze([5,10,20]);
-export function capacitySummary({count,setupMs,holdMs,receivers,profile='standard'}){
+export function capacitySummary({count,setupMs,holdMs,receivers,profile='standard',encoder=null}){
  if(!CAPACITY_COUNTS.includes(count)||!Array.isArray(receivers)||receivers.length!==count)throw Error('시험 결과 불완전');
  if(!['standard','detail'].includes(profile)||profile==='detail'&&count===20)throw Error('시험 품질 오류');
  const ids=new Set(receivers.map(r=>r.slot));
@@ -9,7 +9,7 @@ export function capacitySummary({count,setupMs,holdMs,receivers,profile='standar
  const targetMs=count===20?60000:20000;
  const passed=Number.isFinite(holdMs)&&holdMs>=targetMs&&receivers.every(r=>r.framesDuringHold>=targetMs/1000&&r.samples>=targetMs/2000&&r.activeSamples===r.samples&&r.direct===true);
  const qualityTarget=profile==='detail'?receivers.every(r=>Number.isInteger(r.fullResolutionSamples)&&r.fullResolutionSamples>=Math.ceil(r.samples*.9)&&r.framesDuringHold/(holdMs/1000)>=8):null;
- return {format:'SHARE_CAPACITY_V1',profile,qualityTarget,scope:'same-browser-synthetic-only',result:passed?'passed':'not-passed',count,setupMs,holdMs,minFrames:Math.min(...receivers.map(r=>r.framesDuringHold)),meanFps:Math.round(receivers.reduce((s,r)=>s+r.framesDuringHold,0)/count/(holdMs/1000)*100)/100,receivers};
+ return {format:'SHARE_CAPACITY_V1',profile,qualityTarget,encoder,scope:'same-browser-synthetic-only',result:passed?'passed':'not-passed',count,setupMs,holdMs,minFrames:Math.min(...receivers.map(r=>r.framesDuringHold)),meanFps:Math.round(receivers.reduce((s,r)=>s+r.framesDuringHold,0)/count/(holdMs/1000)*100)/100,receivers};
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 export async function runCapacityTrial({count,profile='standard',signal,onProgress=()=>{}}={}){
@@ -49,6 +49,7 @@ export async function runCapacityTrial({count,profile='standard',signal,onProgre
    onProgress('동시 수신 유지 '+Math.min(targetMs/1000,Math.round((performance.now()-holdStart)/1000))+' / '+targetMs/1000+'초');
   }
   const holdMs=Math.round(performance.now()-holdStart);
-  return capacitySummary({count,setupMs,holdMs,profile,receivers:tracking.map(r=>({slot:r.slot,framesDuringHold:r.last-r.initial,activeSamples:r.activeSamples,samples:r.samples,fullResolutionSamples:r.fullResolutionSamples,direct:r.direct,width:r.width,height:r.height}))});
+  const final=group.snapshot();const encoder={hintApplied:final.hintApplied,preferences:final.slots.map(x=>x.resolutionPreference)};
+  return capacitySummary({count,setupMs,holdMs,profile,encoder,receivers:tracking.map(r=>({slot:r.slot,framesDuringHold:r.last-r.initial,activeSamples:r.activeSamples,samples:r.samples,fullResolutionSamples:r.fullResolutionSamples,direct:r.direct,width:r.width,height:r.height}))});
  }finally{controller.abort();clearTimeout(timeout);signal?.removeEventListener('abort',abort);clearInterval(drawing);group?.end();for(const v of sinks){v.pause();v.srcObject=null;}for(const pc of peers)pc.close();stream?.getTracks().forEach(t=>t.stop());}
 }

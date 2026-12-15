@@ -1,6 +1,6 @@
 import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
 import {createTrial,videoSample,trialText} from './field-diagnostics.js';
-import {captureOptions,sendOptions,qualityText} from './quality.js';
+import {captureOptions,sendOptions,qualityText,setCaptureHint,preferDetailResolution} from './quality.js';
 const $=id=>document.getElementById(id),say=(id,v)=>$(id).textContent=v;
 let current=null,epoch=0,lastReport=null;
 function setZoom(value='fit'){const allowed=['fit','125','150','200'];const z=allowed.includes(value)?value:'fit';$('zoom').value=z;$('screen').classList.remove('zoom-125','zoom-150','zoom-200');if(z!=='fit')$('screen').classList.add('zoom-'+z);if(z==='fit'){$('screen').scrollLeft=0;$('screen').scrollTop=0;}}
@@ -34,8 +34,8 @@ $('host').onclick=async()=>{
  try{const quality=$('quality').value;r=prepare('host');say('inlabel','수신자에게 받은 응답문');say('outlabel','수신자에게 전달할 제안문');say('status','시험용 화면을 선택하세요.');
  stream=await navigator.mediaDevices.getDisplayMedia(captureOptions(quality));
  if(current!==r){stream.getTracks().forEach(t=>t.stop());return;}
- r.stream=stream;const track=stream.getVideoTracks()[0];if(!track)throw Error('화면 없음');track.contentHint='detail';track.onended=()=>{if(current===r)end('발표자가 화면 공유를 종료했습니다.','screen-ended');};
- $('video').srcObject=stream;r.pc.addTransceiver(track,sendOptions(quality));
+ r.stream=stream;const track=stream.getVideoTracks()[0];if(!track)throw Error('화면 없음');setCaptureHint(track,quality);track.onended=()=>{if(current===r)end('발표자가 화면 공유를 종료했습니다.','screen-ended');};
+ $('video').srcObject=stream;r.sender=r.pc.addTransceiver(track,sendOptions(quality)).sender;r.quality=quality;
  await r.pc.setLocalDescription(await r.pc.createOffer());await gatherIce(r.pc,{signal:r.abort.signal});if(current!==r)return;
  output(r,'offer');enableInput(true);say('status','제안문을 수신자에게 전달하고 응답문을 입력하세요.');
  }catch(e){if(current===r||!r)end('공유 준비 실패: '+e.message,'setup-failed');}
@@ -44,7 +44,7 @@ $('viewer').onclick=()=>{if(!supported()||current)return;try{prepare('viewer');s
 $('apply').onclick=async()=>{
  const r=current;if(!r||r.busy||r.applied)return;let m;try{m=decodeSignal($('incoming').value,{type:r.role==='host'?'answer':'offer',session:r.session});}catch(e){say('status',e.message);return;}
  r.busy=true;enableInput(false);
- try{if(r.role==='viewer')r.session=m.session;await r.pc.setRemoteDescription({type:m.type,sdp:m.sdp});if(current!==r)return;r.applied=true;$('incoming').value='';
+ try{if(r.role==='viewer')r.session=m.session;await r.pc.setRemoteDescription({type:m.type,sdp:m.sdp});if(current!==r)return;if(r.role==='host'){await preferDetailResolution(r.sender,r.quality);if(current!==r)return;}r.applied=true;$('incoming').value='';
  if(r.role==='viewer'){await r.pc.setLocalDescription(await r.pc.createAnswer());await gatherIce(r.pc,{signal:r.abort.signal});if(current!==r)return;output(r,'answer');say('status','응답문을 발표자에게 전달하세요.');}
  else{if(r.pc.connectionState!=='connected')say('status','응답 적용 완료 · 직접 연결 확인 중');$('outgoing').value='';$('copy').disabled=true;}
  }catch(e){if(current===r)end('연결 협상 실패: '+e.message,'negotiation-failed');}finally{r.busy=false;}

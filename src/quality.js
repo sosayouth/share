@@ -14,9 +14,31 @@ export function captureOptions(name='standard'){
 }
 export function sendOptions(name='standard'){
  const q=qualityProfile(name);
- return {direction:'sendonly',sendEncodings:[{maxBitrate:q.bitrate,maxFramerate:q.fps}]};
+ return {direction:'sendonly',sendEncodings:[{maxBitrate:q.bitrate,maxFramerate:q.fps,...(name==='detail'?{scaleResolutionDownBy:1}:{})}]};
 }
 export function qualityText(name,count=1){
  const q=qualityProfile(name);if(!Number.isInteger(count)||count<0||count>3)throw Error('시험 정원 오류');
  return q.label+' · '+q.width+' × '+q.height+' · '+q.fps+'fps · 최대 영상 목표 '+(q.bitrate*count/1000000).toFixed(2)+'Mbps (오버헤드 제외)';
+}
+
+// A preference, not a guarantee: retain the existing bitrate and frame-rate ceilings.
+export function setCaptureHint(track,name='standard'){
+ qualityProfile(name);
+ if(!track||!('contentHint' in track))return false;
+ try{track.contentHint=name==='detail'?'detail':'motion';return track.contentHint===(name==='detail'?'detail':'motion');}catch{return false;}
+}
+export async function preferDetailResolution(sender,name='standard'){
+ qualityProfile(name);
+ if(name!=='detail')return 'not-requested';
+ if(!sender?.getParameters||!sender?.setParameters)return 'unsupported';
+ try{
+  const p=sender.getParameters();
+  if(p.encodings?.length!==1)return 'unsupported';
+  p.degradationPreference='maintain-resolution';
+  p.encodings[0].scaleResolutionDownBy=1;
+  // Preserve, and never raise, the original sender ceilings.
+  await sender.setParameters(p);
+  const after=sender.getParameters();
+  return after.degradationPreference==='maintain-resolution'&&after.encodings?.[0]?.scaleResolutionDownBy===1?'applied':'unconfirmed';
+ }catch{return 'unsupported';}
 }
