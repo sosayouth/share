@@ -12,13 +12,15 @@ try{
  await until(()=>exec("return typeof window.runSignalSoak==='function'"),5000);
  await exec("void window.runSignalSoak("+JSON.stringify({key,count,holdMs,profile})+");return true");
  const raw=await until(()=>exec("const t=document.getElementById('result').textContent;return t.startsWith('{')?t:null"),profile==='detail'?450000:count===20?250000:180000);
- result=JSON.parse(raw);console.log('SHARE_SIGNAL_SOAK_RESULT '+JSON.stringify(result));assert.equal(result.result,'passed');assert.equal(result.count,count);assert.equal(result.profile,profile);assert.equal(result.evidenceMatched,true);if(count===10&&profile==='standard'){assert.equal(result.recovery?.exercised,true);assert.equal(result.recovery?.passed,true);}assert.ok(result.holdMs>=holdMs&&result.rejoin&&result.allEnded);
- if(profile==='detail'){
+ result=JSON.parse(raw);console.log('SHARE_SIGNAL_SOAK_RESULT '+JSON.stringify(result));assert.equal(result.count,count);assert.equal(result.profile,profile);assert.equal(result.evidenceMatched,true);if(count===10&&profile==='standard'){assert.equal(result.recovery?.exercised,true);assert.equal(result.recovery?.passed,true);}assert.ok(result.holdMs>=holdMs&&result.rejoin&&result.allEnded);
+ if(profile==='detail'&&Array.isArray(result.receivers)&&Number.isFinite(result.holdMs)){
   const misses=result.receivers.filter(r=>r.fullResolutionSamples<Math.ceil(r.samples*.9)||r.frames/(result.holdMs/1000)<8).map(r=>({slot:r.slot,fps:Number((r.frames/(result.holdMs/1000)).toFixed(2)),fullResolutionSamples:r.fullResolutionSamples,samples:r.samples}));
   console.log('SHARE_DETAIL_QUALITY '+JSON.stringify({targetFps:8,minFps:Number((Math.min(...result.receivers.map(r=>r.frames))/(result.holdMs/1000)).toFixed(2)),failedSlots:misses}));
+  console.log('SHARE_MEDIA_DIAGNOSTICS '+JSON.stringify(result.mediaDiagnostics??null));
   assert.equal(result.qualityTarget,true,'1080p sustained quality target not met: '+JSON.stringify(misses));
   assert.equal(misses.length,0,'Per-receiver evidence does not meet the detail quality target');
  }
+ assert.equal(result.result,'passed','Transport or recovery gate failed');
 }finally{
  await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL('../dist/SHARE-signal-soak-'+count+(profile==='detail'?'-detail':'')+'.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
  if(session)try{await wd('DELETE','/session/'+session);}catch{}
