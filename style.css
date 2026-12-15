@@ -54,3 +54,18 @@ body.lan-focus .lan-setup{display:none!important}body.lan-focus main{padding:8px
 .join-display-url{font-size:clamp(18px,3vw,34px);line-height:1.35;overflow-wrap:anywhere;user-select:all;background:#fff;color:#102c42;padding:16px;border-radius:10px;font-weight:750}
 #join-display footer{color:#bbd0e0}
 @media(max-width:600px){#join-display{padding:12px;border-radius:12px}.join-display-toolbar{justify-content:center}.join-modes{justify-content:center}.join-modes button{padding:8px 10px}.join-display-stage{margin-top:14px}.join-display-url{padding:12px}}
+
+/* Keep everyday actions separate from diagnostics and evidence. */
+.lan-page details>summary{cursor:pointer;font-weight:700;color:#244b60;min-height:44px;display:list-item;align-content:center;overflow-wrap:anywhere}
+.lan-page details>summary:focus-visible{outline:3px solid #db9f36;outline-offset:3px}
+.lan-page details[open]>summary{margin-bottom:12px}
+.lan-page #quality-details,.lan-page #viewer-technical,.lan-page #host-technical{border-top:1px solid #d8e2e9;margin:14px 0;padding:5px 0}
+.lan-page #host-invitation{border-top:1px solid #d8e2e9;margin-top:20px;padding-top:14px}
+.lan-page .screen-placeholder{display:grid;place-items:center;min-height:120px;padding:24px;text-align:center;background:#f3f7f9;border:1px dashed #b6c8d2;border-radius:10px;color:#405a69}
+.lan-page[data-role=viewer] #viewer-setup{display:none}
+.lan-page[data-role=viewer] #role-grid{display:none}
+.lan-page[data-role=viewer] #lan-view-panel{margin-bottom:12px}
+.lan-page[data-role=viewer] #count{display:none}
+.lan-page[data-role=viewer] #view-heading{font-size:1.35rem}
+.lan-page #viewer-controls .actions button{min-height:44px}
+@media(max-width:600px){.lan-page[data-role=viewer] main{padding:8px}.lan-page[data-role=viewer] #lan-view-panel{padding:10px}.lan-page[data-role=viewer] #viewer-controls .actions button{flex:1 1 120px}.lan-page #host-invitation .actions button{flex:1 1 140px}}
