@@ -24,3 +24,5 @@ V0.2.0 사용자 승인으로 기존 프로젝트 안에 SHARE 전용 영역을 
 V0.2.1 SHARE 전용 NOLOGIN 실행 역할과 RLS 정책 2개 실제 적용. 기존 업무 테이블 SELECT/UPDATE 및 다른 업무 RPC 실행 차단 확인. 5분 Cron은 postgres 소유이며 SHARE 만료 신호만 삭제한다. 전용 실행 역할의 Edge 연결과 실제 HTTP 검증 전까지 활성화 금지. Cron 상태는 실제 실행 이력으로 검증해야 한다. 기존 인증 설정 및 공용 키 미변경.
 
 V0.2.2 전용 연결 경로는 공용 service_role/관리자 DB URL 미사용. 진단 전용, JWT 유지, 키/Origin 확인, 실제 DB 역할 검증. 비밀값 등록 전 기본 비활성 및 NOLOGIN 유지. 실제 방 API 및 UI 비활성.
+
+V0.2.3 관리자 진단은 JWT gateway 및 정확한 기존 legacy service-role bearer 비교로 제한. 관리자 키를 DB 연결에 사용하거나 공개 UI에 노출하지 않는다. 사용자 추가 헤더 및 probe key 경로 미사용. 실제 방 API 비활성.

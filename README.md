@@ -1,8 +1,11 @@
-# SHARE V0.2.2 — 기술검증판
+# SHARE V0.2.3 — 기술검증판
 소사청소년센터 대면 교육·업무 지원용 화면 공유 시스템.
 
 ## 무료 운영 설계 변경 (2026-12-11)
 Cloudflare Realtime SFU/TURN 결제 활성화 중단. GitHub Pages + WebRTC P2P 우선, Supabase Free 제어/신호 검토. Cloudflare 의존성 제외. 직접 연결 불가 시 LiveKit Build(하드캡 무료)의 제한적 시험 또는 기관 승인 자체 중계 검토. 수동 연결문 교환 기반 1:1 직접 연결 시험 코드 구현. 자동 신호 서버와 현장 검증 미완료. [무료 우선 설계 결정](docs/FREE_FIRST_ARCHITECTURE.md).
+
+## V0.2.3 관리자 진단 간소화
+관리자 대시보드 역할 선택으로 전용 DB 연결 진단. 진단키 수동 입력 제거. 실제 방 API/UI는 비활성. [절차](docs/ADMIN_DIAGNOSTIC.md).
 
 ## V0.2.2 전용 연결 준비
 전용 DB 연결 어댑터 및 제한 진단 경로 추가. 공용 관리자 키 미사용, 비밀값 미등록 및 NOLOGIN 유지. [연결 설정](docs/SCOPED_CONNECTION.md).
