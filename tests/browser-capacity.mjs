@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {once} from 'node:events';import {mkdir,writeFile} from 'node:fs/promises';import {makeLanServer} from '../server/lan.js';
+const origin='http://127.0.0.1:18791',s=makeLanServer({origin,hostKey:'a'.repeat(64)});s.listen(18791,'127.0.0.1');await once(s,'listening');
+const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;const results=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wd(method,path,data){const r=await fetch('http://127.0.0.1:9515'+path,{method,headers:{'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(20000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+(j.value?.error??r.status));return j.value;}
+try{
+ let ready=false;for(let i=0;i<40;i++){try{await wd('GET','/status');ready=true;break;}catch{await sleep(250);}}assert.ok(ready);
+ const x=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio']}}}});session=x.sessionId;
+ const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
+ await wd('POST','/session/'+session+'/url',{url:origin+'/capacity.html'});
+ const wait=async(fn,ms)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(250);}throw Error('capacity check timed out');};
+ for(const count of [5,10]){
+  await wait(()=>exec("return !document.getElementById('run-"+count+"').disabled"),5000);
+  await exec("document.getElementById('run-"+count+"').click();return true");
+  const r=await wait(()=>exec("return document.getElementById('cancel').disabled?{progress:document.getElementById('progress').textContent,result:document.getElementById('result').textContent}:null"),105000);
+  let row;try{row=JSON.parse(r.result).find(v=>v.count===count);}catch{}
+  if(!row)row={count,result:'error',progress:r.progress};results.push(row);
+  console.log('SHARE_CAPACITY_RESULT '+JSON.stringify(row));
+ }
+ assert.equal(results.length,2);assert.ok(results.every(x=>x.result==='passed'),'One or more synthetic capacity gates not met');
+}finally{
+ await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await writeFile(new URL('../dist/SHARE-capacity-result.json',import.meta.url),JSON.stringify(results,null,2)+'\n');
+ if(session)try{await wd('DELETE','/session/'+session);}catch{}
+ driver.kill();s.closeAllConnections();s.close();
+}

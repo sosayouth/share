@@ -5,6 +5,7 @@ export function makeLanServer({origin,hostKey,now=Date.now,tls,limit=3}={}){
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Exact origin required');
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('LAN access requires trusted HTTPS');
  if((u.protocol==='https:')!==!!tls)throw Error('TLS configuration mismatch');
+ const labPaths=new Set(['capacity.html','src/capacity-trial.js','src/capacity-ui.js']);const allowLab=u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);
  const broker=createLanBroker({hostKey,now,limit});let windowStart=now(),calls=0;
  const handler=async(req,res)=>{
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
@@ -12,7 +13,7 @@ export function makeLanServer({origin,hostKey,now=Date.now,tls,limit=3}={}){
   try{
    if(req.headers.host!==u.host)return send(403,{error:'Host denied'});
    const path=new URL(req.url,origin);if(path.origin!==origin||path.search)return send(404,{error:'Not found'});
-   if(req.method==='GET'){const file=path.pathname==='/'?'lan.html':path.pathname.slice(1);if(!paths.has(file))return send(404,{error:'Not found'});const body=await readFile(new URL(file,root));res.writeHead(200,{...headers,'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});return res.end(body);}
+   if(req.method==='GET'){const file=path.pathname==='/'?'lan.html':path.pathname.slice(1);if(!paths.has(file)&&!(allowLab&&labPaths.has(file)))return send(404,{error:'Not found'});const body=await readFile(new URL(file,root));res.writeHead(200,{...headers,'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});return res.end(body);}
    if(path.pathname!=='/api/signal'||req.method!=='POST')return send(404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return send(403,{error:'Origin denied'});
    if(!/^application\/json(?:;.*)?$/i.test(req.headers['content-type']??''))return send(415,{error:'JSON required'});

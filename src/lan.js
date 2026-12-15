@@ -37,3 +37,5 @@ $('freeze').onclick=()=>{const v=$('video'),c=$('frozen');if(role!=='viewer'||!v
 $('resume').onclick=()=>{clearFreeze();viewerControls();};
 $('report').onclick=()=>{const r=session?.report()??lastReport;if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-lan-trial.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('pagehide',()=>{run++;void session?.stop();clearFreeze();});
+
+$('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));

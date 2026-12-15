@@ -61,16 +61,10 @@ jobs:
           chromedriver --version
       - run: npm run build:portable
       - run: npm run test:browser
+      - run: npm run build:lan
+      - run: npm run test:package
       - name: Package local signaling trial
-        run: |
-          mkdir -p dist/lan
-          cp lan.html style.css package.json dist/lan/
-          cp launch/START_WINDOWS.cmd launch/START_HERE.txt dist/lan/
-          mkdir -p dist/lan/server dist/lan/src dist/lan/docs
-          cp server/lan.js server/lan-signal.js dist/lan/server/
-          cp src/lan.js src/lan-client.js src/direct-group.js src/direct-protocol.js src/quality.js src/field-diagnostics.js src/peer-monitor.js dist/lan/src/
-          cp docs/LAN_TRIAL.md docs/LAN_OPERATIONS.md dist/lan/docs/
-          cd dist/lan && zip -qr ../SHARE-lan-trial.zip .
+        run: cd dist/lan && zip -qr ../SHARE-lan-trial.zip .
       - name: Package offline field lab
         run: |
           cd dist/portable
@@ -81,4 +75,21 @@ jobs:
           path: |
             dist/SHARE-field-lab.zip
             dist/SHARE-lan-trial.zip
+          retention-days: 3
+
+  capacity-check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:capacity
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-capacity-result
+          path: dist/SHARE-capacity-result.json
           retention-days: 3

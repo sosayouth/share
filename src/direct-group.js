@@ -2,7 +2,7 @@ import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce} from './dir
 import {qualityProfile,sendOptions} from './quality.js';
 import {peerMetrics,createRatePolicy,applyRateCap} from './peer-monitor.js';
 export const GROUP_LIMIT=3, GROUP_MS=15*60*1000, OFFER_MS=5*60*1000;
-export function createDirectGroup({stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{}}={}){
+function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{}}={}){
  qualityProfile(quality);
  const track=stream?.getVideoTracks?.()[0];
  if(!track||track.readyState==='ended'||stream.getTracks().some(t=>t.kind!=='video')||stream.getVideoTracks().length!==1)throw Error('영상 트랙 하나가 필요합니다.');
@@ -20,7 +20,7 @@ export function createDirectGroup({stream,quality='standard',adaptive=true,makeP
  function ensure(x){if(!live(x))throw Error('공유방 또는 참여 슬롯이 종료되었습니다.');}
  async function add(){
   if(closed||now()>=deadline)throw Error('공유방 종료');
-  if(slots.size>=GROUP_LIMIT)throw Error('최대 3명까지 연결할 수 있습니다.');
+  if(slots.size>=capacity)throw Error('최대 '+capacity+'명까지 연결할 수 있습니다.');
   const pc=makePeer(),id=++sequence,x={id,pc,session:newSession(),abort:new AbortController(),state:'preparing',offer:'',expires:Math.min(deadline,now()+OFFER_MS),timer:null,applied:false,busy:false,sender:null,metrics:null,previous:null,policy:createRatePolicy(quality,{enabled:adaptive,now}),adjustments:0,connected:false};
   slots.set(id,x);x.timer=setTimer(()=>remove(id),Math.max(0,x.expires-now()));
   pc.onconnectionstatechange=()=>{if(!live(x))return;const s=pc.connectionState;if(s==='connected'){x.connected=true;clearTimer(x.timer);x.expires=deadline;x.offer='';}if(['failed','closed'].includes(s)){remove(id);return;}x.state=s;if(s!=='connected'){x.previous=null;x.policy.reset();}changed();};
@@ -45,3 +45,8 @@ export function createDirectGroup({stream,quality='standard',adaptive=true,makeP
  }
  return {add,answer,remove,end,snapshot,sample,report};
 }
+
+// The production entry always retains the three-viewer cap.
+export function createDirectGroup(options){return createBoundedGroup(GROUP_LIMIT,options);}
+// Only the synthetic capacity lab calls this entry; not linked to LAN admission.
+export function createCapacityTrialGroup(count,options){if(![5,10].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,options);}
