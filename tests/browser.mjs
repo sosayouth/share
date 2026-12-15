@@ -38,8 +38,8 @@ try{
  await wd('POST','/session/'+session+'/window',{handle:viewer});
  await wd('POST','/session/'+session+'/url',{url:origin+'/trial.html'});
  await until(()=>exec("return !!document.getElementById('approved')"));
- await exec("document.getElementById('approved').click();document.getElementById('receiver').click();document.getElementById('incoming').value="+JSON.stringify(offer)+";document.getElementById('apply').click();return true");
- const answer=await until(()=>exec("return document.getElementById('outgoing').value||null"),15000);
+ await exec("document.getElementById('approved').click();document.getElementById('receiver').click();document.getElementById('incoming').value='invalid input';document.getElementById('apply').click();return true");assert.match(await exec("return document.getElementById('signal-status').textContent"),/형식 오류/);assert.equal(await exec("return document.getElementById('apply').disabled"),false);await exec("document.getElementById('clear-signal').click();return true");assert.equal(await exec("return document.getElementById('incoming').value"),'');await exec("document.getElementById('incoming').value="+JSON.stringify(offer)+";document.getElementById('apply').click();return true");
+ const answer=await until(()=>exec("return document.getElementById('outgoing').value||null"),15000);assert.match(await exec("return document.getElementById('signal-status').textContent"),/적용 완료/);assert.equal(await exec("return document.getElementById('clear-signal').disabled"),true);console.log('SHARE_SIGNAL_ERROR_RECOVERY_PASS');
  await wd('POST','/session/'+session+'/window',{handle:host});
  await exec("document.getElementById('incoming').value="+JSON.stringify(answer)+";document.getElementById('apply').click();return true");
  await wd('POST','/session/'+session+'/window',{handle:viewer});
