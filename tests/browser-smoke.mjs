@@ -3,6 +3,8 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {makeLanServer} from '../server/lan.js';
+const lanOrigin='http://127.0.0.1:18789',lanKey='a'.repeat(64),lanServer=makeLanServer({origin:lanOrigin,hostKey:lanKey});lanServer.listen(18789,'127.0.0.1');await once(lanServer,'listening');
 const root=new URL('../',import.meta.url);
 const allowed=new Set(['group.html','direct.html','auto.html','index.html','style.css','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/direct-group.js','src/browser-selftest.js','src/group.js','src/field-diagnostics.js','src/direct.js','src/auto.js','src/auto-config.js','src/auto-session.js','src/signal-client.js','dist/portable/group.html','dist/portable/direct.html','dist/portable/index.html']);
 const server=http.createServer(async(req,res)=>{const p=new URL(req.url,'http://127.0.0.1').pathname.slice(1);if(req.method!=='GET'||!allowed.has(p)){res.writeHead(404);res.end();return;}try{const body=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);}catch{res.writeHead(404);res.end();}});
@@ -61,9 +63,26 @@ try{
  await exec("document.getElementById('stop').click();clearInterval(window.__shareTestTimer);return true");
  assert.equal(await exec("return document.getElementById('preview').srcObject===null&&document.getElementById('quality').disabled===false&&document.getElementById('slots').children.length===0"),true);
  console.log('SHARE_CROSS_TAB_UI_PASS '+JSON.stringify(dimensions));
+
+ // Separate LAN server, automatic offer/answer exchange in actual Chrome tabs.
+ await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/lan.html'});
+ await wait(()=>exec("return !document.getElementById('host').disabled"));
+ await exec("const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');let i=0;const draw=()=>{ctx.fillStyle='#124563';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.fillRect((i++*13)%500,20,100,100);};draw();window.__shareLanTimer=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(lanKey)+";document.getElementById('host').click();return true");
+ const link=await wait(()=>exec("return document.getElementById('invite').value||null"),15000);
+ const lanTab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});
+ await switchTo(lanTab.handle);await wd('POST','/session/'+session+'/url',{url:link});
+ await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));
+ await exec("document.getElementById('join').click();return true");
+ await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2"),25000);
+ const lanSize=await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}");
+ await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('1명')"),15000);
+ await exec("document.getElementById('stop').click();clearInterval(window.__shareLanTimer);return true");
+ await switchTo(lanTab.handle);await wait(()=>exec("return document.getElementById('video').srcObject===null"),15000);
+ await wd('DELETE','/session/'+session+'/window');await switchTo(hostHandle);
+ console.log('SHARE_LAN_AUTO_JOIN_PASS '+JSON.stringify(lanSize));
  await navigate('auto.html');assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  console.log('SHARE_AUTO_DISABLED_PASS');
 }finally{
  if(session)try{await wd('DELETE','/session/'+session);}catch{}
- driver.kill();server.closeAllConnections();server.close();
+ driver.kill();server.closeAllConnections();server.close();lanServer.closeAllConnections();lanServer.close();
 }

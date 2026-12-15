@@ -61,6 +61,15 @@ jobs:
           chromedriver --version
       - run: npm run build:portable
       - run: npm run test:browser
+      - name: Package local signaling trial
+        run: |
+          mkdir -p dist/lan
+          cp lan.html style.css package.json dist/lan/
+          mkdir -p dist/lan/server dist/lan/src dist/lan/docs
+          cp server/lan.js server/lan-signal.js dist/lan/server/
+          cp src/lan.js src/lan-client.js src/direct-group.js src/direct-protocol.js src/quality.js src/field-diagnostics.js src/peer-monitor.js dist/lan/src/
+          cp docs/LAN_TRIAL.md dist/lan/docs/
+          cd dist/lan && zip -qr ../SHARE-lan-trial.zip .
       - name: Package offline field lab
         run: |
           cd dist/portable
@@ -68,5 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SHARE-field-lab
-          path: dist/SHARE-field-lab.zip
+          path: |
+            dist/SHARE-field-lab.zip
+            dist/SHARE-lan-trial.zip
           retention-days: 3

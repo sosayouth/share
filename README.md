@@ -60,3 +60,6 @@ npm run build:portable / npm run test:browser (ChromeDriver 환경). GitHub Page
 
 ## V0.2.9 수신자별 품질 관리
 개별 통계, 선택 품질 상한 내 자동 조절, 로컬 다중 시험 결과 저장. [검증 기준](docs/MONITOR_FIELD_GATE.md).
+
+## V0.3.0 기관 내부 자동 연결 시험판
+Node.js 로컬 신호 서버, 발표자 인증, 참여 링크, 자동 WebRTC 협상, 로컬/승인 HTTPS 실행, 브라우저 회귀검사. [운영 안내](docs/LAN_TRIAL.md).
