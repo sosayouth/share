@@ -1,0 +1,19 @@
+name: SHARE hosted policy boundary check
+on:
+  push:
+    branches: [web-pilot-30x4h]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/pilot/src/lan.js && node --check docs/pilot/src/lan-client.js && node --check web-capacity/server/web-signal.js
+      - run: node --test tests/hosted-capacity.test.mjs
+      - run: npm test
