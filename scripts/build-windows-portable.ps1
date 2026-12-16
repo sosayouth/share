@@ -21,7 +21,7 @@ Copy-Item (Join-Path $root 'launch/SHARE.cmd') $target
 $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 if (!(Test-Path -LiteralPath $csc)) { throw 'Windows .NET Framework compiler unavailable' }
 $exe = Join-Path $target 'SHARE.exe'
-& $csc /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$exe" (Join-Path $root 'launch/ShareLauncher.cs')
+& $csc /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "/out:$exe" (Join-Path $root 'launch/ShareLauncher.cs')
 if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $exe)) { throw 'SHARE.exe compilation failed' }
 Write-Host 'SHARE_EXE_BUILD_PASS'
 
