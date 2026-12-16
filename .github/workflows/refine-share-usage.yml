@@ -94,6 +94,7 @@ jobs:
                   s=update(s,"$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();","$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();")
                   s=update(s,"webReady=r.server==='ok'&&r.mode==='https';refresh();","webReady=r.server==='ok'&&r.mode==='https';webCheckState=webReady&&r.viewerReady?'ready':'unavailable';refresh();")
                   s=update(s,"$('save-ready').disabled=false;}finally{b.disabled=false;}};","$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};")
+                  s=update(s,"if(invite){$('code').value=invite;document.body.dataset.invited='true';}","if(invite){$('code').value=invite;document.body.dataset.invited='true';}\nwindow.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});")
                   return s
               edit(base/'src/lan.js',js)
               css=Path('/tmp/share-usage.css').read_text()
@@ -124,6 +125,7 @@ jobs:
             if(path==='/fixture-health'){healthCalls++;res.writeHead(healthy?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(healthy?{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:3,maxMinutes:15,relay:false}:{error:'disabled'}))}
             if(!/^\/share\/(?:pilot|preview)\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes('..')){res.writeHead(404);return res.end()}
             let body=await readFile(new URL(path.slice(7),root),'utf8');
+            if(fixture&&path==='/share/pilot/lan.html')body=body.replace("connect-src https://yopweozdrvhfiiqohkwe.supabase.co","connect-src 'self'");
             if(fixture&&path==='/share/pilot/src/lan.js'){
              body=body.replace("try{webTransport=createWebTransport(WEB_CONFIG);}catch{}","webTransport=async()=>fetch('/fixture-health');")
              .replace("location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport","location.pathname==='/share/pilot/lan.html'&&!!webTransport");
@@ -149,8 +151,10 @@ jobs:
            await nav('/share/preview/lan.html');await status('disabled');await noOverflow();
            assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
            await shot('02-workspace-desktop');
-           await width(390,844);await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');await noOverflow();
-           assert.equal(await exec("return getComputedStyle(document.getElementById('host-setup')).display==='none'&&document.getElementById('code').value.length===32"),true);
+           await width(390,844);await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
+           await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');
+           await wait(()=>exec("return document.body.dataset.invited==='true'&&document.getElementById('code').value.length===32"));
+           await noOverflow();assert.equal(await exec("return innerWidth===390&&getComputedStyle(document.getElementById('host-setup')).display==='none'"),true);
            await shot('03-invite-mobile');
            assert.equal(healthCalls,0);
            fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');
