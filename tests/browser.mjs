@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';import {readFile,readdir} from 'node:fs/promises';import {spawn} from 'node:child_process';import {once} from 'node:events';
-const root=new URL('../docs/',import.meta.url),paths=['index.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
+const root=new URL('../docs/',import.meta.url),paths=['index.html','technical.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
 // Preserve the exact original root allowlist and verify the isolated preview separately.
 const all=(await list(root)).sort();
@@ -37,7 +37,7 @@ assert.equal(WEB_CONFIG.enabled,true);assert.equal(JSON.parse(Buffer.from(WEB_CO
 const {localInvite,readLocalInvite}=await import(new URL('src/lan-client.js',pilotRoot));
 const {validateQrInvite}=await import(new URL('src/invite-qr.js',pilotRoot));
 const pilotOrigin='https://sosayouth.github.io',code='a'.repeat(32),pilotLink=localInvite(pilotOrigin,code);
-assert.equal(pilotLink,pilotOrigin+'/share/pilot/lan.html#room='+code);assert.equal(readLocalInvite(pilotLink,pilotOrigin),code);assert.equal(validateQrInvite(pilotLink,pilotOrigin),pilotLink);
+assert.equal(pilotLink,pilotOrigin+'/share/#room='+code);assert.equal(readLocalInvite(pilotLink,pilotOrigin),code);assert.equal(validateQrInvite(pilotLink,pilotOrigin),pilotLink);
 assert.equal(readLocalInvite(pilotOrigin+'/share/preview/lan.html#room='+code,pilotOrigin),null);
 paths.push(...previewPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
 console.log('SHARE_PILOT_INTEGRITY_PASS');
@@ -57,7 +57,8 @@ for(const area of ['pilot','preview']){
 console.log('SHARE_R8_SAFE_ERROR_PASS');
 
 
-const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
+const liveHtml=await readFile(new URL('index.html',root),'utf8');assert.match(liveHtml,/id="participation-code"/);assert.match(liveHtml,/발표자 이용 절차/);assert.match(liveHtml,/수신자 이용 절차/);assert.equal(readLocalInvite('012345',pilotOrigin),'012345');assert.equal(readLocalInvite(pilotOrigin+'/share/pilot/lan.html#room='+code,pilotOrigin),code);
+const html=await readFile(new URL('technical.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
 const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://127.0.0.1').pathname;const p=pathname==='/'?'index.html':pathname.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
 const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
@@ -90,7 +91,7 @@ try{
  }
  console.log('SHARE_R7_R8_BROWSER_PASS');
 
- await wd('POST','/session/'+session+'/url',{url:origin+'/'});
+ await wd('POST','/session/'+session+'/url',{url:origin+'/technical.html'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
 
  assert.equal(await exec("return Array.from(document.querySelectorAll('.launch-option')).map(a=>a.getAttribute('href')).join(',')==='./pilot/,./preview/'&&document.querySelectorAll('.launch-option').length===2&&!!document.getElementById('technical')&&!!document.getElementById('development')"),true);

@@ -28,8 +28,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 13116,
-      "sha256": "5c440a09a3305c542332be414b1d613938aca5b1f6624d37ac07742232b8ec8b"
+      "bytes": 13734,
+      "sha256": "b62fca16127187176327f0d338af2238afd7f5d23b5cbd0db4e1207be3dfa7a3"
     },
     {
       "path": "src/connection-check.js",

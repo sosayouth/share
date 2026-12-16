@@ -1,0 +1,17 @@
+name: SHARE short code and root check
+on:
+  push:
+    branches: [web-short-code-root]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/pilot/src/lan.js && node --test tests/hosted-capacity.test.mjs
+      - run: node tests/browser.mjs
