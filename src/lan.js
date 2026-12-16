@@ -11,6 +11,8 @@ let launchKey=null,launchPending=false,launchFailed=false;
 let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false,projector=null;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
 const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);
+const loopbackMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
+$('network-mode-banner').dataset.mode=loopbackMode?'local':'lan';$('network-mode-banner').textContent=loopbackMode?'한 PC 시험 모드 · 다른 PC·스마트폰 접속 불가. 교육·회의용은 SHARE 종료 후 START_LAN.cmd를 실행하세요.':'기관망 HTTPS 모드 · 승인된 네트워크에 연결된 다른 기기에서 참여할 수 있습니다. 실제 접속 및 영상 연결은 별도 확인하세요.';
 const stateLabels={waiting:'대기',preparing:'준비 중','waiting-answer':'응답 대기',new:'협상 준비',connecting:'연결 중',connected:'연결됨',disconnected:'중단'};
 const make=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
 function zoom(v='fit'){const z=['fit','125','150','200'].includes(v)?v:'fit';$('zoom').value=z;$('screen').classList.remove('zoom-125','zoom-150','zoom-200');if(z!=='fit')$('screen').classList.add('zoom-'+z);else{$('screen').scrollLeft=0;$('screen').scrollTop=0;}}
