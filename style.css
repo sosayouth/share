@@ -81,3 +81,16 @@ body.join-window{min-height:100vh;background:#102c42;color:#fff}
 .join-window #projector-qr{width:100%;height:auto;max-height:none;aspect-ratio:1;background:#fff;image-rendering:pixelated;border-radius:4px}
 .join-window #projector-url-wrap{width:100%;min-width:0}
 .join-window footer,.join-window #projector-note,.join-window #projector-count{color:#dceaf5}
+
+/* Mobile invitation-first landing and video-focused reception. */
+.lan-page #host-pause[aria-pressed=true]{background:#fff4df;color:#805216;border-color:#e0bd76}
+.lan-page #host-pause-note{font-size:.9rem;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
+ .lan-page[data-invited=true][data-role=idle] #code{font-size:16px}
+ body.lan-focus .network-mode-banner{display:none!important}
+ body.lan-focus #lan-view-panel{border:0}
+ .lan-page[data-role=viewer] #screen{overscroll-behavior:contain}
+ .lan-page[data-role=viewer] #viewer-controls select{min-height:44px;width:100%;font-size:16px}
+ .lan-page[data-role=viewer] #viewer-health{overflow-wrap:anywhere}
+}
