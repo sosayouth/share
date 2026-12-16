@@ -3,7 +3,9 @@ import {spawn} from 'node:child_process';
 import {verifyRelease} from './preflight.mjs';
 import {makeLanServer} from './server/lan.js';
 import {join} from 'node:path';
-import {promptLan,candidates} from './network-setup.mjs';
+import {fileURLToPath} from 'node:url';
+import {lstat} from 'node:fs/promises';
+import {promptLan,candidates,loadLanProfile} from './network-setup.mjs';
 let origin='http://127.0.0.1:8788',bind='127.0.0.1',tls;
 let server,closing=false;
 try{
@@ -11,7 +13,7 @@ try{
  await verifyRelease(new URL('./',import.meta.url));
  if(process.argv.includes('--lan-check')){console.log('SHARE_LAN_CANDIDATES '+JSON.stringify(candidates()));process.exit(0);}
  const lan=process.argv.includes('--lan');
- if(lan){({origin,bind,tls}=await promptLan());}
+ if(lan){const profile=fileURLToPath(new URL('../LAN_PROFILE.json',import.meta.url));let exists=false;try{const st=await lstat(profile);if(!st.isFile()||st.isSymbolicLink())throw Error('LAN profile must be a regular file');exists=true;}catch(e){if(e.code!=='ENOENT')throw e;}if(exists){console.log('Validating institution-managed LAN profile...');({origin,bind,tls}=await loadLanProfile(profile));}else{({origin,bind,tls}=await promptLan());}}
  const hostKey=randomBytes(32).toString('hex');
  const launchToken=(lan||process.argv.includes('--no-browser'))?undefined:randomBytes(32).toString('hex');
  server=makeLanServer({origin,hostKey,launchToken,tls});
