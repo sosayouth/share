@@ -44,3 +44,10 @@ test('invalid traffic cannot exhaust authorized room quota; shutdown survives qu
  assert.ok(results.some(r=>r.status===429));
  await api('stop',{token:h.token});assert.equal(store.inspect().room,null);
 });
+
+test('health checks the state store, never creates or mutates a room, and rejects unavailable databases',async()=>{
+ const {store,request}=rig();assert.equal((await request({op:'health'})).status,200);assert.equal(store.inspect(),null);
+ const broken=createWebSignal({enabled:true,origin,hostKey:key,store:{probe:async()=>{throw Error('db offline');},run:async()=>assert.fail('health must not mutate state')}});
+ const res=await broken(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"op":"health"}'}));
+ assert.equal(res.status,503);assert.doesNotMatch(await res.text(),/db offline/);
+});
