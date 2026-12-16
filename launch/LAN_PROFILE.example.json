@@ -1,0 +1,8 @@
+{
+  "format": "SHARE_LAN_PROFILE_V1",
+  "approved": false,
+  "bind": "192.168.0.10",
+  "host": "share.example.invalid",
+  "certPath": "C:/Institution/SHARE/server-chain.pem",
+  "keyPath": "C:/Institution/SHARE/server-key.pem"
+}
