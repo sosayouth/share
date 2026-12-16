@@ -1,7 +1,9 @@
 // No remote QR API: encode the same-origin invite entirely on the device.
+// QR carries the short room alias in the query so scanner handoff does not depend on a fragment. Never send the long invitation secret in a query.
+export function qrInvite(link,origin,participationCode){validateQrInvite(link,origin);if(typeof participationCode==='string'&&/^\d{6}$/.test(participationCode)){const u=new URL('/share/',origin);u.search='join='+participationCode;return u.href;}return link;}
 export function validateQrInvite(link,origin){
  const u=new URL(link),b=new URL(origin),h=new URLSearchParams(u.hash.slice(1));
- if(u.origin!==b.origin||!['/share/','/share/index.html','/share/pilot/lan.html'].includes(u.pathname)||u.search||u.username||u.password||!/^room=[a-f0-9]{32}$/.test(u.hash.slice(1))||!h.get('room')||u.href.length>512)throw Error('유효한 참여 링크가 아닙니다.');
+ if(u.origin!==b.origin||!['/share/','/share/index.html','/share/pilot/lan.html'].includes(u.pathname)||u.username||u.password||!((!u.search&&/^room=[a-f0-9]{32}$/.test(u.hash.slice(1))&&h.get('room'))||(!u.hash&&/^\?join=\d{6}$/.test(u.search)))||u.href.length>512)throw Error('유효한 참여 링크가 아닙니다.');
  return u.href;
 }
 export function qrMatrix(factory,link,origin){

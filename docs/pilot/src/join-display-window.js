@@ -1,4 +1,4 @@
-import {validateQrInvite,qrMatrix,drawQr} from './invite-qr.js?v=26';
+import {validateQrInvite,qrInvite,qrMatrix,drawQr} from './invite-qr.js?v=27';
 const $=id=>document.getElementById(id),openerRef=window.opener;
 let lease=0,deadline=0,rev=0,qrLink=null,qrFailed=false;
 function clear(){rev++;qrLink=null;qrFailed=false;$('projector-url').textContent='';const c=$('projector-qr');c.width=c.height=0;c.hidden=true;$('projector-content').hidden=true;}
@@ -13,7 +13,7 @@ window.addEventListener('message',e=>{
  $('projector-state').textContent=typeof d.status==='string'?d.status:'참여 안내 확인 중';
  $('projector-note').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'한 PC 전용 시험 · 다른 기기는 접속할 수 없습니다.':'승인된 기관 네트워크에서만 참여하세요.';
  const max=[3,30].includes(d.maxViewers)?d.maxViewers:3;
- $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=max?d.count+'명 연결 · 최대 '+max+'명':'연결 인원 확인 중';$('projector-code').textContent=d.link&&/^\d{6}$/.test(d.participationCode??'')?'참여 코드 '+d.participationCode:'';
+ $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=max?d.count+'명 연결 · 최대 '+max+'명':'연결 인원 확인 중';$('projector-code').textContent=d.link&&/^\d{6}$/.test(d.participationCode??'')?d.participationCode:'';
  if(!d.link||!['url','qr','both'].includes(d.mode)){clear();return;}
  let link;try{link=validateQrInvite(d.link,location.origin);}catch{clear();return;}
  const wantQr=d.mode!=='url',wantUrl=d.mode!=='qr';
@@ -22,7 +22,7 @@ window.addEventListener('message',e=>{
  if(!wantQr){rev++;qrLink=null;qrFailed=false;c.width=c.height=0;c.hidden=true;return;}
  if(qrLink===link){if(qrFailed)$('projector-state').textContent='QR 준비 불가 · 발표자에게 주소 표시를 요청하세요.';return;}
  qrLink=link;qrFailed=false;const current=++rev;c.width=c.height=0;c.hidden=true;
- void import('../vendor/qrcode.mjs').then(m=>{if(current!==rev||!active())return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(current===rev){qrFailed=true;$('projector-state').textContent='QR 준비 불가 · 발표자에게 주소 표시를 요청하세요.';}});
+ void import('../vendor/qrcode.mjs').then(m=>{if(current!==rev||!active())return;drawQr(c,qrMatrix(m.default,qrInvite(link,location.origin,d.participationCode),location.origin));c.hidden=false;}).catch(()=>{if(current===rev){qrFailed=true;$('projector-state').textContent='QR 준비 불가 · 발표자에게 주소 표시를 요청하세요.';}});
 });
 setInterval(()=>{if(!active())invalidate();},1000);
 document.addEventListener('visibilitychange',()=>{if(!active())invalidate();});
