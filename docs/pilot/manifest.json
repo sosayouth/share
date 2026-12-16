@@ -18,8 +18,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 1911,
-      "sha256": "23006efd43b2626c8d69cd06615bdfdd3756c41b4664d2938c4cca73689ed5e3"
+      "bytes": 1920,
+      "sha256": "3230469fd78052d668070249f08d2cee5c5ac7ca54f98b8f369f8a81ac7f3258"
     },
     {
       "path": "join-display.html",
@@ -28,8 +28,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 12410,
-      "sha256": "406a993d5e66755eea42ccdf1a3935acf4245f42441f431fa806918693eb2df0"
+      "bytes": 12403,
+      "sha256": "8b41d75ad20563740dd15f9a35bffc7a83cdf667ca69fec9efd2a18627ed4303"
     },
     {
       "path": "src/connection-check.js",
@@ -73,13 +73,13 @@
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 12625,
-      "sha256": "1f811c025ae02220b86cac2afac85ed7665b4b8434fd6a65e7055969bd66657f"
+      "bytes": 12627,
+      "sha256": "2bac3d3487037b97c914a4918933c74c4ba2ef826c84739bb2bc474f506c8baf"
     },
     {
       "path": "src/lan.js",
-      "bytes": 39068,
-      "sha256": "75687923f2fc26bf89ec71e8a78e96e2d649b006dbc4730ed91342d49caa54b3"
+      "bytes": 39564,
+      "sha256": "d388fb5b5e643f1dd8b6536785de66e4423e9d4b041e603104102a102fadefab"
     },
     {
       "path": "src/peer-monitor.js",
@@ -98,8 +98,8 @@
     },
     {
       "path": "src/readiness.js",
-      "bytes": 1490,
-      "sha256": "0ece54aeb41e98e6f95d200b6b7c8074ea2bb79564f2d1e33aedf056a004b4a2"
+      "bytes": 1556,
+      "sha256": "30182f756c92354782a542269568a652e4e39e97aedcb38a144f192ecf31702c"
     },
     {
       "path": "src/web-config.js",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "plain-workspace-r9-30x4h-compatible",
+  "designRevision": "web-30x4h-presenter-pin",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }

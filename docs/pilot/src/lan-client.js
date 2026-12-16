@@ -12,7 +12,7 @@ export function viewerJoinHint(status){return ({403:'신규 참여가 잠겨 있
 // Fixed public-facing error messages: no server response bodies, URLs, tokens or key material.
 export function hostActionHint(error,action='start'){
  const name=error?.name,status=error?.status;
- if(status===401||status===403)return '발표자 권한 또는 운영시간을 확인하세요. 운영 담당자에게 문의하세요.';
+ if(status===401||status===403)return '발표자 권한 또는 운영시간을 확인하세요. 비밀번호를 확인하세요.';
  if(status===429)return '요청이 너무 많습니다. 반복 요청하지 말고 운영 담당자에게 확인하세요.';
  if(status===409)return '공유 상태가 변경되었습니다. 현재 공유 상태를 확인하세요.';
  if(action==='start'||action==='switch'){
@@ -21,7 +21,7 @@ export function hostActionHint(error,action='start'){
   if(name==='NotFoundError'||name==='NotSupportedError')return '공유할 화면을 찾을 수 없거나 브라우저가 지원하지 않습니다. 지원되는 PC 브라우저를 사용하세요.';
  }
  if(name==='TimeoutError'||name==='TypeError'||(Number.isInteger(status)&&status>=500))return '서버 응답 또는 연결을 확인할 수 없습니다. 접속 점검 후 운영 담당자에게 확인하세요.';
- return action==='start'?'공유 준비 실패 · 접속 점검 후 발표자 키와 운영시간을 확인하세요.':action==='switch'?'화면 변경 실패 · 현재 공유 상태를 확인하세요.':'요청 처리 실패 · 현재 공유 상태를 확인한 후 운영 담당자에게 문의하세요.';
+ return action==='start'?'공유 준비 실패 · 접속 점검 후 발표자 비밀번호와 운영시간을 확인하세요.':action==='switch'?'화면 변경 실패 · 현재 공유 상태를 확인하세요.':'요청 처리 실패 · 현재 공유 상태를 확인한 후 운영 담당자에게 문의하세요.';
 }
 const validTrialId=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
 export function createLanHost({api,stream,quality='standard',adaptive=true,onState=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval,maxViewers=3,maxMinutes=15,makeGroup=createDirectGroup}={}){
