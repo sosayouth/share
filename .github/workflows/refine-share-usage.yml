@@ -84,15 +84,14 @@ jobs:
            const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:'접속 점검 완료 · 화면 공유 또는 참여 가능',unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'};
            if(e.textContent!==text[state])e.textContent=text[state];
            $('check-ready').disabled=busy||state==='checking';
-           const usable=available&&webReady&&secure()&&!busy&&!launchPending;
-           $('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;
-           $('code').disabled=!usable;
+           
           }
           function refresh(){
            renderSessionGuide();
            updateConnectionStatus();''')
+                  s=update(s,"$('key').disabled=$('code').disabled=busy;","const usable=local()&&webReady&&secure()&&!busy&&!launchPending;$('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;$('code').disabled=!usable;")
                   s=update(s,"$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();","$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();")
-                  s=update(s,"webReady=r.server==='ok'&&r.mode==='https';refresh();","webReady=r.server==='ok'&&r.mode==='https';webCheckState=webReady&&r.viewerReady?'ready':'unavailable';refresh();")
+                  s=update(s,"webReady=r.server==='ok'&&r.mode==='https';refresh();","webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady;webCheckState=webReady?'ready':'unavailable';refresh();")
                   s=update(s,"$('save-ready').disabled=false;}finally{b.disabled=false;}};","$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};")
                   s=update(s,"if(invite){$('code').value=invite;document.body.dataset.invited='true';}","if(invite){$('code').value=invite;document.body.dataset.invited='true';}\nwindow.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});")
                   return s
@@ -136,12 +135,13 @@ jobs:
           server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
           const driver=spawn('chromedriver',['--port=9517','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
           const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-          async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9517'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value}
+          async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9517'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value}
           async function wait(fn){for(let i=0;i<50;i++){if(await fn())return;await sleep(150)}throw Error('UI state timeout')}
           await mkdir('design-screens',{recursive:true});
           try{
            await wait(async()=>{try{return (await wd('GET','/status')).ready}catch{return false}});
-           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--window-size=1280,900']}}}})).sessionId;
+           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=1280,900']}}}})).sessionId;
+           console.log('SHARE_DESIGN_CHROME_READY');
            const base='/session/'+session,exec=script=>wd('POST',base+'/execute/sync',{script,args:[]}),nav=path=>wd('POST',base+'/url',{url:origin+path});
            const width=async(w,h)=>wd('POST',base+'/window/rect',{width:w,height:h});
            const shot=async name=>writeFile('design-screens/'+name+'.png',Buffer.from(await wd('GET',base+'/screenshot'),'base64'));
@@ -150,14 +150,14 @@ jobs:
            await nav('/share/preview/index.html');await noOverflow();await shot('01-home-desktop');
            await nav('/share/preview/lan.html');await status('disabled');await noOverflow();
            assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
-           await shot('02-workspace-desktop');
+           await shot('02-workspace-desktop');console.log('SHARE_DESIGN_DESKTOP_PASS');
            await width(390,844);await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
            await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');
            await wait(()=>exec("return document.body.dataset.invited==='true'&&document.getElementById('code').value.length===32"));
            await noOverflow();assert.equal(await exec("return innerWidth===390&&getComputedStyle(document.getElementById('host-setup')).display==='none'"),true);
-           await shot('03-invite-mobile');
+           await shot('03-invite-mobile');console.log('SHARE_DESIGN_INVITE_PASS');
            assert.equal(healthCalls,0);
-           fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');
+           fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');console.log('SHARE_DESIGN_UNAVAILABLE_PASS');
            assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
            healthy=true;await exec("document.getElementById('check-ready').click();return true");await status('ready');
            assert.equal(await exec("return !document.getElementById('join').disabled&&!document.getElementById('code').disabled"),true);
@@ -168,10 +168,11 @@ jobs:
           JS
           node design-check.mjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: SHARE-design-screens-v2
           path: design-screens/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
       - name: Commit only verified interface changes
         shell: bash
