@@ -27,8 +27,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 11368,
-      "sha256": "c8384b480e9a14027a3ab1fe3b82be2fca60c478529c1c24a9059d9648dda55d"
+      "bytes": 11516,
+      "sha256": "cea2641c81abd6331ea8c78cc4f3c6b294f55b7ed6d0c12d1d9a1e648e551339"
     },
     {
       "path": "src/connection-check.js",
@@ -112,8 +112,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 20413,
-      "sha256": "ca17efa9683ff7789ad7f336804f50fea9866a6b178368fd0e95dd2244f47637"
+      "bytes": 25826,
+      "sha256": "4e88fd43af75d4ca3d6cd0d4e3dcb2f5caf59d85d164a398595174eaf3a170c7"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
@@ -126,5 +126,5 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "plain-workspace-v2"
+  "designRevision": "plain-workspace-v3"
 }

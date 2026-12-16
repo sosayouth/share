@@ -143,3 +143,67 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
  .lan-page .connection-strip #check-ready{padding:8px 10px;min-height:44px}
  .lan-page[data-role=viewer] #viewer-controls .actions button{min-height:44px}
 }
+
+/* Active workspace: video first, controls grouped, no decorative panels. */
+.lan-page[data-role=host] .header-nav,.lan-page[data-role=viewer] .header-nav{display:none}
+.lan-page[data-role=host] .connection-strip,.lan-page[data-role=viewer] .connection-strip,.lan-page[data-role=host] #environment-details,.lan-page[data-role=viewer] #environment-details{display:none}
+.lan-page[data-role=host] .workspace-title + .connection-strip + .fine,.lan-page[data-role=viewer] .workspace-title + .connection-strip + .fine{display:none}
+.lan-page[data-role=host] #host-setup .host-start-fields{display:none}
+.lan-page[data-role=host] #host-invitation{border:0;margin:0;padding:0}
+.lan-page[data-role=host] #role-grid{margin:0}
+.lan-page[data-role=host] #host-setup h2{font-size:16px}
+.lan-page[data-role=host] #host-setup .role-intro{display:none}
+.lan-page[data-role=host] #host-invitation .qr-wrap canvas{max-width:min(180px,100%)}
+.lan-page[data-role=host] #host-invitation .actions button{flex:1 1 120px}
+.lan-page[data-role=host] #host-controls .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lan-page[data-role=host] #host-controls .metrics div{padding:8px 6px}
+.lan-page[data-role=host] #host-controls .metrics strong{font-size:14px}
+.lan-page[data-role=host] #host-controls .metrics span{font-size:11px}
+.lan-page[data-role=host] #host-controls .actions button{flex:1 1 110px}
+.lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=viewer] #lan-view-panel{padding:12px}
+.lan-page[data-role=host] #lan-view-panel .lan-session-guide,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide{background:transparent;border:0;padding:0;margin:4px 0}
+.lan-page[data-role=host] #lan-view-panel .lan-session-guide p,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{margin:2px 0}
+.lan-page #lan-view-panel .session-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0;padding:9px 0 0}
+.lan-page #lan-view-panel .session-toolbar button{min-height:44px}
+.lan-page[data-role=idle] #lan-view-panel #status{display:block;font-size:13px;margin:0 0 8px}
+.lan-page[data-role=idle] #lan-view-panel .session-toolbar{display:none}
+.lan-page[data-role=viewer] #viewer-controls{margin-top:8px;border-top:1px solid #d9dde3;padding-top:8px}
+.lan-page[data-role=viewer] #viewer-controls .viewer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions{margin:0;flex:1 1 auto}
+.lan-page[data-role=viewer] #viewer-controls .zoom-tools{display:flex;align-items:center;gap:8px;flex:0 1 auto}
+.lan-page[data-role=viewer] #viewer-controls .zoom-tools select{margin:0;width:auto;min-height:44px}
+.lan-page[data-role=viewer] #viewer-controls #viewer-health{margin:10px 0 0;background:#f6f7f9;padding:6px 9px;font-size:12px}
+.lan-page[data-role=viewer] #viewer-technical{margin:7px 0 0}
+.lan-page #recovery-status:empty{display:none}
+.lan-page[data-role=host] #count,.lan-page[data-role=viewer] #count{font-size:13px;color:#626c79}
+.lan-page[data-role=host] #screen,.lan-page[data-role=viewer] #screen{background:#161a20}
+.lan-page[data-role=host] #screen:not([hidden]),.lan-page[data-role=viewer] #screen:not([hidden]){min-width:0}
+.lan-page[data-role=viewer] main{max-width:1400px}
+.lan-page[data-role=viewer] #lan-view-panel .screen{max-height:76vh}
+.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:76vh}
+.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen{max-height:none}
+.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
+@media(min-width:960px){
+ .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage" "report report";gap:12px;max-width:1440px;align-items:start}
+ .lan-page[data-role=host] .workspace-title{grid-area:title}
+ .lan-page[data-role=host] #lan-view-panel{grid-area:video;min-width:0}
+ .lan-page[data-role=host] #role-grid{grid-area:invite;min-width:0}
+ .lan-page[data-role=host] #host-controls{grid-area:manage;min-width:0}
+ .lan-page[data-role=host] #report-details{grid-area:report}
+ .lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=host] #host-controls{margin:0}
+}
+@media(max-width:959px){
+ .lan-page[data-role=host] main{display:flex;flex-direction:column;gap:10px}
+ .lan-page[data-role=host] main> *{width:100%;min-width:0}
+ .lan-page[data-role=host] .workspace-title{order:-2}
+ .lan-page[data-role=host] #lan-view-panel{order:-1;margin-bottom:0}
+ .lan-page[data-role=host] #host-controls{margin:0}
+}
+@media(max-width:600px){
+ .lan-page[data-role=viewer] #lan-view-panel{padding:9px}
+ .lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions button{flex:1 1 98px}
+ .lan-page[data-role=viewer] #viewer-controls .zoom-tools{flex:1 1 100%}
+ .lan-page[data-role=viewer] #viewer-controls .zoom-tools select{flex:1 1 auto}
+ .lan-page[data-role=viewer] #lan-view-panel .session-toolbar button{flex:1 1 100px}
+ .lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{font-size:12px}
+}
