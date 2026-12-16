@@ -22,7 +22,7 @@ try{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen({host:bind,port:8788,exclusive:true},resolve);});
  console.log('SHARE_PORTABLE_READY '+origin);
  console.log(lan?'Approved LAN mode: receivers must trust the institution TLS certificate and reach this address.':'Local-only test: other devices cannot connect.');
- if(lan)console.log('Receiver connectivity test (no room code): '+origin+'/lan.html');
+ if(lan)console.log('Receiver connectivity test (no room code): '+origin+'/connection-check.html');
  console.log('Presenter key (do not share): '+hostKey);
  console.log('Keep this window open. Ctrl+C stops SHARE.');
  const stop=()=>{if(closing)return;closing=true;server.closeAllConnections();server.close(()=>{process.exitCode=0;});};
