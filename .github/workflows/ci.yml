@@ -273,6 +273,13 @@ jobs:
           SHARE_CI_PG_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node tests/web-browser.mjs
       - run: node scripts/build-web-edge.mjs
+      - run: node scripts/prepare-web-pilot.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-web-pilot-candidate
+          path: dist/web-pilot/
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: SHARE-web-disabled-candidate
