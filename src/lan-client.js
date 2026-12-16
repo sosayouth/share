@@ -53,7 +53,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const setAdmission=value=>enqueue(async()=>{if(!token||typeof value!=='boolean')throw Error('발표자 권한 없음');const d=await api('admission',{token,locked:value});check();locked=d.locked===true;emit();return locked;});
  const rotateInvite=()=>enqueue(async()=>{if(!token)throw Error('발표자 권한 없음');const d=await api('rotate',{token});check();return d.code;});
  const kick=id=>enqueue(async()=>{if(!token||!remote.has(id))throw Error('수신자 없음');await api('remove',{token,id});check();forget(id);emit();});
- const setPaused=value=>{check();if(!token||!group)throw Error('공유 준비 중');return group.setPaused(value);};
+ const setPaused=value=>enqueue(async()=>{if(!token||!group)throw Error('공유 준비 중');const paused=await group.setPaused(value);check();return paused;});
  return {start,stop,setAdmission,rotateInvite,kick,report,setPaused};
 }
 export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000}={}){
