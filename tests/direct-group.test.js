@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createDirectGroup,GROUP_LIMIT,GROUP_MS} from '../src/direct-group.js';
 import {decodeSignal,encodeSignal} from '../src/direct-protocol.js';
 const sdp='v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendonly\r\n';
-class Track extends EventTarget{kind='video';readyState='live';stop(){this.readyState='ended';}}
+class Track extends EventTarget{kind='video';readyState='live';enabled=true;stop(){this.readyState='ended';}}
 class PC{connectionState='new';addTransceiver(t,o){this.track=t;this.options=o;return {sender:{getParameters:()=>({degradationPreference:this.preference,encodings:[{...this.options.sendEncodings[0]}]}),setParameters:async p=>{this.options.sendEncodings=p.encodings;this.preference=p.degradationPreference;}}};}async getStats(){return new Map([['t',{type:'transport',selectedCandidatePairId:'p'}],['p',{currentRoundTripTime:.4,availableOutgoingBitrate:300000}]]);}async createOffer(){return {type:'offer',sdp};}async setLocalDescription(d){this.localDescription=d;}async setRemoteDescription(d){this.remoteDescription=d;}close(){this.closed=true;}}
 function setup({gather=async()=>{},quality='standard'}={}){let t=1700000000000,seq=0;const track=new Track(),peers=[],timers=new Map(),stream={getVideoTracks:()=>[track],getTracks:()=>[track]};const group=createDirectGroup({stream,quality,makePeer:()=>{const p=new PC();peers.push(p);return p;},gather,now:()=>t,setTimer:(fn,ms)=>{timers.set(++seq,{fn,at:t+ms});return seq;},clearTimer:id=>timers.delete(id)});return {group,track,peers,now:()=>t,advance:ms=>{t+=ms;for(const [id,v] of [...timers])if(v.at<=t&&timers.has(id)){timers.delete(id);v.fn();}},timers};}
 const answer=(offer,now)=>encodeSignal({type:'answer',session:decodeSignal(offer,{type:'offer',now}).session,sdp:sdp.replace('sendonly','recvonly'),created:now});
@@ -19,3 +19,15 @@ test('group sampling changes only connected peer and report omits offer and sess
 test('detail group requests resolution after answer and records confirmation',async()=>{const x=setup({quality:'detail'});try{const a=await x.group.add();await x.group.answer(a.id,answer(a.offer,x.now()));assert.equal(x.group.snapshot().slots[0].resolutionPreference,'applied');assert.equal(x.peers[0].options.sendEncodings[0].maxBitrate,1500000);assert.equal(x.peers[0].preference,'maintain-resolution');}finally{x.group.end();}});
 
 test('late sample from disconnected epoch cannot become current metrics after recovery',async()=>{const x=setup();try{const a=await x.group.add();await x.group.answer(a.id,answer(a.offer,x.now()));const p=x.peers[0];p.connectionState='connected';p.onconnectionstatechange();await x.group.sample();assert.equal(x.group.snapshot().slots[0].metricsAt,x.now());let release;const orig=p.getStats.bind(p);p.getStats=()=>new Promise(r=>release=r);const sample=x.group.sample();p.connectionState='disconnected';p.onconnectionstatechange();p.connectionState='connected';p.onconnectionstatechange();release(await orig());await sample;assert.equal(x.group.snapshot().slots[0].metricsAt,null);p.getStats=orig;await x.group.sample();assert.equal(x.group.snapshot().slots[0].metricsAt,x.now());p.getStats=async()=>{throw Error('stats unavailable')};await x.group.sample();assert.equal(x.group.snapshot().slots[0].metricsAt,null);}finally{x.group.end();}});
+
+test('presenter pause disables the shared track for existing and newly joined peers without extending deadline',async()=>{
+ const x=setup();try{
+  await x.group.add();const deadline=x.group.snapshot().deadline;
+  assert.equal(x.group.setPaused(true),true);assert.equal(x.track.enabled,false);
+  await x.group.add();assert.ok(x.peers.every(p=>p.track===x.track&&!p.track.enabled&&!p.closed));
+  assert.equal(x.group.snapshot().paused,true);assert.equal(x.group.snapshot().deadline,deadline);
+  assert.equal(x.group.setPaused(false),false);assert.ok(x.peers.every(p=>p.track.enabled&&!p.closed));
+  assert.equal(x.group.snapshot().count,2);assert.throws(()=>x.group.setPaused('true'));
+ }finally{x.group.end();}
+ assert.equal(x.track.readyState,'ended');assert.throws(()=>x.group.setPaused(false));
+});
