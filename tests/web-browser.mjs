@@ -26,7 +26,7 @@ const web=http.createServer(async(req,res)=>{
   const p=req.url.slice(7);let data=await readFile(new URL('../dist/web/'+p,import.meta.url),'utf8');
   // Test fixture only: substitute loopback origins, never modify or publish build files.
   if(p==='src/web-config.js'&&enabled)data='export const WEB_CONFIG={enabled:true,endpoint:'+JSON.stringify(apiOrigin+'/functions/v1/share-web-signal')+',publishableKey:"sb_publishable_test"};';
-  if(p==='src/lan.js')data=data.replaceAll(approved,webOrigin);
+  if(p==='src/lan.js'||p==='src/connection-check.js')data=data.replaceAll(approved,webOrigin);
   if(p==='src/web-transport.js'||p.endsWith('.html'))data=data.replaceAll(productionApi,apiOrigin);
   res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(data);
  }catch{res.writeHead(404);res.end();}
@@ -41,7 +41,12 @@ try{
  await wait(async()=>{try{return (await wd('GET','/status')).ready;}catch{return false;}},10000);
  const host=await browser();await host.nav(webOrigin+'/share/lan.html');await wait(()=>host.exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
  assert.equal(await host.exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);assert.equal(calls,0);
- stage='host startup';enabled=true;await host.nav(webOrigin+'/share/lan.html');
+ stage='preflight disabled';await host.nav(webOrigin+'/share/connection-check.html');
+ await wait(()=>host.exec("return document.getElementById('connection-result').textContent.includes('비활성')"));assert.equal(calls,0);
+ stage='preflight enabled';enabled=true;await host.nav(webOrigin+'/share/connection-check.html');
+ await wait(()=>host.exec("return document.getElementById('connection-result').textContent.includes('사전점검 통과')"));
+ assert.equal(store.inspect(),null);console.log('SHARE_WEB_PREFLIGHT_PASS');
+ stage='host startup';await host.nav(webOrigin+'/share/lan.html');
  await wait(()=>host.exec("return !document.getElementById('host').disabled"));
  await host.exec("const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let n=0;const draw=()=>{x.fillStyle='#124563';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.fillRect((n++*13)%500,20,80,80);};draw();window.__fixture=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(key)+";return true");
  await host.click('host');
