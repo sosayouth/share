@@ -78,8 +78,8 @@
     },
     {
       "path": "src/lan.js",
-      "bytes": 36931,
-      "sha256": "f23119e8b2ff1f0ab17856454b1999e01ab41a154ffd216b744c18d1a68a3e7b"
+      "bytes": 37902,
+      "sha256": "a45aa2199b2a576517780f967b32af91f836a4523872ef45596611e5799e40fe"
     },
     {
       "path": "src/peer-monitor.js",
@@ -127,5 +127,5 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "plain-workspace-r9"
+  "designRevision": "plain-workspace-r9-qr-autojoin"
 }
