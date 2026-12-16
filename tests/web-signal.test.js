@@ -25,11 +25,22 @@ test('separate HTTPS requests preserve room tokens, cap and host-only commands',
 test('absolute expiry and rate window survive separate invocations',async()=>{
  const {api,request,advance,store}=rig();const h=await api('start',{key});
  const responses=await Promise.all(Array.from({length:245},()=>request({op:'host-poll',token:h.token})));
- assert.ok(responses.some(r=>r.status===429));assert.equal(store.inspect().calls,241);
+ assert.ok(responses.some(r=>r.status===429));assert.equal(store.inspect().calls,240);
  advance(60001);assert.equal((await request({op:'host-poll',token:h.token})).status,200);
  advance(900000);assert.equal((await request({op:'host-poll',token:h.token})).status,403);assert.equal(store.inspect().room,null);
 });
 test('disabled mode, wrong endpoints and secret keys fail closed',async()=>{
  const h=createWebSignal();assert.equal((await h(new Request(endpoint))).status,503);
  for(const cfg of [{enabled:false,endpoint,publishableKey},{enabled:true,endpoint:'https://other.supabase.co/functions/v1/share-web-signal',publishableKey},{enabled:true,endpoint,publishableKey:'sb_secret_test'}])assert.throws(()=>createWebTransport(cfg));
+});
+
+test('invalid traffic cannot exhaust authorized room quota; shutdown survives quota exhaustion',async()=>{
+ const {api,request,store}=rig(),h=await api('start',{key}),v=await api('join',{code:h.code});
+ const bad=await Promise.all(Array.from({length:100},()=>request({op:'viewer-poll',token:'f'.repeat(64)})));
+ assert.equal(bad.filter(r=>r.status===429).length,40);
+ assert.equal(store.inspect().calls,2);
+ assert.equal((await api('viewer-poll',{token:v.token})).paused,false);
+ const results=await Promise.all(Array.from({length:240},()=>request({op:'host-poll',token:h.token})));
+ assert.ok(results.some(r=>r.status===429));
+ await api('stop',{token:h.token});assert.equal(store.inspect().room,null);
 });
