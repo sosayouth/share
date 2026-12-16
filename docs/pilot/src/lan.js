@@ -13,7 +13,7 @@ let launchKey=null,launchPending=false,launchFailed=false;
 let mobileFocusPending=false,pauseBusy=false,senderPaused=false,sourceBusy=false;
 let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false,projector=null;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
-let webTransport=null,webReady=false;try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
+let webTransport=null,webReady=false,webCheckState="idle";try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
 const local=()=>location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport;
 const loopbackMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
 $('network-mode-banner').dataset.mode=loopbackMode?'local':'lan';$('network-mode-banner').textContent=loopbackMode?'한 PC 시험 모드 · 다른 PC·스마트폰 접속 불가. 교육·회의용은 SHARE 종료 후 START_LAN.cmd를 실행하세요.':'기관망 HTTPS 모드 · 승인된 네트워크에 연결된 다른 기기에서 참여할 수 있습니다. 실제 접속 및 영상 연결은 별도 확인하세요.';
@@ -43,13 +43,23 @@ function renderSessionGuide(){
  document.body.dataset.role=role??'idle';$('host-invitation').hidden=!(host&&$('invite').value);$('screen').hidden=!hasVideo;$('screen-placeholder').hidden=hasVideo;$('screen-placeholder').textContent=viewer?'발표자의 공유 화면을 기다리고 있습니다.':host?'공유할 화면을 선택하세요.':'공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.';$('view-heading').textContent=host?'내 공유 화면 미리보기':viewer?'공유 화면':'연결 상태';
  if(lastReport&&!role&&!closingUi)$('report-details').open=true;$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
  $('manual-key').hidden=!!launchKey||launchPending;$('launch-auth-status').hidden=!(launchKey||launchPending||launchFailed);$('launch-auth-status').textContent=launchPending?'발표자 인증 준비 중':launchKey?'발표자 인증 준비 완료 · 공유 시작을 누르세요.':launchFailed?'자동 인증 만료 또는 실패 · 실행 창의 발표자 키를 사용하세요.':'';
- $('key').disabled=$('code').disabled=busy;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
+ const usable=local()&&webReady&&secure()&&!busy&&!launchPending;$('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;$('code').disabled=!usable;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
  $('session-role').textContent=closingUi?'종료 처리 중':host?'발표자 · 공유 시험':viewer?'수신자 · 참여 시험':lastReport?'시험 종료':'시작 전';
  $('session-next').textContent=closingUi?'서버 정리 결과를 확인하고 시험 기록을 저장하세요.':host?($('invite').value?'참여 링크 또는 QR을 전달하고 수신 상태를 확인하세요.':'공유할 화면을 선택하고 연결을 준비하세요.'):viewer?(viewerConnected?'영상을 확인하세요. 정지 화면과 실시간 영상 상태를 구분하세요.':'발표자 연결 및 영상 수신을 기다리세요.'):lastReport?'시험 기록을 저장한 후 새 시험을 시작하세요.':'발표자 또는 수신자를 선택하세요.';
  $('ended-guide').hidden=!(lastReport&&!role&&!closingUi);
 }
+function updateConnectionStatus(){
+ const e=$('network-mode-banner'),available=local();
+ const state=!available?'disabled':webCheckState;
+ e.dataset.state=state;
+ const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:'접속 점검 완료 · 화면 공유 또는 참여 가능',unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'};
+ if(e.textContent!==text[state])e.textContent=text[state];
+ $('check-ready').disabled=busy||state==='checking';
+
+}
 function refresh(){
  renderSessionGuide();
+ updateConnectionStatus();
  const hostActive=role==='host'&&!!session&&!!$('invite').value,paused=hostActive&&hostState?.paused===true;
  $('host-switch').hidden=!hostActive;$('host-switch').disabled=!hostActive||closingUi||pauseBusy||sourceBusy||!navigator.mediaDevices?.getDisplayMedia;$('host-switch').textContent=sourceBusy?'화면 선택 중…':'공유 화면 변경';
  $('host-pause').hidden=!hostActive;$('host-pause').disabled=!hostActive||closingUi||pauseBusy||sourceBusy;$('host-pause').textContent=pauseBusy?'송출 변경 중…':paused?'송출 재개':'송출 일시정지';$('host-pause').setAttribute('aria-pressed',String(paused));$('host-pause-note').hidden=!paused;
@@ -116,6 +126,7 @@ async function command(fn){if(controlBusy||role!=='host'||!session)return;const 
 function concealSession(){renderSenderPause(false);closeProjector();closeJoinDisplay();diagnosticMetrics=null;hideQr();$('invite').value=$('key').value=$('code').value='';$('video').srcObject=null;viewerConnected=false;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;clearFreeze();zoom();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
 async function stop(){if($('stop').disabled||closingUi)return;const current=++run,wasViewer=role==='viewer',s=session;closingUi=true;session=null;role=null;hostState=null;controlBusy=true;concealSession();$('slots').replaceChildren();renderSummary([]);$('count').textContent='0명';$('host-remaining').textContent='—';$('stop').disabled=true;refresh();say('영상 및 초대 화면 종료 · 서버 정리 확인 중');let failed=false;try{await s?.stop();}catch{failed=true;}finally{if(current===run){lastReport=s?.report()??lastReport;reset();say(failed?'화면 종료 · 서버 정리 결과 미확인':'종료 · 서버 정리 요청 처리 완료');$('rejoin-guide').hidden=!wasViewer;}}}
 const invite=readLocalInvite(location.href,location.origin);let launchMatch=null;reset();if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch{launchMatch=null;}}if(invite){$('code').value=invite;document.body.dataset.invited='true';}
+window.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});
 if(launchMatch){const token=launchMatch[1],generation=run;launchMatch=null;launchPending=true;refresh();
  void (async()=>{try{const res=await fetch('/api/launch-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error('auth denied');const v=await res.json();if(v.format!=='SHARE_LAUNCH_AUTH_V1'||typeof v.key!=='string'||! /^[a-f0-9]{64}$/.test(v.key))throw Error('invalid response');if(run===generation&&!role)launchKey=v.key;}catch{if(run===generation)launchFailed=true;}finally{if(run===generation){launchPending=false;refresh();}}})();
 }
@@ -163,7 +174,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){startFreshness();reset();
 $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
 
 let readinessResult=null;
-$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}finally{b.disabled=false;}};
+$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady;webCheckState=webReady?'ready':'unavailable';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};
 $('save-ready').onclick=()=>{if(!readinessResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(readinessResult,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-readiness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 
 if(local())$('check-ready').click();

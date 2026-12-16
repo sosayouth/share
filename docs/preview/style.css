@@ -120,3 +120,26 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page[data-role=viewer] #lan-view-panel{border:1px solid #d9dde3}.lan-page.lan-focus header{display:none}.lan-page.lan-focus footer{display:none}.lan-page.lan-focus #lan-view-panel{border:0}
 @media(max-width:720px){header{padding:12px 16px;gap:8px}main{padding:20px 14px}.panel{padding:16px}.header-nav{gap:12px}.home-page main{padding:28px 16px}.home-page .home-actions{grid-template-columns:1fr}.home-action{min-height:130px;padding:18px}.workspace-meta{font-size:12px}.home-page .home-meta{gap:8px}.home-meta span{padding:0 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{border-bottom:1px solid #d9dde3}}
 @media(max-width:400px){.header-left{gap:8px}.header-nav{gap:9px}.header-nav a{font-size:12px}.home-page .home-intro h1{font-size:26px}.lan-page .panel{padding:13px}input.wide{font-size:16px}}
+
+/* Connection status is visible, with one retry action. */
+.connection-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #d9dde3;border-radius:4px;padding:9px 12px;margin:12px 0}
+.lan-page .connection-strip .network-mode-banner{border:0;background:transparent;padding:0;margin:0;flex:1;min-width:0;font-weight:500}
+.connection-strip .network-mode-banner::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#929ba6;margin-right:8px;vertical-align:1px}
+.connection-strip .network-mode-banner[data-state=ready]::before{background:#268052}
+.connection-strip .network-mode-banner[data-state=unavailable]::before{background:#aa722b}
+.connection-strip #check-ready{font-size:13px;white-space:nowrap;min-height:36px}
+.lan-page .grid{margin:16px 0}.lan-page #environment-details{padding:8px 16px}.lan-page #environment-details summary{min-height:36px}
+.lan-page input:disabled{background:#f0f2f4;color:#677281}
+.lan-page[data-role=idle] #lan-view-panel .actions{display:none}
+.lan-page[data-role=idle] #lan-view-panel #count,.lan-page[data-role=idle] #lan-view-panel #status,.lan-page[data-role=idle] #lan-view-panel .lan-session-guide{display:none}
+.lan-page.lan-focus .connection-strip{display:none}
+@media(max-width:720px){
+ .lan-page[data-invited=true][data-role=idle] #host-setup{display:none}
+ .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
+ .lan-page[data-invited=true][data-role=idle] #lan-view-panel{display:none}
+ .lan-page[data-invited=true][data-role=idle] #report-details{display:none}
+ .lan-page[data-invited=true][data-role=idle] .workspace-meta{display:none}
+ .lan-page .connection-strip{gap:8px;padding:9px 10px}
+ .lan-page .connection-strip #check-ready{padding:8px 10px;min-height:44px}
+ .lan-page[data-role=viewer] #viewer-controls .actions button{min-height:44px}
+}

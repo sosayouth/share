@@ -28,8 +28,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 11323,
-      "sha256": "82172e2af2f318032dda7fc42c1c31da8801f4465ac819083065457e54476f03"
+      "bytes": 11403,
+      "sha256": "b2cdbe41e1742dfa5bfeb1e889b465a5da4f963f91372b80a07daf33d8c8b79c"
     },
     {
       "path": "src/connection-check.js",
@@ -78,8 +78,8 @@
     },
     {
       "path": "src/lan.js",
-      "bytes": 35040,
-      "sha256": "42ff35b5e10cea6da4fa9d5b263d910706452c3948e5d96af00004f9436d7565"
+      "bytes": 36296,
+      "sha256": "1663ce7fda4ae0a872231c855ecd74f87224a795f6e7dcf70489124d2d0b50d9"
     },
     {
       "path": "src/peer-monitor.js",
@@ -113,8 +113,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 18514,
-      "sha256": "8a9a8c47a2e82b211918cb9dcdcb5881abf0c32172a8a3e2792d91636b26a3ba"
+      "bytes": 20413,
+      "sha256": "ca17efa9683ff7789ad7f336804f50fea9866a6b178368fd0e95dd2244f47637"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
@@ -127,5 +127,5 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "plain-workspace-v1"
+  "designRevision": "plain-workspace-v2"
 }
