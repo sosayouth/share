@@ -94,7 +94,7 @@ jobs:
                   s=update(s,"webReady=r.server==='ok'&&r.mode==='https';refresh();","webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady;webCheckState=webReady?'ready':'unavailable';refresh();")
                   s=update(s,"$('save-ready').disabled=false;}finally{b.disabled=false;}};","$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};")
                   s=update(s,"if(invite){$('code').value=invite;document.body.dataset.invited='true';}","if(invite){$('code').value=invite;document.body.dataset.invited='true';}\nwindow.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});")
-                  return s
+                  return '\n'.join(line.rstrip() for line in s.split('\n'))
               edit(base/'src/lan.js',js)
               css=Path('/tmp/share-usage.css').read_text()
               edit(base/'style.css',lambda s:s+'\n'+css)
