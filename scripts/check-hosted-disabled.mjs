@@ -19,3 +19,10 @@ const mixed=await request({apikey:publishable,Authorization:'Bearer '+anon});
 assert.equal(mixed.status,503,'Browser header combination gateway/runtime mismatch');
 assert.equal((await mixed.json()).error,'SHARE web mode disabled');
 console.log('SHARE_HOSTED_STAGING_CHECK '+JSON.stringify({gatewayDenied:true,legacyRuntimeDisabled:true,mixedRuntimeDisabled:true,actualMediaVerified:false}));
+
+// Temporary one-shot, non-mutating readiness check; keep room creation disabled.
+if(Date.now()<Date.parse('2026-12-16T06:19:00Z')){
+ const probe=await request({apikey:publishable,Authorization:'Bearer '+anon,'X-SHARE-Staging-Probe':'scoped-read-v1'});
+ console.log('SHARE_SCOPED_READ_PROBE '+JSON.stringify({status:probe.status,verified:probe.status===204}));
+ assert.equal(probe.status,204,'Scoped live database readiness not verified');
+}else console.log('SHARE_SCOPED_READ_PROBE skipped: expired diagnostic window');
