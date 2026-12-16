@@ -16,9 +16,8 @@ function blankVideo(source){
 }
 function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{},makeBlank=blankVideo}={}){
  qualityProfile(quality);
- const track=stream?.getVideoTracks?.()[0];
- if(!track||track.readyState==='ended'||stream.getTracks().some(t=>t.kind!=='video')||stream.getVideoTracks().length!==1)throw Error('영상 트랙 하나가 필요합니다.');
- const hintApplied=setCaptureHint(track,quality);
+ const validSource=s=>{const t=s?.getVideoTracks?.()[0];if(!t||t.readyState==='ended'||s.getTracks().some(x=>x.kind!=='video')||s.getVideoTracks().length!==1)throw Error('영상 트랙 하나가 필요합니다.');return t;};
+ let sourceStream=stream,track=validSource(stream),hintApplied=setCaptureHint(track,quality),pendingSource=null;
  let blank=null,paused=false,switching=false;
  const slots=new Map(),history=[];let closed=false,sequence=0,sampling=false,endedAt=null,peak=0;
  const started=now(),deadline=started+GROUP_MS;
@@ -28,7 +27,7 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
  const report=()=>({format:'SHARE_GROUP_V1',quality,hintApplied,adaptive:!!adaptive,durationMs:Math.max(0,(endedAt??now())-started),peakConnected:peak,totalSlots:sequence,ended:closed,receivers:[...history,...[...slots.values()].map(record)].map(x=>structuredClone(x))});
  const live=x=>!closed&&now()<deadline&&now()<x.expires&&slots.get(x.id)===x&&!x.abort.signal.aborted;
  function remove(id){const x=slots.get(id);if(!x)return false;slots.delete(id);history.push(record(x));if(history.length>30)history.shift();x.abort.abort();clearTimer(x.timer);x.pc.onconnectionstatechange=null;x.pc.close();x.offer='';changed();return true;}
- function end(reason='전체 종료'){if(closed)return;closed=true;endedAt=now();clearTimer(timer);track.removeEventListener?.('ended',onEnded);blank?.close();blank=null;for(const id of [...slots.keys()])remove(id);stream.getTracks().forEach(t=>t.stop());changed();onEnd(reason);}
+ function end(reason='전체 종료'){if(closed)return;closed=true;endedAt=now();clearTimer(timer);track.removeEventListener?.('ended',onEnded);blank?.close();blank=null;for(const id of [...slots.keys()])remove(id);sourceStream.getTracks().forEach(t=>t.stop());pendingSource?.getTracks().forEach(t=>t.stop());pendingSource=null;changed();onEnd(reason);}
  const onEnded=()=>end('화면 공유 종료');
  const timer=setTimer(()=>end('15분 시험시간 종료'),GROUP_MS);track.addEventListener?.('ended',onEnded,{once:true});
  function ensure(x){if(!live(x))throw Error('공유방 또는 참여 슬롯이 종료되었습니다.');}
@@ -57,6 +56,29 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
    }catch{if(epoch===x.metricEpoch){x.metricsAt=null;x.policy.reset();}}
   }));if(!closed)changed();return snapshot();}finally{sampling=false;}
  }
+ // Replace the capture only after a fresh user-authorized source is supplied.
+ // LAN host serializes this with offer/answer and pause operations.
+ async function replaceSource(nextStream){
+  if(nextStream===sourceStream)throw Error('현재 공유 중인 영상입니다.');
+  let next;
+  try{next=validSource(nextStream);if(closed||switching||now()>=deadline)throw Error('공유방 종료 또는 송출 변경 중');if(next===track)throw Error('현재 공유 중인 영상입니다.');}
+  catch(e){nextStream?.getTracks?.().filter(t=>t!==track).forEach(t=>t.stop());throw e;}
+  switching=true;pendingSource=nextStream;
+  const old=track,oldStream=sourceStream;
+  old.enabled=false;next.enabled=false;
+  try{
+   const hint=setCaptureHint(next,quality);
+   if(!paused)await Promise.all([...slots.values()].map(async x=>{if(live(x)){if(!x.sender?.replaceTrack)throw Error('송출 트랙 교체 미지원');await x.sender.replaceTrack(next);}}));
+   if(closed||now()>=deadline||next.readyState==='ended'||old.readyState==='ended')throw Error('화면 변경 중 공유 종료');
+   old.removeEventListener?.('ended',onEnded);
+   sourceStream=nextStream;track=next;hintApplied=hint;pendingSource=null;
+   track.addEventListener?.('ended',onEnded,{once:true});
+   track.enabled=!paused;
+   oldStream.getTracks().forEach(t=>t.stop());
+   changed();return true;
+  }catch(e){end('공유 화면 변경 실패 · 안전 종료');throw e;}
+  finally{switching=false;}
+ }
  async function setPaused(value){
   if(closed||switching||now()>=deadline||track.readyState==='ended'||typeof value!=='boolean')throw Error('송출 상태 변경 불가');
   if(value===paused)return paused;
@@ -75,7 +97,7 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
   }catch(e){end('송출 변경 실패 · 안전 종료');throw e;}
   finally{switching=false;}
  }
- return {add,answer,remove,end,snapshot,sample,report,setPaused};
+ return {add,answer,remove,end,snapshot,sample,report,setPaused,replaceSource};
 }
 
 // The production entry always retains the three-viewer cap.
