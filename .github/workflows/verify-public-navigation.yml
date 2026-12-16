@@ -1,0 +1,95 @@
+name: Verify deployed SHARE navigation
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/verify-public-navigation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-navigation:
+    if: github.repository == 'sosayouth/share'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '9497d5c0f8b0772284c0c2651c4cd13fe71a4f85'
+          path: deployed-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deployed source and navigation at multiple widths
+        shell: bash
+        run: |
+          cat > verify.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {spawn} from 'node:child_process';
+          const base='https://sosayouth.github.io/share/';
+          const source='deployed-source/docs/';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const paths=new Set(['index.html','trial.html','review.html','style.css']);
+          for(const area of ['pilot','preview']){
+            const path=area+'/manifest.json';
+            const m=JSON.parse(await readFile(source+path,'utf8'));
+            paths.add(path);
+            for(const e of m.files) paths.add(area+'/'+e.path);
+          }
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));
+          for(const path of paths){
+            const local=await readFile(source+path);
+            let remote;
+            for(let n=0;n<3;n++){
+              try{
+                const r=await fetch(base+path+'?verify=9497d5c',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+                assert.equal(r.status,200,path);
+                remote=Buffer.from(await r.arrayBuffer());
+                break;
+              }catch(e){if(n===2)throw e;await wait(1000);}
+            }
+            assert.equal(hash(remote),hash(local),path);
+          }
+          console.log('SHARE_PUBLIC_DEPLOYMENT_BYTES_PASS',paths.size);
+          const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});
+          let session;
+          async function wd(method,path,data){
+            const r=await fetch('http://127.0.0.1:9515'+path,{method,headers:{'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(45000)});
+            const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+(j.value?.error??r.status));return j.value;
+          }
+          try{
+            let ready=false;
+            for(let i=0;i<40;i++){try{await wd('GET','/status');ready=true;break;}catch{await wait(250);}}
+            assert.ok(ready);
+            session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--disable-background-networking','--no-sandbox']}}}})).sessionId;
+            const cmd=(method,path,data)=>wd(method,'/session/'+session+path,data);
+            const exec=script=>cmd('POST','/execute/sync',{script,args:[]});
+            for(const width of [360,390,768,1280]){
+              await cmd('POST','/window/rect',{width,height:900});
+              await cmd('POST','/url',{url:base});
+              const layout=await exec("return {width:innerWidth,scroll:document.documentElement.scrollWidth,links:[...document.querySelectorAll('.launch-option')].map(a=>a.href),anchors:['device-check','capacity-plan','development','field-plan'].every(id=>!!document.getElementById(id))}");
+              assert.ok(layout.scroll<=layout.width,JSON.stringify(layout));
+              assert.deepEqual(layout.links,[base+'pilot/',base+'preview/']);
+              assert.ok(layout.anchors);
+              for(const area of ['pilot','preview']){
+                await cmd('POST','/url',{url:base});
+                await exec("document.querySelector('.launch-option[href=\"./"+area+"/\"]').click()");
+                let actual='';
+                for(let i=0;i<20;i++){actual=await cmd('GET','/url');if(actual===base+area+'/')break;await wait(250);}
+                assert.equal(actual,base+area+'/');
+                assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true,area+' '+width);
+                assert.equal(await exec("return [...document.querySelectorAll('a')].some(a=>a.href===new URL('../',location.href).href)"),true,area+' back link');
+                await exec("Array.from(document.querySelectorAll('a')).find(a=>a.href===new URL('../',location.href).href).click()");
+                for(let i=0;i<20;i++){actual=await cmd('GET','/url');if(actual===base)break;await wait(250);}
+                assert.equal(actual,base);
+              }
+              console.log('SHARE_PUBLIC_NAVIGATION_PASS',width);
+            }
+          }finally{
+            if(session)await wd('DELETE','/session/'+session).catch(()=>{});
+            driver.kill();
+          }
+          JS
+          node verify.mjs
