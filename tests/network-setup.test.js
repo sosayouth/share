@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {privateIPv4,candidates,prepareLan,promptLan} from '../launch/network-setup.mjs';
+import {privateIPv4,candidates,prepareLan,promptLan,loadLanProfile} from '../launch/network-setup.mjs';
 import {Readable,Writable} from 'node:stream';
 const interfaces={Ethernet:[{family:'IPv4',internal:false,address:'192.168.1.20'},{family:4,internal:false,address:'192.168.1.20'}],WiFi:[{family:'IPv4',internal:false,address:'10.0.0.9'}],Loopback:[{family:'IPv4',internal:true,address:'127.0.0.1'}],Public:[{family:'IPv4',internal:false,address:'8.8.8.8'}]};
 test('discover only unique active private IPv4 interfaces',()=>{
@@ -20,4 +20,21 @@ test('interactive LAN setup refuses unapproved selection',async()=>{
  let out='';const output=new Writable({write(chunk,enc,cb){out+=chunk;cb();}});
  await assert.rejects(promptLan({interfaces,input:Readable.from(['1\nNO\n']),output}),/approval/);
  assert.match(out,/192.168.1.20/);
+});
+
+test('saved LAN profile must be approved, uses local paths and passes through full validation',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const dir=await mkdtemp(join(tmpdir(),'share-profile-'));
+ const file=join(dir,'LAN_PROFILE.json');
+ const valid={format:'SHARE_LAN_PROFILE_V1',approved:true,bind:'192.168.1.20',host:'',certPath:'cert.pem',keyPath:'key.pem'};
+ const prepare=async x=>x;
+ try{
+  await writeFile(file,JSON.stringify(valid));
+  const result=await loadLanProfile(file,{prepare});assert.deepEqual(result,{approved:true,bind:valid.bind,host:'',certPath:join(dir,'cert.pem'),keyPath:join(dir,'key.pem')});
+  for(const invalid of [{...valid,approved:false},{...valid,password:'secret'},{...valid,keyPath:'//remote/share/key.pem'}]){
+   await writeFile(file,JSON.stringify(invalid));await assert.rejects(loadLanProfile(file,{prepare}));
+  }
+ }finally{await rm(dir,{recursive:true,force:true});}
 });
