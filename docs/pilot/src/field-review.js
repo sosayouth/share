@@ -1,10 +1,10 @@
 // Local evidence review; reports are not authenticated and cannot establish co-location or approval.
 const finite=(v,min=0,max=1e9)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operatorConfirmed=false}={}){
- if(![1,3].includes(expected)||![60,600].includes(minSeconds)||!Array.isArray(viewers)||viewers.length>3)throw Error('시험 기준 오류');
+ if(!Number.isInteger(expected)||expected<1||expected>30||![60,600,3600,7200,14390].includes(minSeconds)||!Array.isArray(viewers)||viewers.length>30)throw Error('시험 기준 오류');
  const minimum=minSeconds*1000,checks=[];
  const add=(label,ok)=>checks.push({label,ok:ok===true});
- add('발표자 종료 보고서',host?.format==='SHARE_GROUP_V1'&&host.ended===true&&finite(host.durationMs,minimum,900000+10000));
+ add('발표자 종료 보고서',host?.format==='SHARE_GROUP_V1'&&host.ended===true&&finite(host.durationMs,minimum,14400000+10000));
  add('발표자 최대 동시 연결',host?.peakConnected===expected);
  add('수신자 보고서 수',viewers.length===expected);
  const trialId=host?.trialId;
@@ -12,9 +12,9 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
  add('동일 시험 번호',validId&&viewers.every(v=>v?.trialId===trialId));
  const ids=viewers.map(v=>v?.admissionSlot);
  const hostSlots=new Set(Array.isArray(host?.receivers)?host.receivers.filter(r=>r?.connected===true).map(r=>r.admissionSlot):[]);
- add('수신 슬롯 중복 없음 및 발표자 기록 일치',ids.every(id=>Number.isInteger(id)&&id>=1&&id<=30&&hostSlots.has(id))&&new Set(ids).size===ids.length);
+ add('수신 슬롯 중복 없음 및 발표자 기록 일치',ids.every(id=>Number.isInteger(id)&&id>=1&&id<=120&&hostSlots.has(id))&&new Set(ids).size===ids.length);
  const rows=viewers.map((v,i)=>{
-  const received=v?.format==='SHARE_FIELD_V1'&&v.role==='viewer'&&v.result==='video-observed'&&finite(v.firstVideoMs)&&finite(v.durationMs,minimum,910000)&&v.durationMs-v.firstVideoMs>=minimum;
+  const received=v?.format==='SHARE_FIELD_V1'&&v.role==='viewer'&&v.result==='video-observed'&&finite(v.firstVideoMs)&&finite(v.durationMs,minimum,14410000)&&v.durationMs-v.firstVideoMs>=minimum;
   const direct=v?.route?.local==='host'&&v.route.remote==='host'&&['udp','tcp'].includes(v.route.protocol);
   const video=finite(v?.video?.width,1,16384)&&finite(v?.video?.height,1,16384)&&finite(v?.video?.framesDecoded,1,1e9);
   const stable=v?.interruptions===0;
@@ -25,7 +25,7 @@ export function reviewFieldEvidence({host,viewers,expected,minSeconds=60,operato
   const hdRatio=measured?q.hdSamples/q.samples:null,avgFps=measured?q.decodedDelta*1000/q.intervalMs:null;
   const qualityStatus=!measured?'unmeasured':received&&direct&&stable&&sustained&&['user-stop','test-timeout','screen-ended'].includes(v?.reason)&&q.intervalMs===c.longestRunMs&&q.directSamples===q.samples&&hdRatio>=.9&&avgFps>=8?'met':'not-met';
   const issues=[];if(!received)issues.push('duration');if(!sustained)issues.push('continuity');if(!direct)issues.push('route');if(!video)issues.push('video');if(!stable)issues.push('interruptions');if(!reason)issues.push('termination');if(!measured)issues.push('measurement-missing');else{if(hdRatio<.9)issues.push('hd');if(avgFps<8)issues.push('fps');if(q.directSamples!==q.samples)issues.push('route-observations');if(q.intervalMs!==c.longestRunMs)issues.push('interval-mismatch');}
-  return {slot:i+1,admissionSlot:Number.isInteger(v?.admissionSlot)&&v.admissionSlot>=1&&v.admissionSlot<=30?v.admissionSlot:null,issues,qualityStatus,hdRatio,avgFps,directSamples:measured?q.directSamples:null,qualitySamples:measured?q.samples:null,observedVideoSeconds:received?Math.floor((v.durationMs-v.firstVideoMs)/1000):null,continuousSampleSeconds:sustained?Math.floor(c.longestRunMs/1000):null,width:video?v.video.width:null,height:video?v.video.height:null,interruptions:finite(v?.interruptions)?v.interruptions:null};
+  return {slot:i+1,admissionSlot:Number.isInteger(v?.admissionSlot)&&v.admissionSlot>=1&&v.admissionSlot<=120?v.admissionSlot:null,issues,qualityStatus,hdRatio,avgFps,directSamples:measured?q.directSamples:null,qualitySamples:measured?q.samples:null,observedVideoSeconds:received?Math.floor((v.durationMs-v.firstVideoMs)/1000):null,continuousSampleSeconds:sustained?Math.floor(c.longestRunMs/1000):null,width:video?v.video.width:null,height:video?v.video.height:null,interruptions:finite(v?.interruptions)?v.interruptions:null};
  });
  add('담당자 현장 확인(서로 다른 승인 장치·동일 시험·실제 화면·정상 종료)',operatorConfirmed===true);
  const evidenceComplete=checks.every(x=>x.ok);const hdQuality=evidenceComplete&&rows.length===expected&&rows.every(r=>r.qualityStatus==='met')?'met':rows.some(r=>r.qualityStatus==='not-met')?'not-met':'review-required';

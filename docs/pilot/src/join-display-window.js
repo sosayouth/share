@@ -12,7 +12,8 @@ window.addEventListener('message',e=>{
  lease=Date.now()+6000;deadline=d.deadline;
  $('projector-state').textContent=typeof d.status==='string'?d.status:'참여 안내 확인 중';
  $('projector-note').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'한 PC 전용 시험 · 다른 기기는 접속할 수 없습니다.':'승인된 기관 네트워크에서만 참여하세요.';
- $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=3?d.count+'명 연결 · 최대 3명':'연결 인원 확인 중';
+ const max=[3,30].includes(d.maxViewers)?d.maxViewers:3;
+ $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=max?d.count+'명 연결 · 최대 '+max+'명':'연결 인원 확인 중';
  if(!d.link||!['url','qr','both'].includes(d.mode)){clear();return;}
  let link;try{link=validateQrInvite(d.link,location.origin);}catch{clear();return;}
  const wantQr=d.mode!=='url',wantUrl=d.mode!=='qr';

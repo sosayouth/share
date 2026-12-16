@@ -17,7 +17,7 @@ export function sendOptions(name='standard'){
  return {direction:'sendonly',sendEncodings:[{maxBitrate:q.bitrate,maxFramerate:q.fps,...(name==='detail'?{scaleResolutionDownBy:1}:{})}]};
 }
 export function qualityText(name,count=1){
- const q=qualityProfile(name);if(!Number.isInteger(count)||count<0||count>3)throw Error('시험 정원 오류');
+ const q=qualityProfile(name);if(!Number.isInteger(count)||count<0||count>30)throw Error('시험 정원 오류');
  return q.label+' · '+q.width+' × '+q.height+' · '+q.fps+'fps · 최대 영상 목표 '+(q.bitrate*count/1000000).toFixed(2)+'Mbps (오버헤드 제외)';
 }
 

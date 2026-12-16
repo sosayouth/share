@@ -14,22 +14,22 @@ function blankVideo(source){
  track.requestFrame?.();paint();
  return {track,close(){clearInterval(timer);stream.getTracks().forEach(t=>t.stop());c.width=c.height=0;}};
 }
-function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{},makeBlank=blankVideo}={}){
+function createBoundedGroup(capacity,{roomMs=GROUP_MS,stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{},makeBlank=blankVideo}={}){
  qualityProfile(quality);
  const validSource=s=>{const t=s?.getVideoTracks?.()[0];if(!t||t.readyState==='ended'||s.getTracks().some(x=>x.kind!=='video')||s.getVideoTracks().length!==1)throw Error('영상 트랙 하나가 필요합니다.');return t;};
  let sourceStream=stream,track=validSource(stream),hintApplied=setCaptureHint(track,quality),pendingSource=null;
  let blank=null,paused=false,switching=false;
  const slots=new Map(),history=[];let closed=false,sequence=0,sampling=false,endedAt=null,peak=0;
- const started=now(),deadline=started+GROUP_MS;
+ const started=now(),deadline=started+roomMs;
  const snapshot=()=>({closed,deadline,quality,hintApplied,paused:!closed&&paused,count:slots.size,slots:[...slots.values()].map(x=>({id:x.id,state:x.state,offer:x.offer,expires:x.expires,cap:x.policy.cap,metrics:x.metrics,metricsAt:x.metricsAt,adjustments:x.adjustments,resolutionPreference:x.resolutionPreference,codecPreference:x.codecPreference}))});
  const changed=()=>{peak=Math.max(peak,[...slots.values()].filter(x=>x.state==='connected').length);onChange(snapshot());};
  const record=x=>({slot:x.id,connected:x.connected,adjustments:x.adjustments,finalCapKbps:x.policy.cap/1000,metrics:x.metrics,resolutionPreference:x.resolutionPreference,codecPreference:x.codecPreference});
  const report=()=>({format:'SHARE_GROUP_V1',quality,hintApplied,adaptive:!!adaptive,durationMs:Math.max(0,(endedAt??now())-started),peakConnected:peak,totalSlots:sequence,ended:closed,receivers:[...history,...[...slots.values()].map(record)].map(x=>structuredClone(x))});
  const live=x=>!closed&&now()<deadline&&now()<x.expires&&slots.get(x.id)===x&&!x.abort.signal.aborted;
- function remove(id){const x=slots.get(id);if(!x)return false;slots.delete(id);history.push(record(x));if(history.length>30)history.shift();x.abort.abort();clearTimer(x.timer);x.pc.onconnectionstatechange=null;x.pc.close();x.offer='';changed();return true;}
+ function remove(id){const x=slots.get(id);if(!x)return false;slots.delete(id);history.push(record(x));if(history.length>120)history.shift();x.abort.abort();clearTimer(x.timer);x.pc.onconnectionstatechange=null;x.pc.close();x.offer='';changed();return true;}
  function end(reason='전체 종료'){if(closed)return;closed=true;endedAt=now();clearTimer(timer);track.removeEventListener?.('ended',onEnded);blank?.close();blank=null;for(const id of [...slots.keys()])remove(id);sourceStream.getTracks().forEach(t=>t.stop());pendingSource?.getTracks().forEach(t=>t.stop());pendingSource=null;changed();onEnd(reason);}
  const onEnded=()=>end('화면 공유 종료');
- const timer=setTimer(()=>end('15분 시험시간 종료'),GROUP_MS);track.addEventListener?.('ended',onEnded,{once:true});
+ const timer=setTimer(()=>end('공유시간 종료'),roomMs);track.addEventListener?.('ended',onEnded,{once:true});
  function ensure(x){if(!live(x))throw Error('공유방 또는 참여 슬롯이 종료되었습니다.');}
  async function add(){
   if(closed||now()>=deadline||switching)throw Error('공유방 종료 또는 송출 변경 중');
@@ -100,7 +100,7 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
  return {add,answer,remove,end,snapshot,sample,report,setPaused,replaceSource};
 }
 
-// The production entry always retains the three-viewer cap.
-export function createDirectGroup(options){return createBoundedGroup(GROUP_LIMIT,options);}
+// Only the two explicitly supported hosted policies are accepted.
+export function createDirectGroup(options={}){const {maxViewers=GROUP_LIMIT,maxMinutes=15,...rest}=options;if(!((maxViewers===3&&maxMinutes===15)||(maxViewers===30&&maxMinutes===240)))throw Error('공유 정원 또는 시간 설정 오류');return createBoundedGroup(maxViewers,{...rest,roomMs:maxMinutes*60000});}
 // Only the synthetic capacity lab calls this entry; not linked to LAN admission.
 export function createCapacityTrialGroup(count,options){if(![5,10,20].includes(count))throw Error('합성 확대 시험 정원 오류');return createBoundedGroup(count,options);}
