@@ -28,12 +28,18 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
     const t=now();
     const sameWindow=Number.isFinite(record?.windowStart)&&t-record.windowStart<60000&&t>=record.windowStart;
     const windowStart=sameWindow?record.windowStart:t;
-    const calls=sameWindow?(record.calls??0)+1:1;
+    let calls=sameWindow?(record.calls??0):0,denied=sameWindow?(record.denied??0):0;
     const broker=createLanBroker({hostKey,now,storedState:record?.room??null});
-    let status=200,body;
-    if(calls>240){status=429;body={error:'시험 호출 한도 초과'};}
-    else{try{body=broker.handle(data);}catch(e){if(!(e instanceof SignalError))throw e;status=e.status;body={error:e.message};}}
-    return {record:{windowStart,calls:Math.min(calls,241),room:broker.exportState()},result:{status,body}};
+    let status=200,body,kind=null;
+    try{kind=broker.authorize(data);}catch(e){if(!(e instanceof SignalError))throw e;denied=Math.min(denied+1,61);status=denied>60?429:e.status;body={error:denied>60?'잘못된 요청 한도 초과':e.message};}
+    if(kind){
+     // Never let bad credentials exhaust the active room's budget. Revocation
+     // and room shutdown remain available even at the authenticated call cap.
+     const teardown=['stop','leave','remove'].includes(data.op);
+     if(calls>=240&&!teardown){status=429;body={error:'시험 호출 한도 초과'};}
+     else{calls=Math.min(calls+1,241);try{body=broker.handle(data);}catch(e){if(!(e instanceof SignalError))throw e;status=e.status;body={error:e.message};}}
+    }
+    return {record:{windowStart,calls,denied,room:broker.exportState()},result:{status,body}};
    });
    return send(result.status,result.body);
   }catch{return send(503,{error:'신호 서버 연결 오류'});}
