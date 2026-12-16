@@ -9,9 +9,15 @@ await edit('src/invite-qr.js',s=>s.replace("'/lan.html'","'/share/lan.html'"));
 await edit('src/lan.js',s=>{
  const replace=(a,b)=>{if(!s.includes(a))throw Error('Web build anchor missing: '+a);s=s.replace(a,b);};
  s="import {WEB_CONFIG} from './web-config.js';\nimport {createWebTransport} from './web-transport.js';\n"+s;
- replace("const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);","let webTransport=null;try{webTransport=createWebTransport(WEB_CONFIG);}catch{}\nconst local=()=>location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/lan.html'&&!!webTransport;");
+ replace("const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);","let webTransport=null,webReady=false;try{webTransport=createWebTransport(WEB_CONFIG);}catch{}\nconst local=()=>location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/lan.html'&&!!webTransport;");
  replace("const api=makeLanApi();","const api=makeLanApi({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});");
- replace("const r=await checkReadiness();","const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});");
+ replace("const r=await checkReadiness();","const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https';refresh();");
+ replace("$('host').disabled=busy||launchPending||!secure()||!local()","$('host').disabled=busy||launchPending||!webReady||!secure()||!local()");
+ replace("$('join').disabled=busy||launchPending||!secure()||!local()","$('join').disabled=busy||launchPending||!webReady||!secure()||!local()");
+ replace("$('host').onclick=async()=>{if(busy)return;","$('host').onclick=async()=>{if(busy||!webReady)return;");
+ replace("$('join').onclick=async()=>{if(busy)return;","$('join').onclick=async()=>{if(busy||!webReady)return;");
+ replace("b.disabled=true;$('ready-output').textContent='점검 중'","b.disabled=true;webReady=false;refresh();$('ready-output').textContent='점검 중'");
+ s+="\nif(local())$('check-ready').click();\n";
  replace("let launchMatch=(location.protocol==='https:'||location.protocol==='http:'&&location.hostname==='127.0.0.1')&&isSecureContext&&!location.search?location.hash.match(/^#launch=([a-f0-9]{64})$/):null;","let launchMatch=null;");
  replace("const s=createLanHost({api,stream,quality,adaptive,","const s=createLanHost({api,stream,quality,adaptive,interval:2500,steadyInterval:10000,");
  replace("const s=createLanViewer({api,onPaused:","const s=createLanViewer({api,interval:2500,steadyInterval:5000,onPaused:");
