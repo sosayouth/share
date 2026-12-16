@@ -111,15 +111,29 @@ try{
  const lanTabs=[],lanSizes=[];
  for(let i=0;i<3;i++){
   const tab=await wd('POST','/session/'+session+'/window/new',{type:'tab'});lanTabs.push(tab.handle);
-  await switchTo(tab.handle);await wd('POST','/session/'+session+'/url',{url:link});
+  await switchTo(tab.handle);const initialRect=i===0?await wd('GET','/session/'+session+'/window/rect'):null;if(initialRect)await wd('POST','/session/'+session+'/window/rect',{width:390,height:844});await wd('POST','/session/'+session+'/url',{url:link});
   await wait(()=>exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));
+  if(initialRect)assert.equal(await exec("return document.body.dataset.invited==='true'&&getComputedStyle(document.getElementById('viewer-setup')).order==='-1'"),true);
   await exec("document.getElementById('code').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));return true");
   await wait(()=>exec("const v=document.getElementById('video');return v.videoWidth>0&&v.readyState>=2"),25000);
   assert.equal(await exec("return document.getElementById('host-setup').hidden&&!document.getElementById('viewer-setup').hidden&&document.getElementById('code').disabled&&document.getElementById('stop').textContent==='참여 종료'&&!document.getElementById('full').disabled&&document.getElementById('session-role').textContent.includes('수신자')"),true);
+  if(initialRect){await wait(()=>exec("return document.body.classList.contains('lan-focus')"));assert.equal(await exec("return !document.getElementById('stop').disabled&&document.documentElement.scrollWidth<=window.innerWidth"),true);await exec("document.getElementById('focus-view').click();return true");await wd('POST','/session/'+session+'/window/rect',{width:initialRect.width,height:initialRect.height});console.log('SHARE_MOBILE_INVITE_AUTO_FOCUS_PASS');}
   lanSizes.push(await exec("const v=document.getElementById('video');return {width:v.videoWidth,height:v.videoHeight}"));
  }
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
  await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);assert.match(await exec("return document.getElementById('host-controls').textContent"),/6초 이내/);assert.match(await exec("return document.getElementById('host-remaining').textContent"),/^[0-9]{1,2}:[0-5][0-9]$/);await exec("window.__keptKick=document.querySelector('#slots .kick');return true");await sleep(3500);assert.equal(await exec("return window.__keptKick===document.querySelector('#slots .kick')"),true);console.log('SHARE_STABLE_HOST_CONTROLS_PASS');
+ // Sender mute must reach the actual decoded video, not just hide the presenter preview.
+ const pixelDark="const v=document.getElementById('video');if(!v.videoWidth)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return Array.from(p).every((n,i)=>i%4===3||n<=16)";
+ await exec("document.getElementById('host-pause').click();return true");
+ assert.equal(await exec("return !document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&!document.getElementById('host-pause-note').hidden&&document.getElementById('host-pause').getAttribute('aria-pressed')==='true'"),true);
+ for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec(pixelDark),12000);}
+ await switchTo(hostHandle);
+ assert.equal(await exec("return document.getElementById('count').textContent.startsWith('3명')"),true);
+ await exec("document.getElementById('host-pause').click();return true");
+ assert.equal(await exec("return document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&document.getElementById('host-pause-note').hidden"),true);
+ for(const handle of lanTabs){await switchTo(handle);await wait(async()=>!(await exec(pixelDark)),12000);}
+ await switchTo(hostHandle);
+ console.log('SHARE_PRESENTER_PAUSE_RESUME_MEDIA_PASS');
  await exec("document.getElementById('lock-joins').click();return true");
  await wait(()=>exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
  await exec("document.getElementById('rotate').click();return true");
