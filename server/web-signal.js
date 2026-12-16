@@ -10,7 +10,7 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
   const send=(status,body)=>Response.json(body,{status,headers:{...cors,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   if(!enabled)return send(503,{error:'SHARE web mode disabled'});
   if(!allowed)return send(403,{error:'Origin denied'});
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type, apikey','Access-Control-Max-Age':'300'}});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type, apikey, authorization','Access-Control-Max-Age':'300'}});
   if(req.method!=='POST'||!/^application\/json(?:;.*)?$/i.test(req.headers.get('Content-Type')??''))return send(400,{error:'JSON POST required'});
   let data;
   try{
