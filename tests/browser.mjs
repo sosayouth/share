@@ -4,7 +4,7 @@ const root=new URL('../docs/',import.meta.url),paths=['index.html','trial.html',
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
 // Preserve the exact original root allowlist and verify the isolated preview separately.
 const all=(await list(root)).sort();
-assert.deepEqual(all.filter(p=>!p.startsWith('preview/')),[...paths].sort());
+assert.deepEqual(all.filter(p=>!p.startsWith('preview/')&&!p.startsWith('pilot/')),[...paths].sort());
 const previewRoot=new URL('preview/',root);
 const previewPaths=['index.html','connection-check.html','field-review.html','join-display.html','lan.html','style.css','src/connection-check.js','src/direct-group.js','src/direct-protocol.js','src/field-diagnostics.js','src/field-review-ui.js','src/field-review.js','src/invite-qr.js','src/join-display-window.js','src/lan-client.js','src/lan.js','src/peer-monitor.js','src/poll-recovery.js','src/quality.js','src/readiness.js','src/web-config.js','src/web-transport.js','vendor/QRCODE-LICENSE.txt','vendor/qrcode.mjs'];
 const manifest=JSON.parse(await readFile(new URL('manifest.json',previewRoot),'utf8'));
@@ -21,6 +21,26 @@ for(const entry of manifest.files){
 assert.equal(await readFile(new URL('src/web-config.js',previewRoot),'utf8'),"export const WEB_CONFIG=Object.freeze({enabled:false,endpoint:'',publishableKey:'',anonJwt:''});\n");
 paths.push(...previewPaths.map(p=>'preview/'+p),'preview/manifest.json','preview/.nojekyll');
 console.log('SHARE_PREVIEW_INTEGRITY_PASS');
+const pilotRoot=new URL('pilot/',root);
+const pilotManifest=JSON.parse(await readFile(new URL('manifest.json',pilotRoot),'utf8'));
+assert.equal(pilotManifest.format,'SHARE_PILOT_READY_V1');assert.equal(pilotManifest.sourceRun,110);
+assert.equal(pilotManifest.serverActivationRequired,true);
+assert.deepEqual(pilotManifest.files.map(e=>e.path).sort(),[...previewPaths].sort());
+assert.deepEqual((await list(pilotRoot)).sort(),[...previewPaths,'manifest.json'].sort());
+for(const entry of pilotManifest.files){
+ const bytes=await readFile(new URL(entry.path,pilotRoot));
+ assert.equal(bytes.length,entry.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+ if(entry.path.endsWith('.html'))assert.match(bytes.toString('utf8'),/connect-src https:\/\/yopweozdrvhfiiqohkwe\.supabase\.co/);
+}
+const {WEB_CONFIG}=await import(new URL('src/web-config.js',pilotRoot));
+assert.equal(WEB_CONFIG.enabled,true);assert.equal(JSON.parse(Buffer.from(WEB_CONFIG.anonJwt.split('.')[1],'base64url').toString()).role,'anon');
+const {localInvite,readLocalInvite}=await import(new URL('src/lan-client.js',pilotRoot));
+const {validateQrInvite}=await import(new URL('src/invite-qr.js',pilotRoot));
+const pilotOrigin='https://sosayouth.github.io',code='a'.repeat(32),pilotLink=localInvite(pilotOrigin,code);
+assert.equal(pilotLink,pilotOrigin+'/share/pilot/lan.html#room='+code);assert.equal(readLocalInvite(pilotLink,pilotOrigin),code);assert.equal(validateQrInvite(pilotLink,pilotOrigin),pilotLink);
+assert.equal(readLocalInvite(pilotOrigin+'/share/preview/lan.html#room='+code,pilotOrigin),null);
+paths.push(...previewPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
+console.log('SHARE_PILOT_INTEGRITY_PASS');
 
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
 const server=http.createServer(async(req,res)=>{const p=req.url==='/'?'index.html':req.url.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
@@ -38,6 +58,11 @@ try{
  assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
  console.log('SHARE_PREVIEW_DISABLED_BROWSER_PASS');
+ await wd('POST','/session/'+session+'/url',{url:origin+'/pilot/lan.html'});
+ await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
+ assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
+ assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
+ console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
  assert.match(await exec("return document.body.innerText"),/600[.]938[/]600[.]711[/]600[.]971[/]600[.]732초/);assert.match(await exec("return document.body.innerText"),/8회 통과/);assert.match(await exec("return document.body.innerText"),/4회 연속 통과/);assert.match(await exec("return document.body.innerText"),/1802[.]052초 통과/);assert.match(await exec("return document.body.innerText"),/120[.]146초 통과/);assert.match(await exec("return document.body.innerText"),/현장 소규모/);assert.match(await exec("return document.body.innerText"),/정규 운영: 30명·4시간 및 기관 승인/);
