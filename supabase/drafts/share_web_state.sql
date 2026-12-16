@@ -5,7 +5,7 @@ create schema share_web_private;
 revoke all on schema share_web_private from public, anon, authenticated;
 create table share_web_private.state (
  id smallint primary key check(id=1),
- payload jsonb not null default '{}'::jsonb
+ payload jsonb not null default '{}'::jsonb check(jsonb_typeof(payload)='object')
 );
 alter table share_web_private.state enable row level security;
 revoke all on share_web_private.state from public, anon, authenticated;
