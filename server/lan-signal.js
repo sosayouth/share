@@ -1,5 +1,6 @@
 // In-memory, single-room LAN signaling. No media relay or external dependency.
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
+import {Buffer} from 'node:buffer';
 import {decodeSignal} from '../src/direct-protocol.js';
 const token=()=>randomBytes(32).toString('hex'), digest=s=>createHash('sha256').update(s).digest();
 const matches=(s,h)=>typeof s==='string'&&s.length<=256&&Buffer.isBuffer(h)&&timingSafeEqual(digest(s),h);
