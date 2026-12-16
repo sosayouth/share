@@ -10,7 +10,7 @@ export function readLocalInvite(raw,origin){if(typeof raw!=='string'||raw.length
 // Safe, fixed guidance; never echo server bodies or retain an invite for automatic replay.
 export function viewerJoinHint(status){return ({403:'신규 참여가 잠겨 있거나 허용되지 않습니다. 발표자에게 참여 허용을 요청하세요.',404:'공유방 또는 참여 링크를 찾을 수 없습니다. 발표자의 최신 링크를 확인하세요.',409:'수신 정원이 찼거나 공유 상태가 변경되었습니다. 발표자에게 확인하세요.',429:'참여 요청 제한에 도달했습니다. 반복 요청하지 말고 발표자에게 확인하세요.'})[status]??'참여 실패 · 발표자의 최신 링크와 기관 네트워크를 확인하세요.';}
 const validTrialId=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
-export function createLanHost({api,stream,quality='standard',adaptive=true,onState=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,makeGroup=createDirectGroup}={}){
+export function createLanHost({api,stream,quality='standard',adaptive=true,onState=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval,makeGroup=createDirectGroup}={}){
  let token=null,group=null,timer=null,monitor=null,stopped=false,flight=Promise.resolve(),closing=null,locked=false,expires=null,trialId=null;
  const evidenceSlots=new Map(),abort=new AbortController();
  const recover=v=>{if(!stopped)onRecovery(v);};
@@ -43,7 +43,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
   }
   emit();
  }
- function schedule(){if(stopped)return;timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),()=>{void stop('신호 연결 종료');});},interval);}
+ function schedule(){if(stopped)return;const steady=locked&&[...remote.values()].every(v=>v==='active');timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),()=>{void stop('신호 연결 종료');});},steady?steadyInterval:interval);}
  async function start(key){
   try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,onChange:emit,onEnd:()=>{if(!stopped)void stop();}});
    const d=await enqueue(async()=>{const v=await api('start',{key});token=v.token;if(!validTrialId(v.trialId))throw Error('시험 번호 확인 실패');trialId=v.trialId;expires=v.expires;locked=v.locked===true;check();return v;});
@@ -57,7 +57,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const replaceSource=next=>enqueue(async()=>{if(!token||!group)throw Error('공유 준비 중');const ok=await group.replaceSource(next);check();return ok;}).catch(e=>{next?.getTracks?.().forEach(t=>t.stop());throw e;});
  return {start,stop,setAdmission,rotateInvite,kick,report,setPaused,replaceSource};
 }
-export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000}={}){
+export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval}={}){
  let token=null,pc=null,stopped=false,timer=null,monitor=null,flight=null,closing=null,answered=false,deadline=0,previous=null,sampling=false,metricEpoch=0,lastState='new',trialId=null,admissionSlot=null;
  const abort=new AbortController(),trial=createTrial('viewer');
  const report=()=>({...trial.snapshot(),trialId,admissionSlot});
@@ -73,7 +73,7 @@ export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directCo
   }catch{}finally{sampling=false;}
  }
  async function tick(){if(Date.now()>=deadline)throw Error('공유 종료');const d=await pollWithRecovery(api,'viewer-poll',{token},{signal:abort.signal,deadline,onRecovery:v=>{if(!stopped)onRecovery(v);}});check();onPaused(d.paused===true);if(d.phase==='offered'&&!answered){const m=decodeSignal(d.offer,{type:'offer'});await pc.setRemoteDescription({type:'offer',sdp:m.sdp});check();await pc.setLocalDescription(await pc.createAnswer());await gatherIce(pc,{signal:abort.signal});check();await api('answer',{token,signal:encodeSignal({session:m.session,type:'answer',sdp:pc.localDescription.sdp})});answered=true;}}
- function schedule(){if(stopped)return;timer=setTimeout(()=>{flight=tick();flight.then(()=>schedule(),()=>{void stop('공유방 종료 또는 신호 연결 오류','connection-failed');});},interval);}
+ function schedule(){if(stopped)return;timer=setTimeout(()=>{flight=tick();flight.then(()=>schedule(),()=>{void stop('공유방 종료 또는 신호 연결 오류','connection-failed');});},answered&&pc?.connectionState==='connected'?steadyInterval:interval);}
  async function join(code){try{if(stopped||pc)throw Error('참여 상태 오류');pc=makePeer();pc.ontrack=e=>{if(!stopped&&e.track.kind==='video'){e.track.onended=()=>{void stop('영상 종료','video-ended');};onTrack(e.track);}};pc.onconnectionstatechange=()=>{if(!stopped){if(pc.connectionState!==lastState){metricEpoch++;previous=null;lastState=pc.connectionState;}trial.state(pc.connectionState);onState(pc.connectionState);if(['failed','closed'].includes(pc.connectionState))void stop('직접 연결 실패','connection-failed');}};flight=(async()=>{const d=await api('join',{code});token=d.token;if(!validTrialId(d.trialId)||!Number.isInteger(d.id)||d.id<1||d.id>30)throw Error('시험 번호 확인 실패');trialId=d.trialId;admissionSlot=d.id;deadline=d.expires;check();onPaused(d.paused===true);return d;})();await flight;schedule();monitor=setInterval(()=>void sample(),2500);}catch(e){await stop('참여 실패','setup-failed');throw e;}}
  return {join,stop,report,markVideo:()=>{if(!stopped)trial.markVideo();}};
 }
