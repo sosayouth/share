@@ -148,6 +148,17 @@ try{
  for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.body.dataset.senderPaused==='false'&&document.getElementById('sender-paused-note').hidden&&getComputedStyle(document.getElementById('video')).opacity==='1'"),12000);await wait(()=>exec(pixelDark.replace("if(!v.videoWidth)return false","if(!v.videoWidth||v.readyState<2)return false").replace("return Array.from(p).every","return !Array.from(p).every")),12000);}
  await switchTo(hostHandle);
  console.log('SHARE_PRESENTER_PAUSE_RESUME_MEDIA_PASS');
+ // A cancelled native picker must not interrupt existing media. A successful picker must change actual received content.
+ await exec("Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{throw new DOMException('cancel','NotAllowedError')}});window.__oldShareTrack=document.getElementById('video').srcObject.getVideoTracks()[0];document.getElementById('host-switch').click();return true");
+ await wait(()=>exec("return document.getElementById('status').textContent.includes('화면 변경 취소')&&!document.getElementById('host-switch').disabled"));
+ assert.equal(await exec("return document.getElementById('video').srcObject.getVideoTracks()[0]===window.__oldShareTrack&&window.__oldShareTrack.readyState==='live'"),true);
+ await exec("Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let n=0;const draw=()=>{x.fillStyle='#b22714';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.fillRect((n++*13)%500,20,40,40);};draw();const st=c.captureStream(10);clearInterval(window.__shareLanTimer);window.__shareLanTimer=setInterval(draw,100);return st;}});document.getElementById('host-switch').click();return true");
+ await wait(()=>exec("return document.getElementById('status').textContent.includes('공유 화면 변경 완료')&&window.__oldShareTrack.readyState==='ended'&&!document.getElementById('host-switch').disabled"),15000);
+ assert.equal(await exec("return document.getElementById('count').textContent.startsWith('3명')&&document.getElementById('invite').value==="+JSON.stringify(link)),true);
+ const pixelRed="const v=document.getElementById('video');if(!v.videoWidth||v.readyState<2)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(4,6,1,1).data;return p[0]>100&&p[0]>p[1]*2&&p[0]>p[2]*2";
+ for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec(pixelRed),15000);}
+ await switchTo(hostHandle);console.log('SHARE_SOURCE_SWITCH_MEDIA_PASS');
+
  await exec("document.getElementById('lock-joins').click();return true");
  await wait(()=>exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
  await exec("document.getElementById('rotate').click();return true");
