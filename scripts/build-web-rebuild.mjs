@@ -13,8 +13,8 @@ await edit('src/lan.js',s=>{
  replace("const api=makeLanApi();","const api=makeLanApi({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});");
  replace("const r=await checkReadiness();","const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});");
  replace("let launchMatch=(location.protocol==='https:'||location.protocol==='http:'&&location.hostname==='127.0.0.1')&&isSecureContext&&!location.search?location.hash.match(/^#launch=([a-f0-9]{64})$/):null;","let launchMatch=null;");
- replace("const s=createLanHost({api,stream,quality,adaptive,","const s=createLanHost({api,stream,quality,adaptive,interval:2500,");
- replace("const s=createLanViewer({api,onPaused:","const s=createLanViewer({api,interval:2500,onPaused:");
+ replace("const s=createLanHost({api,stream,quality,adaptive,","const s=createLanHost({api,stream,quality,adaptive,interval:2500,steadyInterval:10000,");
+ replace("const s=createLanViewer({api,onPaused:","const s=createLanViewer({api,interval:2500,steadyInterval:5000,onPaused:");
  replace("const stateLabels=","$('network-mode-banner').textContent=local()?'HTTPS 웹 연결 시험 · 승인된 기기와 네트워크에서 비민감 자료만 공유하세요.':'웹 연결 시험 준비판 · 승인된 신호 서버가 아직 활성화되지 않았습니다.';\nconst stateLabels=");
  return s;
 });
