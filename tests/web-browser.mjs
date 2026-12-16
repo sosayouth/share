@@ -21,14 +21,15 @@ if(process.env.SHARE_CI_PG_PORT){
  inspect=async()=>{const [r]=await admin`select payload from share_web_private.state where id=1`;return r.payload;};
 }
 const handler=createWebSignal({enabled:true,origin:approved,hostKey:key,store});
-let webOrigin='',apiOrigin='',enabled=false,calls=0,stage='startup';
+let webOrigin='',apiOrigin='',enabled=false,serverReady=true,calls=0,stage='startup';
 const api=http.createServer(async(req,res)=>{
  try{
   if(req.headers.origin!==webOrigin||req.url!=='/functions/v1/share-web-signal'){res.writeHead(403);return res.end();}
   calls++;const chunks=[];for await(const c of req)chunks.push(c);
   const headers=new Headers();for(const [k,v] of Object.entries(req.headers))if(typeof v==='string')headers.set(k,v);
   headers.set('origin',approved);
-  const response=await handler(new Request(productionApi+req.url,{method:req.method,headers,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}));
+  const activeHandler=serverReady?handler:createWebSignal();
+  const response=await activeHandler(new Request(productionApi+req.url,{method:req.method,headers,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}));
   const out=Object.fromEntries(response.headers);out['access-control-allow-origin']=webOrigin;
   res.writeHead(response.status,out);res.end(Buffer.from(await response.arrayBuffer()));
  }catch{res.writeHead(500);res.end();}
@@ -60,8 +61,14 @@ try{
  stage='preflight enabled';enabled=true;await host.nav(webOrigin+'/share/connection-check.html');
  await wait(()=>host.exec("return document.getElementById('connection-result').textContent.includes('사전점검 통과')"));
  assert.equal((await inspect())?.room??null,null);console.log('SHARE_WEB_PREFLIGHT_PASS');
- stage='host startup';await host.nav(webOrigin+'/share/lan.html');
- await wait(()=>host.exec("return !document.getElementById('host').disabled"));
+ stage='host preflight unavailable';serverReady=false;await host.nav(webOrigin+'/share/lan.html');
+ await wait(()=>host.exec("return document.getElementById('ready-output').textContent.includes('응답 미확인')"));
+ assert.equal(await host.exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
+ assert.equal((await inspect())?.room??null,null);
+ stage='host preflight recovery';serverReady=true;await host.exec("document.getElementById('check-ready').click();return true");
+ await wait(()=>host.exec("return !document.getElementById('host').disabled&&!document.getElementById('join').disabled"));
+ console.log('SHARE_WEB_CAPTURE_GATE_PASS');
+ stage='host startup';
  await host.exec("const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let n=0;const draw=()=>{x.fillStyle='#124563';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.fillRect((n++*13)%500,20,80,80);};draw();window.__fixture=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(key)+";return true");
  await host.click('host');
  const link=await wait(()=>host.exec("return document.getElementById('invite').value||null"));
