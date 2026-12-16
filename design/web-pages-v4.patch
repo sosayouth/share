@@ -1,0 +1,676 @@
+diff --git a/docs/index.html b/docs/index.html
+index bc5434b..1724794 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -2,6 +2,7 @@
+ <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 웹 연결 사전점검</title><link rel="stylesheet" href="style.css"></head><body>
+ <header><div class="wrap"><strong>SHARE</strong><span>V0.5.0-alpha.10 · 웹 연결 준비판</span></div></header>
+ <main class="wrap"><p class="eyebrow">소사청소년센터 · 디지털 운영</p><h1>하나의 화면, 함께하는 배움</h1><p class="lead">PC와 휴대전화에서 동일한 웹 주소를 열어 연결 환경을 확인합니다.</p>
++<p><a href="./pilot/">SHARE 운영 시험판</a> · <a href="./preview/">화면 미리보기</a></p>
+ <section class="notice"><strong>현재는 브라우저 점검 및 합성 영상 기술시험 전용입니다.</strong><p>실제 업무 화면 공유는 아직 활성화하지 않았습니다. 기관 보안정책을 변경하거나 우회하지 않습니다. 외부 영상 중계·로그인·화면 선택·파일 업로드를 실행하지 않습니다.</p></section>
+ <section class="card"><h2>1. 이 기기의 연결 환경</h2><label for="device">시험 환경 (직접 선택)</label><select id="device"><option value="unknown">선택하지 않음</option><option value="office-pc">업무용 PC</option><option value="other-pc">다른 직원 PC</option><option value="mobile-wifi">휴대전화 · 승인된 Wi-Fi</option><option value="mobile-cellular">휴대전화 · 이동통신</option></select>
+ <div class="status" id="capabilities" role="status">점검 전</div><button id="check">접속 환경 점검</button><p class="hint">HTTPS 페이지 표시와 브라우저 기능만 확인합니다. 다른 기기 사이의 영상 송수신 성공을 의미하지 않습니다.</p></section>
+diff --git a/docs/pilot/connection-check.html b/docs/pilot/connection-check.html
+index a49335b..384844f 100644
+--- a/docs/pilot/connection-check.html
++++ b/docs/pilot/connection-check.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 접속 점검</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><span class="brand">SHARE</span><span>수신기기 접속 점검</span></header><main><section class="panel"><h1>접속 환경 확인</h1><p>이 페이지는 화면 공유를 시작하거나 참여하지 않습니다.</p><p id="connection-result" role="status" aria-live="polite">점검 중</p><ul id="connection-items"></ul><button id="connection-retry">다시 점검</button><p class="fine">접속 시험에 합격해도 실제 영상 수신을 보장하지 않습니다. 발표자가 전달한 참여 주소나 QR로 영상 연결을 확인하세요.</p><p class="fine">페이지 자체가 열리지 않으면 인터넷 연결, 기관망 접근 정책 및 HTTPS 접속을 전산 담당자에게 확인하세요. 인증서 경고를 무시하지 마세요.</p><p><a href="./lan.html">SHARE 시작 화면</a></p></section></main><script type="module" src="./src/connection-check.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 접속 점검</title><link rel="stylesheet" href="./style.css"></head><body class="utility-page"><header><div class="header-left"><a class="brand" href="./index.html">SHARE</a><span>운영 시험</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html" aria-current="page">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><h1>접속 점검</h1><p class="utility-intro">현재 기기의 서버 연결 및 브라우저 지원 상태를 확인합니다.</p><section class="panel utility-panel"><p id="connection-result" role="status" aria-live="polite">점검 중</p><ul id="connection-items"></ul><div class="utility-actions"><button id="connection-retry">다시 점검</button><a href="./lan.html">화면 공유로 이동</a></div><div class="support-note"><p class="fine">접속 시험에 합격해도 실제 영상 수신을 보장하지 않습니다. 발표자가 전달한 참여 주소나 QR로 영상 연결을 확인하세요.</p><p class="fine">페이지 자체가 열리지 않으면 인터넷 연결, 기관망 접근 정책 및 HTTPS 접속을 전산 담당자에게 확인하세요. 인증서 경고를 무시하지 마세요.</p></div></section></main><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/connection-check.js"></script></body></html>
+diff --git a/docs/pilot/field-review.html b/docs/pilot/field-review.html
+index 9a659e2..55e71ae 100644
+--- a/docs/pilot/field-review.html
++++ b/docs/pilot/field-review.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 현장 시험 결과 점검</title><link rel="stylesheet" href="./style.css"></head><body><header><a class="brand" href="./lan.html">SHARE</a><span>V0.4.0 · 현장 결과 점검</span></header><main><h1>현장 시험 결과 종합 점검</h1><p class="notice">발표자 1개와 수신자 1개 또는 3개 보고서를 선택합니다. 파일은 브라우저 내부에서만 읽습니다. 동일 시험 번호 및 수신 슬롯도 대조합니다. 보고서의 진위 또는 실제 장치 여부를 인증하지는 않습니다. 결과는 증빙 누락 확인용입니다. 실제 디코딩 프레임 증가 관측을 점검하되 관측 간격 사이의 연속성이나 정식 운영 승인을 증명하지 않습니다. 1분 기준은 약 70초 이상, 10분 기준은 약 10분 10초 이상 공유하며 움직이는 비민감 시험자료를 사용하세요. 이전 버전 보고서는 추가 확인이 필요합니다.</p><section class="panel"><h2>시험 기준 및 증빙</h2><label for="expected">수신자 수</label><select id="expected"><option value="1">1명</option><option value="3">3명</option></select><label for="minutes">최소 영상 관측시간</label><select id="minutes"><option value="60">1분</option><option value="600">10분</option></select><p><label for="host-file">발표자 JSON</label><input id="host-file" type="file" accept=".json,application/json"></p><p><label for="viewer-files">수신자 JSON (최대 3개)</label><input id="viewer-files" type="file" accept=".json,application/json" multiple></p><label class="check-label"><input id="confirmed" type="checkbox"> 담당자 확인: 같은 시험의 서로 다른 승인 장치에서 실제 영상 및 정상 종료를 확인함</label><div class="actions"><button id="review">점검</button><button id="save" disabled class="secondary">점검 결과 저장</button><button id="reset" class="secondary">초기화</button></div><p id="save-status" role="status" class="fine"></p><p class="fine">파일 또는 시험 기준을 변경하면 담당자 확인을 다시 선택하고 점검해야 합니다.</p><section id="review-summary" hidden aria-labelledby="review-summary-title"><h2 id="review-summary-title">종합 판정 및 후속 조치</h2><p id="review-decision" role="status"></p><div class="metrics"><div><span>제출 수신 기록</span><strong id="review-submitted">—</strong></div><div><span>HD 목표 충족</span><strong id="review-met">—</strong></div><div><span>미충족 / 미측정</span><strong id="review-missing">—</strong></div></div><h3>수신자별 결과</h3><ul id="review-receivers" class="lan-slots"></ul><h3>후속 조치</h3><ul id="review-actions"></ul></section><h2>세부 증빙 점검</h2><pre id="output" class="result-box" role="status">점검 전</pre></section></main><footer>소사청소년센터 · 기술검증용</footer><script type="module" src="./src/field-review-ui.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 현장 시험 결과 점검</title><link rel="stylesheet" href="./style.css"></head><body class="review-page"><header><div class="header-left"><a class="brand" href="./index.html">SHARE</a><span>운영 시험</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html" aria-current="page">시험 기록</a></nav></header><main><h1>시험 기록 점검</h1><p class="utility-intro">시험 기록 파일을 비교하여 수신 결과를 확인합니다.</p><details class="review-help"><summary>시험 기준 및 확인 범위</summary><p>발표자 1개와 수신자 1개 또는 3개 보고서를 선택합니다. 파일은 브라우저 내부에서만 읽습니다. 동일 시험 번호 및 수신 슬롯도 대조합니다. 보고서의 진위 또는 실제 장치 여부를 인증하지는 않습니다. 결과는 증빙 누락 확인용입니다. 실제 디코딩 프레임 증가 관측을 점검하되 관측 간격 사이의 연속성이나 정식 운영 승인을 증명하지 않습니다. 1분 기준은 약 70초 이상, 10분 기준은 약 10분 10초 이상 공유하며 움직이는 비민감 시험자료를 사용하세요. 이전 버전 보고서는 추가 확인이 필요합니다.</p></details><section class="panel"><h2>시험 기준 및 증빙</h2><div class="review-form-grid"><div><label for="expected">수신자 수</label><select id="expected"><option value="1">1명</option><option value="3">3명</option></select></div><div><label for="minutes">최소 영상 관측시간</label><select id="minutes"><option value="60">1분</option><option value="600">10분</option></select></div></div><div class="review-files"><div><label for="host-file">발표자 JSON</label><input id="host-file" type="file" accept=".json,application/json"></div><div><label for="viewer-files">수신자 JSON (최대 3개)</label><input id="viewer-files" type="file" accept=".json,application/json" multiple></div></div><label class="check-label review-confirm"><input id="confirmed" type="checkbox"> 담당자 확인: 같은 시험의 서로 다른 승인 장치에서 실제 영상 및 정상 종료를 확인함</label><div class="actions"><button id="review">점검</button><button id="save" disabled class="secondary">점검 결과 저장</button><button id="reset" class="secondary">초기화</button></div><p id="save-status" role="status" class="fine"></p><p class="fine">파일 또는 시험 기준을 변경하면 담당자 확인을 다시 선택하고 점검해야 합니다.</p><section id="review-summary" hidden aria-labelledby="review-summary-title"><h2 id="review-summary-title">종합 판정 및 후속 조치</h2><p id="review-decision" role="status"></p><div class="metrics"><div><span>제출 수신 기록</span><strong id="review-submitted">—</strong></div><div><span>HD 목표 충족</span><strong id="review-met">—</strong></div><div><span>미충족 / 미측정</span><strong id="review-missing">—</strong></div></div><h3>수신자별 결과</h3><ul id="review-receivers" class="lan-slots"></ul><h3>후속 조치</h3><ul id="review-actions"></ul></section><h2>세부 증빙 점검</h2><pre id="output" class="result-box" role="status">점검 전</pre></section></main><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/field-review-ui.js"></script></body></html>
+diff --git a/docs/pilot/index.html b/docs/pilot/index.html
+index 475bb7f..7a0f6ef 100644
+--- a/docs/pilot/index.html
++++ b/docs/pilot/index.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 제한 운영 시험</title><link rel="stylesheet" href="./style.css"></head><body><header><span class="brand">SHARE</span><span>제한 운영 시험</span></header><main><h1>SHARE 실제 기기 시험</h1><p>발표자 1명, 수신자 최대 3명, 공유 최대 15분입니다. 승인된 기관 환경에서 비민감 자료만 사용하십시오.</p><p>서버 운영시간이 승인되고 접속 점검이 통과해야 공유할 수 있습니다. 준비 중에는 발표자 인증키를 입력하지 마십시오.</p><p><a href="./connection-check.html">1. 접속 환경 점검</a></p><p><a href="./lan.html">2. 화면 공유 및 참여</a></p><p><a href="../preview/">별도 미리보기</a> · <a href="../">기존 SHARE</a></p></main></body></html>
+\ No newline at end of file
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 제한 운영 시험</title><link rel="stylesheet" href="./style.css"></head><body class="home-page"><header><div class="header-left"><a class="brand" href="./index.html" aria-current="page">SHARE</a><span>운영 시험</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><div class="home-intro"><h1>화면 공유</h1><p>회의·교육에 필요한 화면을 다른 기기에서 함께 봅니다.</p></div><div class="home-actions"><a class="home-action" href="./lan.html"><strong>공유 시작 · 참여</strong><span>발표자 키 또는 참여 주소로 접속합니다.</span><span class="action-label">화면 공유 열기 &rsaquo;</span></a><a class="home-action" href="./connection-check.html"><strong>접속 환경 점검</strong><span>브라우저와 연결 상태를 먼저 확인합니다.</span><span class="action-label">점검 열기 &rsaquo;</span></a></div><div class="home-meta"><span>발표자 1명</span><span>수신자 최대 3명</span><span>시험 15분</span></div><p class="home-note">서버 승인 및 접속 점검이 완료되어야 공유를 시작할 수 있습니다. 승인된 환경에서 비민감 자료만 사용하세요.</p><p class="home-note"><a href="../">기존 준비판</a></p></main><footer>소사청소년센터 · SHARE</footer></body></html>
+diff --git a/docs/pilot/join-display.html b/docs/pilot/join-display.html
+index 683306e..aa49d42 100644
+--- a/docs/pilot/join-display.html
++++ b/docs/pilot/join-display.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE · 참여 안내</title><link rel="stylesheet" href="./style.css"></head><body class="join-window"><main class="join-display-stage"><div class="join-display-toolbar"><p>참여 안내 전용 화면</p><div class="join-modes"><button id="projector-full">전체 화면</button><button id="projector-close">안내 닫기</button></div></div><span class="join-display-brand">SHARE</span><h1>공유 화면에 참여하세요</h1><p id="projector-state" role="status">발표자 연결 대기</p><div id="projector-content" hidden><div id="projector-qr-wrap"><canvas id="projector-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="projector-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="projector-url" class="join-display-url"></p></div></div><p id="projector-note"></p><p id="projector-count"></p><footer>소사청소년센터 · SHARE</footer></main><script type="module" src="./src/join-display-window.js"></script></body></html>
+\ No newline at end of file
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE · 참여 안내</title><link rel="stylesheet" href="./style.css"></head><body class="join-window"><main class="join-display-stage"><div class="join-display-toolbar"><p>참여 안내 전용 화면</p><div class="join-modes"><button id="projector-full">전체 화면</button><button id="projector-close">안내 닫기</button></div></div><span class="join-display-brand">SHARE</span><h1>화면 공유 참여</h1><p id="projector-state" role="status">발표자 연결 대기</p><div id="projector-content" hidden><div id="projector-qr-wrap"><canvas id="projector-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="projector-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="projector-url" class="join-display-url"></p></div></div><p id="projector-note"></p><p id="projector-count"></p><footer>소사청소년센터 · SHARE</footer></main><script type="module" src="./src/join-display-window.js"></script></body></html>
+\ No newline at end of file
+diff --git a/docs/pilot/lan.html b/docs/pilot/lan.html
+index 7e6a23c..8706d8b 100644
+--- a/docs/pilot/lan.html
++++ b/docs/pilot/lan.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE HTTPS 웹 연결 시험</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><span class="brand">SHARE</span><span>V0.4.0 · 웹 연결 시험판</span></header><main><h1 class="lan-setup">하나의 화면, 함께하는 배움</h1><p id="network-mode-banner" class="network-mode-banner" role="status">접속 환경 확인 중</p><p class="notice lan-setup">웹 호스팅의 HTTPS와 별도 승인된 신호 서버를 사용합니다. 영상은 직접 전송하며 중계·STUN/TURN은 사용하지 않습니다. 비민감 시험 화면만 사용하세요. 최대 수신자 3명, 15분 기술검증용입니다.</p><details class="panel lan-setup" id="environment-details"><summary>접속 환경 점검 · 문제 해결</summary><p class="fine">화면 선택 없이 서버 응답·보안 연결·브라우저 기능·QR 준비 상태를 확인합니다. 실제 장치 간 영상 연결 검증과는 다릅니다.</p><div class="actions"><button id="check-ready" class="secondary">접속 환경 점검</button><button id="save-ready" class="secondary" disabled>점검 결과 저장</button></div><pre id="ready-output" class="result-box" role="status">점검 전</pre></details><div class="grid lan-setup" id="role-grid"><section class="panel" id="host-setup"><h2>화면 공유하기</h2><p class="role-intro">내 화면을 참여자에게 보여주세요.</p><p id="launch-auth-status" class="fine" role="status" hidden></p><div id="manual-key"><label for="key">승인된 발표자 전용 키</label><input class="wide" id="key" type="password" autocomplete="off"></div><details id="quality-details"><summary>영상 품질 설정</summary><label for="quality">영상 품질</label><select id="quality"><option value="low">저대역폭</option><option value="standard" selected>표준</option><option value="detail">문서·도면</option></select><p class="fine" id="quality-info"></p><label class="check-label"><input id="adaptive" type="checkbox" checked> 수신자별 자동 품질 조절</label></details><button id="host" disabled>공유 시작</button><p class="fine">브라우저에서 전체 화면·프로그램 창·탭 중 공유할 대상을 선택합니다. 민감정보가 없는 창을 권장합니다.</p><div id="host-invitation" hidden><label for="invite">수신자 참여 링크</label><input class="wide" id="invite" readonly><div class="actions"><button id="join-display-open" disabled>참여 안내 크게 보기</button><button id="copy" disabled class="secondary">참여 링크 복사</button><button id="qr-toggle" disabled class="secondary" aria-pressed="true">QR 숨기기</button></div><p class="fine">QR 숨김은 화면 표시만 변경하며 기존 링크의 접근 권한은 바꾸지 않습니다. 신규 참여 차단은 참여 잠금 또는 링크 재발급을 사용하세요.</p><div class="qr-wrap"><canvas id="invite-qr" hidden aria-label="참여 링크 QR코드"></canvas><p id="qr-status" class="fine" role="status"></p></div></div></section><section class="panel" id="viewer-setup"><h2>공유 화면 보기</h2><p class="role-intro">발표자가 알려 준 주소 또는 QR로 참여하세요.</p><label for="code">참여 링크 또는 코드</label><input class="wide" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="join" disabled>참여하기</button><p class="fine">발표자가 전달한 정확한 참여 링크에서는 코드가 자동 입력됩니다. 종료 시 화면과 QR을 먼저 지우고 서버 정리를 요청합니다.</p><p id="rejoin-guide" class="fine" role="status" hidden>다시 참여하려면 시험 결과를 먼저 저장하고 발표자의 현재 참여 링크 또는 코드를 입력하세요. 참여 잠금·정원·유효시간 검사를 다시 거치며 자동 재참여하지 않습니다.</p></section></div><section class="panel" id="lan-view-panel"><h2 id="view-heading">연결 상태</h2><div class="lan-session-guide"><strong id="session-role">시작 전</strong><p id="session-next">발표자 또는 수신자를 선택하세요.</p></div><p id="recovery-status" class="fine" role="status"></p><p id="status" role="status">역할을 선택하세요.</p><p id="count">0명</p><div class="actions"><button id="stop" disabled class="secondary lan-stop">종료</button><button id="full" class="secondary" disabled>전체 화면</button><button id="host-switch" class="secondary" hidden disabled>공유 화면 변경</button><button id="host-pause" class="secondary" hidden disabled aria-pressed="false">송출 일시정지</button><button id="focus-view" class="secondary" hidden aria-pressed="false">영상 집중 모드</button></div><p id="host-pause-note" class="notice" role="status" hidden>송출 일시정지 중 · 검은 영상 송출. 기존 연결은 유지됩니다. 수신자가 이미 본 화면이나 정지 화면을 지울 수는 없습니다.</p><p id="sender-paused-note" class="notice" role="status" hidden>발표자가 송출을 일시정지했습니다. 연결은 유지되며 발표자가 재개하면 영상이 다시 표시됩니다.</p><div id="screen-placeholder" class="screen-placeholder">공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.</div><div class="screen" id="screen" hidden><video id="video" autoplay muted playsinline aria-label="공유 영상"></video><canvas id="frozen" hidden aria-label="정지 화면"></canvas></div><div id="viewer-controls" hidden><p id="viewer-play-note" class="notice" role="status" hidden>브라우저에서 영상 재생이 멈췄습니다. 영상 재생을 눌러 이어서 보세요.</p><div class="actions"><button id="viewer-play" class="secondary" hidden disabled>영상 재생</button><button id="freeze" disabled class="secondary">화면 정지</button><button id="resume" disabled class="secondary">실시간 복귀</button></div><label for="zoom">화면 확대</label><select id="zoom" disabled><option value="fit">화면 맞춤</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select><p id="viewer-health" class="viewer-health" role="status">영상 연결 대기 또는 중단</p><details id="viewer-technical"><summary>영상 상태 자세히 보기</summary><p id="viewer-stats" class="fine">측정 대기</p><p id="viewer-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">프레임 증가 관측은 실제 화면 변화 또는 모든 프레임의 연속성을 보장하지 않습니다.</p></details></div></section><section id="host-controls" class="panel" hidden><h2>발표자 운영관리</h2><div class="metrics host-summary"><div><span>연결 수신자</span><strong id="host-connected">0명</strong></div><div><span>연결 대기</span><strong id="host-pending">0명</strong></div><div><span>기타·중단</span><strong id="host-other">0명</strong></div></div><details id="host-technical"><summary>송출 상태 자세히 보기</summary><div class="metrics host-summary"><div><span>송출 관측 합계</span><strong id="host-bandwidth">미측정</strong></div><div><span>송출량 측정 범위</span><strong id="host-measured">0/0명</strong></div><div><span>최대 RTT 관측</span><strong id="host-rtt">미측정</strong></div><div><span>연결 슬롯 영상 상한 합계</span><strong id="host-cap">미측정</strong></div></div><p id="host-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">발표자 측 6초 이내 수집 통계의 합계입니다. 이전 통계 및 미측정 수신자는 제외합니다. 실제 수신 화면·전체 네트워크 사용량을 보장하지 않습니다.</p></details><div class="metrics"><div><span>신규 참여</span><strong id="admission">대기</strong></div><div><span>시험 종료</span><strong id="expires">대기</strong></div><div><span>남은 시험 시간</span><strong id="host-remaining">—</strong></div></div><div class="actions"><button id="lock-joins" disabled>참여 잠금</button><button id="rotate" disabled class="secondary">새 참여 링크 발급</button></div><p class="fine">잠금 또는 링크 재발급은 기존 연결을 유지합니다. 재발급 이후 이전 링크의 신규 참여는 차단됩니다.</p><ul id="slots" class="lan-slots"></ul></section><details class="panel lan-setup" id="report-details"><summary>시험 기록 · 관리자 점검</summary><p id="ended-guide" class="fine" hidden>시험이 끝났습니다. 현재 시험 결과를 저장한 후 새 시험을 시작하세요.</p><p><a href="./field-review.html" target="_blank" rel="noopener">현장 시험 결과 종합 점검</a></p><p id="capacity-link" hidden><a href="./capacity.html">5명·10명·20명 합성 수용성 시험 (로컬 전용)</a></p><div class="actions"><button id="report" disabled class="secondary">현재 시험 결과 저장 (JSON)</button><button id="previous-report" disabled class="secondary">직전 유효 종료 기록 저장</button></div><p id="report-status" role="status" class="fine"></p><p class="fine">직전 유효 종료 기록 1건만 이 페이지의 메모리에 임시 보관합니다. 새 시험 중에도 별도로 저장할 수 있으며 페이지 종료 시 삭제됩니다. 제출 전 시험 번호를 확인하세요.</p><p class="fine">기기 내 연결·품질 기록만 저장합니다. IP 주소, 인증정보, 화면 내용 미포함.</p></details></main><dialog id="join-display" aria-labelledby="join-display-title"><div class="join-display-toolbar"><div class="join-modes" role="group" aria-label="참여 안내 표시 방식"><button id="join-mode-both" type="button" aria-pressed="true">주소 + QR</button><button id="join-mode-url" type="button" aria-pressed="false">주소만</button><button id="join-mode-qr" type="button" aria-pressed="false">QR만</button></div><div class="join-modes"><button id="join-display-window" type="button">별도 창으로 열기</button><button id="join-display-full" type="button">전체 화면</button><button id="join-display-close" type="button">안내 닫기</button></div></div><div class="join-display-stage"><span class="join-display-brand">SHARE</span><h2 id="join-display-title">공유 화면에 참여하세요</h2><p id="join-display-state" role="status"></p><div id="join-display-content"><div id="join-display-qr-wrap"><canvas id="join-display-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="join-display-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="join-display-url" class="join-display-url"></p></div></div><p id="join-display-note"></p><p id="join-display-count"></p></div><footer>소사청소년센터 · SHARE</footer></dialog><footer>소사청소년센터 · 기술검증용</footer><script type="module" src="./src/lan.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE HTTPS 웹 연결 시험</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><div class="header-left"><a class="brand home-brand" href="./index.html">SHARE</a><span class="brand session-brand">SHARE</span><span>운영 시험</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html" aria-current="page">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><div class="workspace-title lan-setup"><h1>화면 공유</h1><span class="workspace-meta">최대 3명 · 15분 시험</span></div><div class="connection-strip"><p id="network-mode-banner" class="network-mode-banner" role="status" aria-live="polite">접속 환경 확인 중</p><button id="check-ready" class="secondary" type="button">다시 점검</button></div><p class="fine lan-setup">승인된 환경에서 비민감 자료만 공유하세요. 영상 중계 없이 기기 간 직접 연결합니다.</p><div class="grid lan-setup" id="role-grid"><section class="panel" id="host-setup"><h2>발표자</h2><p class="role-intro">내 화면을 다른 기기에 공유합니다.</p><div class="host-start-fields"><p id="launch-auth-status" class="fine" role="status" hidden></p><div id="manual-key"><label for="key">발표자 키</label><input class="wide" id="key" disabled type="password" autocomplete="off" placeholder="발표자 키 입력"></div><details id="quality-details"><summary>영상 품질 설정</summary><label for="quality">영상 품질</label><select id="quality"><option value="low">저대역폭</option><option value="standard" selected>표준</option><option value="detail">문서·도면</option></select><p class="fine" id="quality-info"></p><label class="check-label"><input id="adaptive" type="checkbox" checked> 수신자별 자동 품질 조절</label></details><button id="host" disabled>공유 시작</button><p class="fine">공유할 창 또는 탭을 선택하세요. 민감정보가 없는 창을 권장합니다.</p></div><div id="host-invitation" hidden><label for="invite">수신자 참여 링크</label><input class="wide" id="invite" readonly><div class="actions"><button id="join-display-open" disabled>참여 안내 크게 보기</button><button id="copy" disabled class="secondary">참여 링크 복사</button><button id="qr-toggle" disabled class="secondary" aria-pressed="true">QR 숨기기</button></div><p class="fine">QR 숨김은 화면 표시만 변경하며 기존 링크의 접근 권한은 바꾸지 않습니다. 신규 참여 차단은 참여 잠금 또는 링크 재발급을 사용하세요.</p><div class="qr-wrap"><canvas id="invite-qr" hidden aria-label="참여 링크 QR코드"></canvas><p id="qr-status" class="fine" role="status"></p></div></div></section><section class="panel" id="viewer-setup"><h2>수신자</h2><p class="role-intro">참여 주소 또는 QR로 화면을 봅니다.</p><label for="code">참여 링크 또는 코드</label><input class="wide" id="code" disabled placeholder="참여 링크 또는 코드 입력" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="join" disabled>참여하기</button><p class="fine">QR이나 참여 링크로 열면 코드가 자동 입력됩니다.</p><p id="rejoin-guide" class="fine" role="status" hidden>다시 참여하려면 시험 결과를 먼저 저장하고 발표자의 현재 참여 링크 또는 코드를 입력하세요. 참여 잠금·정원·유효시간 검사를 다시 거치며 자동 재참여하지 않습니다.</p></section></div><details class="panel lan-setup" id="environment-details"><summary>접속 점검 및 문제 해결</summary><p class="fine">화면 선택 없이 서버 응답·보안 연결·브라우저 기능·QR 준비 상태를 확인합니다. 실제 장치 간 영상 연결 검증과는 다릅니다.</p><div class="actions"><button id="save-ready" class="secondary" disabled>점검 결과 저장</button></div><pre id="ready-output" class="result-box" role="status">점검 전</pre></details><section class="panel" id="lan-view-panel"><h2 id="view-heading">공유 화면</h2><div class="lan-session-guide"><strong id="session-role">시작 전</strong><p id="session-next">발표자 또는 수신자를 선택하세요.</p></div><p id="recovery-status" class="fine" role="status"></p><p id="status" role="status">역할을 선택하세요.</p><p id="count">0명</p><p id="host-pause-note" class="notice" role="status" hidden>송출 일시정지 중 · 검은 영상 송출. 기존 연결은 유지됩니다. 수신자가 이미 본 화면이나 정지 화면을 지울 수는 없습니다.</p><p id="sender-paused-note" class="notice" role="status" hidden>발표자가 송출을 일시정지했습니다. 연결은 유지되며 발표자가 재개하면 영상이 다시 표시됩니다.</p><div id="screen-placeholder" class="screen-placeholder">공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.</div><div class="screen" id="screen" hidden><video id="video" autoplay muted playsinline aria-label="공유 영상"></video><canvas id="frozen" hidden aria-label="정지 화면"></canvas></div><div class="actions session-toolbar" role="group" aria-label="화면 공유 조작"><button id="stop" disabled class="secondary lan-stop">종료</button><button id="full" class="secondary" disabled>전체 화면</button><button id="host-switch" class="secondary" hidden disabled>공유 화면 변경</button><button id="host-pause" class="secondary" hidden disabled aria-pressed="false">송출 일시정지</button><button id="focus-view" class="secondary" hidden aria-pressed="false">영상 집중 모드</button></div><div id="viewer-controls" hidden><p id="viewer-play-note" class="notice" role="status" hidden>브라우저에서 영상 재생이 멈췄습니다. 영상 재생을 눌러 이어서 보세요.</p><div class="viewer-tools"><div class="actions"><button id="viewer-play" class="secondary" hidden disabled>영상 재생</button><button id="freeze" disabled class="secondary">화면 정지</button><button id="resume" disabled class="secondary">실시간 복귀</button></div><div class="zoom-tools"><label for="zoom">화면 확대</label><select id="zoom" disabled><option value="fit">화면 맞춤</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></div></div><p id="viewer-health" class="viewer-health" role="status">영상 연결 대기 또는 중단</p><details id="viewer-technical"><summary>영상 상태 자세히 보기</summary><p id="viewer-stats" class="fine">측정 대기</p><p id="viewer-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">프레임 증가 관측은 실제 화면 변화 또는 모든 프레임의 연속성을 보장하지 않습니다.</p></details></div></section><section id="host-controls" class="panel" hidden><h2>참여자 관리</h2><div class="metrics host-summary"><div><span>연결 수신자</span><strong id="host-connected">0명</strong></div><div><span>연결 대기</span><strong id="host-pending">0명</strong></div><div><span>기타·중단</span><strong id="host-other">0명</strong></div></div><details id="host-technical"><summary>송출 상태 자세히 보기</summary><div class="metrics host-summary"><div><span>송출 관측 합계</span><strong id="host-bandwidth">미측정</strong></div><div><span>송출량 측정 범위</span><strong id="host-measured">0/0명</strong></div><div><span>최대 RTT 관측</span><strong id="host-rtt">미측정</strong></div><div><span>연결 슬롯 영상 상한 합계</span><strong id="host-cap">미측정</strong></div></div><p id="host-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">발표자 측 6초 이내 수집 통계의 합계입니다. 이전 통계 및 미측정 수신자는 제외합니다. 실제 수신 화면·전체 네트워크 사용량을 보장하지 않습니다.</p></details><div class="metrics"><div><span>신규 참여</span><strong id="admission">대기</strong></div><div><span>시험 종료</span><strong id="expires">대기</strong></div><div><span>남은 시험 시간</span><strong id="host-remaining">—</strong></div></div><div class="actions"><button id="lock-joins" disabled>참여 잠금</button><button id="rotate" disabled class="secondary">새 참여 링크 발급</button></div><p class="fine">잠금 또는 링크 재발급은 기존 연결을 유지합니다. 재발급 이후 이전 링크의 신규 참여는 차단됩니다.</p><ul id="slots" class="lan-slots"></ul></section><details class="panel lan-setup" id="report-details"><summary>시험 기록 및 관리자 점검</summary><p id="ended-guide" class="fine" hidden>시험이 끝났습니다. 현재 시험 결과를 저장한 후 새 시험을 시작하세요.</p><p><a href="./field-review.html" target="_blank" rel="noopener">현장 시험 결과 종합 점검</a></p><p id="capacity-link" hidden><a href="./capacity.html">5명·10명·20명 합성 수용성 시험 (로컬 전용)</a></p><div class="actions"><button id="report" disabled class="secondary">현재 시험 결과 저장 (JSON)</button><button id="previous-report" disabled class="secondary">직전 유효 종료 기록 저장</button></div><p id="report-status" role="status" class="fine"></p><p class="fine">직전 유효 종료 기록 1건만 이 페이지의 메모리에 임시 보관합니다. 새 시험 중에도 별도로 저장할 수 있으며 페이지 종료 시 삭제됩니다. 제출 전 시험 번호를 확인하세요.</p><p class="fine">기기 내 연결·품질 기록만 저장합니다. IP 주소, 인증정보, 화면 내용 미포함.</p></details></main><dialog id="join-display" aria-labelledby="join-display-title"><div class="join-display-toolbar"><div class="join-modes" role="group" aria-label="참여 안내 표시 방식"><button id="join-mode-both" type="button" aria-pressed="true">주소 + QR</button><button id="join-mode-url" type="button" aria-pressed="false">주소만</button><button id="join-mode-qr" type="button" aria-pressed="false">QR만</button></div><div class="join-modes"><button id="join-display-window" type="button">별도 창으로 열기</button><button id="join-display-full" type="button">전체 화면</button><button id="join-display-close" type="button">안내 닫기</button></div></div><div class="join-display-stage"><span class="join-display-brand">SHARE</span><h2 id="join-display-title">공유 화면에 참여하세요</h2><p id="join-display-state" role="status"></p><div id="join-display-content"><div id="join-display-qr-wrap"><canvas id="join-display-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="join-display-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="join-display-url" class="join-display-url"></p></div></div><p id="join-display-note"></p><p id="join-display-count"></p></div><footer>소사청소년센터 · SHARE</footer></dialog><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/lan.js"></script></body></html>
+diff --git a/docs/pilot/manifest.json b/docs/pilot/manifest.json
+index f19f706..256accf 100644
+--- a/docs/pilot/manifest.json
++++ b/docs/pilot/manifest.json
+@@ -8,28 +8,28 @@
+   "files": [
+     {
+       "path": "connection-check.html",
+-      "bytes": 1435,
+-      "sha256": "844637e9e6bade26222881cf8778ee19ebce281b1305efc6496784bd166ada48"
++      "bytes": 1826,
++      "sha256": "02c981a1deb96eb974d67d0884f97226af10f432f8054f9cea4960fbdb8de28a"
+     },
+     {
+       "path": "field-review.html",
+-      "bytes": 3357,
+-      "sha256": "0efd7ed5d4d8a7a49d4c16ce1f685e27318e60a861686c3c5b63f523d95d284a"
++      "bytes": 3865,
++      "sha256": "97f186a2a3ed8cc080aa5f134e05d74bacfcf57293d77970a97a3c253077e22a"
+     },
+     {
+       "path": "index.html",
+-      "bytes": 1154,
+-      "sha256": "d0ab2b68adf07b63d34f5f2f76889c8943669cf06de3a97a5a6dd42aa8820553"
++      "bytes": 1856,
++      "sha256": "fbae2737bce6a6f19aa53fa29809b32aa9e7dba1a5dcbdd43e2aada689d8811b"
+     },
+     {
+       "path": "join-display.html",
+-      "bytes": 1447,
+-      "sha256": "98e39434a60b56da8dcc09b82c916f892c22859409c36a29e543119fcf4b07b9"
++      "bytes": 1435,
++      "sha256": "5a4bfd13ee45578bbf90e3981728a835efa43ea10340ae61206c963eaa0c552a"
+     },
+     {
+       "path": "lan.html",
+-      "bytes": 11319,
+-      "sha256": "e1ad2e782166e416354d9694e761fd48d84b7c2c844fe3346b106ac2f02f7418"
++      "bytes": 11642,
++      "sha256": "e75f49351f826767afcce78d512ce54d4d2857340eaa6af603dc36f6601b558c"
+     },
+     {
+       "path": "src/connection-check.js",
+@@ -78,8 +78,8 @@
+     },
+     {
+       "path": "src/lan.js",
+-      "bytes": 35040,
+-      "sha256": "42ff35b5e10cea6da4fa9d5b263d910706452c3948e5d96af00004f9436d7565"
++      "bytes": 36296,
++      "sha256": "1663ce7fda4ae0a872231c855ecd74f87224a795f6e7dcf70489124d2d0b50d9"
+     },
+     {
+       "path": "src/peer-monitor.js",
+@@ -113,8 +113,8 @@
+     },
+     {
+       "path": "style.css",
+-      "bytes": 12502,
+-      "sha256": "cace92921168b3793eec400e3ace5eeee4963af85417d30dc1b2317f0c9acf36"
++      "bytes": 29926,
++      "sha256": "bae972fa0d11f38f2dfa59639b478d47a27b39f05ca3e3fe31e567303722892b"
+     },
+     {
+       "path": "vendor/QRCODE-LICENSE.txt",
+@@ -126,5 +126,6 @@
+       "bytes": 51907,
+       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+     }
+-  ]
++  ],
++  "designRevision": "plain-workspace-v4"
+ }
+diff --git a/docs/pilot/src/lan.js b/docs/pilot/src/lan.js
+index 208bc4e..8911062 100644
+--- a/docs/pilot/src/lan.js
++++ b/docs/pilot/src/lan.js
+@@ -13,7 +13,7 @@ let launchKey=null,launchPending=false,launchFailed=false;
+ let mobileFocusPending=false,pauseBusy=false,senderPaused=false,sourceBusy=false;
+ let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false,projector=null;
+ const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
+-let webTransport=null,webReady=false;try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
++let webTransport=null,webReady=false,webCheckState="idle";try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
+ const local=()=>location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport;
+ const loopbackMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
+ $('network-mode-banner').dataset.mode=loopbackMode?'local':'lan';$('network-mode-banner').textContent=loopbackMode?'한 PC 시험 모드 · 다른 PC·스마트폰 접속 불가. 교육·회의용은 SHARE 종료 후 START_LAN.cmd를 실행하세요.':'기관망 HTTPS 모드 · 승인된 네트워크에 연결된 다른 기기에서 참여할 수 있습니다. 실제 접속 및 영상 연결은 별도 확인하세요.';
+@@ -43,13 +43,23 @@ function renderSessionGuide(){
+  document.body.dataset.role=role??'idle';$('host-invitation').hidden=!(host&&$('invite').value);$('screen').hidden=!hasVideo;$('screen-placeholder').hidden=hasVideo;$('screen-placeholder').textContent=viewer?'발표자의 공유 화면을 기다리고 있습니다.':host?'공유할 화면을 선택하세요.':'공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.';$('view-heading').textContent=host?'내 공유 화면 미리보기':viewer?'공유 화면':'연결 상태';
+  if(lastReport&&!role&&!closingUi)$('report-details').open=true;$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
+  $('manual-key').hidden=!!launchKey||launchPending;$('launch-auth-status').hidden=!(launchKey||launchPending||launchFailed);$('launch-auth-status').textContent=launchPending?'발표자 인증 준비 중':launchKey?'발표자 인증 준비 완료 · 공유 시작을 누르세요.':launchFailed?'자동 인증 만료 또는 실패 · 실행 창의 발표자 키를 사용하세요.':'';
+- $('key').disabled=$('code').disabled=busy;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
++ const usable=local()&&webReady&&secure()&&!busy&&!launchPending;$('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;$('code').disabled=!usable;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
+  $('session-role').textContent=closingUi?'종료 처리 중':host?'발표자 · 공유 시험':viewer?'수신자 · 참여 시험':lastReport?'시험 종료':'시작 전';
+  $('session-next').textContent=closingUi?'서버 정리 결과를 확인하고 시험 기록을 저장하세요.':host?($('invite').value?'참여 링크 또는 QR을 전달하고 수신 상태를 확인하세요.':'공유할 화면을 선택하고 연결을 준비하세요.'):viewer?(viewerConnected?'영상을 확인하세요. 정지 화면과 실시간 영상 상태를 구분하세요.':'발표자 연결 및 영상 수신을 기다리세요.'):lastReport?'시험 기록을 저장한 후 새 시험을 시작하세요.':'발표자 또는 수신자를 선택하세요.';
+  $('ended-guide').hidden=!(lastReport&&!role&&!closingUi);
+ }
++function updateConnectionStatus(){
++ const e=$('network-mode-banner'),available=local();
++ const state=!available?'disabled':webCheckState;
++ e.dataset.state=state;
++ const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:'접속 점검 완료 · 화면 공유 또는 참여 가능',unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'};
++ if(e.textContent!==text[state])e.textContent=text[state];
++ $('check-ready').disabled=busy||state==='checking';
++
++}
+ function refresh(){
+  renderSessionGuide();
++ updateConnectionStatus();
+  const hostActive=role==='host'&&!!session&&!!$('invite').value,paused=hostActive&&hostState?.paused===true;
+  $('host-switch').hidden=!hostActive;$('host-switch').disabled=!hostActive||closingUi||pauseBusy||sourceBusy||!navigator.mediaDevices?.getDisplayMedia;$('host-switch').textContent=sourceBusy?'화면 선택 중…':'공유 화면 변경';
+  $('host-pause').hidden=!hostActive;$('host-pause').disabled=!hostActive||closingUi||pauseBusy||sourceBusy;$('host-pause').textContent=pauseBusy?'송출 변경 중…':paused?'송출 재개':'송출 일시정지';$('host-pause').setAttribute('aria-pressed',String(paused));$('host-pause-note').hidden=!paused;
+@@ -116,6 +126,7 @@ async function command(fn){if(controlBusy||role!=='host'||!session)return;const
+ function concealSession(){renderSenderPause(false);closeProjector();closeJoinDisplay();diagnosticMetrics=null;hideQr();$('invite').value=$('key').value=$('code').value='';$('video').srcObject=null;viewerConnected=false;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;clearFreeze();zoom();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
+ async function stop(){if($('stop').disabled||closingUi)return;const current=++run,wasViewer=role==='viewer',s=session;closingUi=true;session=null;role=null;hostState=null;controlBusy=true;concealSession();$('slots').replaceChildren();renderSummary([]);$('count').textContent='0명';$('host-remaining').textContent='—';$('stop').disabled=true;refresh();say('영상 및 초대 화면 종료 · 서버 정리 확인 중');let failed=false;try{await s?.stop();}catch{failed=true;}finally{if(current===run){lastReport=s?.report()??lastReport;reset();say(failed?'화면 종료 · 서버 정리 결과 미확인':'종료 · 서버 정리 요청 처리 완료');$('rejoin-guide').hidden=!wasViewer;}}}
+ const invite=readLocalInvite(location.href,location.origin);let launchMatch=null;reset();if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch{launchMatch=null;}}if(invite){$('code').value=invite;document.body.dataset.invited='true';}
++window.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});
+ if(launchMatch){const token=launchMatch[1],generation=run;launchMatch=null;launchPending=true;refresh();
+  void (async()=>{try{const res=await fetch('/api/launch-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error('auth denied');const v=await res.json();if(v.format!=='SHARE_LAUNCH_AUTH_V1'||typeof v.key!=='string'||! /^[a-f0-9]{64}$/.test(v.key))throw Error('invalid response');if(run===generation&&!role)launchKey=v.key;}catch{if(run===generation)launchFailed=true;}finally{if(run===generation){launchPending=false;refresh();}}})();
+ }
+@@ -163,7 +174,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){startFreshness();reset();
+ $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
+ 
+ let readinessResult=null;
+-$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}finally{b.disabled=false;}};
++$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady;webCheckState=webReady?'ready':'unavailable';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};
+ $('save-ready').onclick=()=>{if(!readinessResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(readinessResult,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-readiness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ 
+ if(local())$('check-ready').click();
+diff --git a/docs/pilot/style.css b/docs/pilot/style.css
+index 12c6794..b9a8839 100644
+--- a/docs/pilot/style.css
++++ b/docs/pilot/style.css
+@@ -98,3 +98,161 @@ body.join-window{min-height:100vh;background:#102c42;color:#fff}
+ /* Conceal stale decoded or frozen content while the authenticated presenter pause is active. */
+ .lan-page[data-role=viewer][data-sender-paused=true] #screen video,.lan-page[data-role=viewer][data-sender-paused=true] #screen canvas{opacity:0}
+ .lan-page[data-role=viewer][data-sender-paused=true] #screen{background:#000}
++
++/* SHARE application UI — plain typography, clear controls, restrained color. */
++:root{font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#20252c;background:#f6f7f9;font-size:15px;line-height:1.55}
++body{min-height:100vh}a{color:#245da5;text-underline-offset:3px}header{background:#fff;color:#20252c;border-bottom:1px solid #d9dde3;padding:12px max(calc((100vw - 1080px)/2),24px);min-height:60px;gap:16px;flex-wrap:wrap}
++header span{font-size:13px;color:#626c79}.brand{color:#20252c;font-size:23px;letter-spacing:-.8px;font-weight:750}
++.header-left{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.header-left .brand{display:inline-block}.header-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.header-nav a{font-size:13px;color:#4e5968;text-decoration:none}.header-nav a:hover{text-decoration:underline}
++main{max-width:1128px;padding:28px 24px 40px}h1{font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-.6px;margin:0 0 12px}h2{font-size:18px;line-height:1.4;letter-spacing:-.3px;font-weight:700;margin:0 0 10px}p{margin:7px 0}.panel{border:1px solid #d9dde3;border-radius:5px;padding:20px;margin-bottom:14px;box-shadow:none}.grid{gap:16px}.grid>.panel{margin-bottom:0}
++button,select,input,textarea{font-size:14px;border-radius:4px;border-color:#b8c0ca}button{background:#225db0;border-color:#225db0;font-weight:600;min-height:38px;padding:9px 14px}button:not(:disabled):hover{filter:brightness(.94)}.secondary{background:#fff;color:#303c4d;border-color:#b8c0ca}button:disabled{background:#ebedf0;color:#737d8a;border-color:#d5d9df;opacity:1}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #225db0;outline-offset:3px}
++label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12px;padding:10px 12px;background:#fff}input.wide::placeholder{color:#7d8793}.fine,footer{font-size:12.5px;color:#616c78}footer{padding:18px 20px;text-align:center}.notice{background:#fff7e7;color:#684d23;border:1px solid #e5d3ae;border-left:3px solid #b8873a;border-radius:3px;padding:10px 13px;font-size:13px}
++.lan-page .network-mode-banner,.lan-page .network-mode-banner[data-mode=local]{background:#fff;border:1px solid #d9dde3;color:#424d59;border-radius:4px;padding:11px 13px;font-size:13px;font-weight:600;margin:12px 0}
++.lan-page .role-intro{font-size:14px;color:#626c79;margin:0 0 18px}.lan-page #host-setup h2,.lan-page #viewer-setup h2{font-size:19px}
++.lan-page #host,.lan-page #join{min-height:44px;margin-top:8px}.lan-page #quality-details{margin:9px 0;padding:0;border-top:0}.lan-page details>summary{min-height:38px;font-size:13px;color:#394758;font-weight:600}
++.lan-page .lan-session-guide{background:#f6f7f9;border-color:#e2e5e9;border-radius:3px;padding:9px 12px}.lan-page .lan-session-guide strong{color:#303c4d;font-size:14px}.lan-page .lan-session-guide p{color:#616c78;font-size:13px}
++.lan-page .screen-placeholder{background:#eef0f3;border:1px solid #d9dde3;border-radius:4px;min-height:150px;padding:22px;color:#606b79;font-size:14px}
++.screen,video,canvas{border-radius:4px}.screen{background:#1d2229}.metrics{gap:0;border:1px solid #d9dde3;border-radius:4px;overflow:hidden}.metrics div{border:0;border-right:1px solid #d9dde3;border-radius:0;padding:12px}.metrics div:last-child{border-right:0}.metrics strong{font-size:17px;color:#222b36}.metrics span{color:#606b79}.result-box{background:#f6f7f9;border-color:#d9dde3;border-radius:4px;font-size:13px}.lan-slot{border-color:#d9dde3;border-radius:4px;background:#fff}
++.workspace-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.workspace-title h1{margin:0}.workspace-meta{font-size:13px;color:#626c79}
++.home-page main{max-width:880px;padding-top:48px}.home-page .home-intro{max-width:680px;margin:0 0 26px}.home-page .home-intro h1{font-size:30px;letter-spacing:-.7px}.home-page .home-intro p{color:#616c78;font-size:15px}.home-page .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
++.home-action{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #d9dde3;border-radius:5px;padding:24px;text-decoration:none;color:#20252c;min-height:160px;gap:9px}.home-action:hover{border-color:#225db0}.home-action strong{font-size:19px;letter-spacing:-.4px}.home-action span{font-size:14px;color:#626c79}.home-action .action-label{font-weight:600;color:#225db0;margin-top:auto}.home-page .home-meta{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid #d9dde3;border-bottom:1px solid #d9dde3;margin:26px 0;padding:12px 0;color:#626c79;font-size:13px}.home-meta span{padding:0 16px;border-right:1px solid #d9dde3}.home-meta span:first-child{padding-left:0}.home-meta span:last-child{border:0}.home-page .home-note{color:#626c79;font-size:13px;max-width:680px}
++#join-display{border-radius:6px;background:#20252c}body.join-window{background:#20252c}.join-display-brand{letter-spacing:0;font-weight:700}.join-display-url{border-radius:4px;font-weight:600}.join-modes button{background:#343d49;border-color:#89929e}.join-modes button[aria-pressed=true]{color:#20252c}
++.lan-page[data-role=viewer] #lan-view-panel{border:1px solid #d9dde3}.lan-page.lan-focus header{display:none}.lan-page.lan-focus footer{display:none}.lan-page.lan-focus #lan-view-panel{border:0}
++@media(max-width:720px){header{padding:12px 16px;gap:8px}main{padding:20px 14px}.panel{padding:16px}.header-nav{gap:12px}.home-page main{padding:28px 16px}.home-page .home-actions{grid-template-columns:1fr}.home-action{min-height:130px;padding:18px}.workspace-meta{font-size:12px}.home-page .home-meta{gap:8px}.home-meta span{padding:0 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{border-bottom:1px solid #d9dde3}}
++@media(max-width:400px){.header-left{gap:8px}.header-nav{gap:9px}.header-nav a{font-size:12px}.home-page .home-intro h1{font-size:26px}.lan-page .panel{padding:13px}input.wide{font-size:16px}}
++
++/* Connection status is visible, with one retry action. */
++.connection-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #d9dde3;border-radius:4px;padding:9px 12px;margin:12px 0}
++.lan-page .connection-strip .network-mode-banner{border:0;background:transparent;padding:0;margin:0;flex:1;min-width:0;font-weight:500}
++.connection-strip .network-mode-banner::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#929ba6;margin-right:8px;vertical-align:1px}
++.connection-strip .network-mode-banner[data-state=ready]::before{background:#268052}
++.connection-strip .network-mode-banner[data-state=unavailable]::before{background:#aa722b}
++.connection-strip #check-ready{font-size:13px;white-space:nowrap;min-height:36px}
++.lan-page .grid{margin:16px 0}.lan-page #environment-details{padding:8px 16px}.lan-page #environment-details summary{min-height:36px}
++.lan-page input:disabled{background:#f0f2f4;color:#677281}
++.lan-page[data-role=idle] #lan-view-panel .actions{display:none}
++.lan-page[data-role=idle] #lan-view-panel #count,.lan-page[data-role=idle] #lan-view-panel #status,.lan-page[data-role=idle] #lan-view-panel .lan-session-guide{display:none}
++.lan-page.lan-focus .connection-strip{display:none}
++@media(max-width:720px){
++ .lan-page[data-invited=true][data-role=idle] #host-setup{display:none}
++ .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
++ .lan-page[data-invited=true][data-role=idle] #lan-view-panel{display:none}
++ .lan-page[data-invited=true][data-role=idle] #report-details{display:none}
++ .lan-page[data-invited=true][data-role=idle] .workspace-meta{display:none}
++ .lan-page .connection-strip{gap:8px;padding:9px 10px}
++ .lan-page .connection-strip #check-ready{padding:8px 10px;min-height:44px}
++ .lan-page[data-role=viewer] #viewer-controls .actions button{min-height:44px}
++}
++
++/* Active workspace: video first, controls grouped, no decorative panels. */
++.lan-page[data-role=host] .header-nav,.lan-page[data-role=viewer] .header-nav{display:none}
++.lan-page[data-role=host] .connection-strip,.lan-page[data-role=viewer] .connection-strip,.lan-page[data-role=host] #environment-details,.lan-page[data-role=viewer] #environment-details{display:none}
++.lan-page[data-role=host] .workspace-title + .connection-strip + .fine,.lan-page[data-role=viewer] .workspace-title + .connection-strip + .fine{display:none}
++.lan-page[data-role=host] #host-setup .host-start-fields{display:none}
++.lan-page[data-role=host] #host-invitation{border:0;margin:0;padding:0}
++.lan-page[data-role=host] #role-grid{margin:0}
++.lan-page[data-role=host] #host-setup h2{font-size:16px}
++.lan-page[data-role=host] #host-setup .role-intro{display:none}
++.lan-page[data-role=host] #host-invitation .qr-wrap canvas{max-width:min(180px,100%)}
++.lan-page[data-role=host] #host-invitation .actions button{flex:1 1 120px}
++.lan-page[data-role=host] #host-controls .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
++.lan-page[data-role=host] #host-controls .metrics div{padding:8px 6px}
++.lan-page[data-role=host] #host-controls .metrics strong{font-size:14px}
++.lan-page[data-role=host] #host-controls .metrics span{font-size:11px}
++.lan-page[data-role=host] #host-controls .actions button{flex:1 1 110px}
++.lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=viewer] #lan-view-panel{padding:12px}
++.lan-page[data-role=host] #lan-view-panel .lan-session-guide,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide{background:transparent;border:0;padding:0;margin:4px 0}
++.lan-page[data-role=host] #lan-view-panel .lan-session-guide p,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{margin:2px 0}
++.lan-page #lan-view-panel .session-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0;padding:9px 0 0}
++.lan-page #lan-view-panel .session-toolbar button{min-height:44px}
++.lan-page[data-role=idle] #lan-view-panel #status{display:block;font-size:13px;margin:0 0 8px}
++.lan-page[data-role=idle] #lan-view-panel .session-toolbar{display:none}
++.lan-page[data-role=viewer] #viewer-controls{margin-top:8px;border-top:1px solid #d9dde3;padding-top:8px}
++.lan-page[data-role=viewer] #viewer-controls .viewer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
++.lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions{margin:0;flex:1 1 auto}
++.lan-page[data-role=viewer] #viewer-controls .zoom-tools{display:flex;align-items:center;gap:8px;flex:0 1 auto}
++.lan-page[data-role=viewer] #viewer-controls .zoom-tools select{margin:0;width:auto;min-height:44px}
++.lan-page[data-role=viewer] #viewer-controls #viewer-health{margin:10px 0 0;background:#f6f7f9;padding:6px 9px;font-size:12px}
++.lan-page[data-role=viewer] #viewer-technical{margin:7px 0 0}
++.lan-page #recovery-status:empty{display:none}
++.lan-page[data-role=host] #count,.lan-page[data-role=viewer] #count{font-size:13px;color:#626c79}
++.lan-page[data-role=host] #screen,.lan-page[data-role=viewer] #screen{background:#161a20}
++.lan-page[data-role=host] #screen:not([hidden]),.lan-page[data-role=viewer] #screen:not([hidden]){min-width:0}
++.lan-page[data-role=viewer] main{max-width:1400px}
++.lan-page[data-role=viewer] #lan-view-panel .screen{max-height:76vh}
++.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:76vh}
++.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen{max-height:none}
++.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
++@media(min-width:960px){
++ .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage" "report report";gap:12px;max-width:1440px;align-items:start}
++ .lan-page[data-role=host] .workspace-title{grid-area:title}
++ .lan-page[data-role=host] #lan-view-panel{grid-area:video;min-width:0}
++ .lan-page[data-role=host] #role-grid{grid-area:invite;min-width:0}
++ .lan-page[data-role=host] #host-controls{grid-area:manage;min-width:0}
++ .lan-page[data-role=host] #report-details{grid-area:report}
++ .lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=host] #host-controls{margin:0}
++}
++@media(max-width:959px){
++ .lan-page[data-role=host] main{display:flex;flex-direction:column;gap:10px}
++ .lan-page[data-role=host] main> *{width:100%;min-width:0}
++ .lan-page[data-role=host] .workspace-title{order:-2}
++ .lan-page[data-role=host] #lan-view-panel{order:-1;margin-bottom:0}
++ .lan-page[data-role=host] #host-controls{margin:0}
++}
++@media(max-width:600px){
++ .lan-page[data-role=viewer] #lan-view-panel{padding:9px}
++ .lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions button{flex:1 1 98px}
++ .lan-page[data-role=viewer] #viewer-controls .zoom-tools{flex:1 1 100%}
++ .lan-page[data-role=viewer] #viewer-controls .zoom-tools select{flex:1 1 auto}
++ .lan-page[data-role=viewer] #lan-view-panel .session-toolbar button{flex:1 1 100px}
++ .lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{font-size:12px}
++}
++
++/* Consistent navigation and compact utility screens. */
++.header-nav a{min-height:36px;display:inline-flex;align-items:center;padding:0 2px;border-bottom:2px solid transparent}
++.header-nav a[aria-current=page]{font-weight:700;color:#225db0;border-bottom-color:#225db0}
++.header-left .session-brand{display:none}
++.lan-page[data-role=host] .header-left .home-brand,.lan-page[data-role=viewer] .header-left .home-brand{display:none}
++.lan-page[data-role=host] .header-left .session-brand,.lan-page[data-role=viewer] .header-left .session-brand{display:inline-block}
++.home-page .home-actions{gap:12px}
++.home-page .home-action{min-height:146px;padding:20px}
++.home-page .home-action:first-child{border-left:3px solid #225db0}
++.home-page .home-action .action-label{font-size:13px}
++.utility-page main{max-width:820px;padding-top:30px}
++.utility-page .utility-intro{color:#626c79;margin-bottom:18px;font-size:14px}
++.utility-page .utility-panel{padding:20px 22px}
++#connection-result{padding:12px;background:#f6f7f9;border-left:3px solid #7c8794;font-size:14px;font-weight:600;overflow-wrap:anywhere}
++#connection-items{list-style:none;padding:0;margin:16px 0 22px;border-top:1px solid #d9dde3}
++#connection-items li{padding:12px 4px;border-bottom:1px solid #d9dde3;font-size:14px}
++.utility-page .utility-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
++.utility-page .utility-actions button{min-height:44px}
++.utility-page .utility-actions a{font-size:14px}
++.utility-page .support-note{border-top:1px solid #d9dde3;margin-top:20px;padding-top:12px}
++.review-page main{max-width:1000px}
++.review-page .review-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:16px 0}
++.review-page .review-form-grid>div{min-width:0}
++.review-page .review-form-grid label{display:block;margin-bottom:4px}
++.review-page .review-form-grid select{width:100%;min-height:44px}
++.review-page .review-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
++.review-page .review-files>div{min-width:0}
++.review-page .review-files label{display:block;margin-bottom:6px}
++.review-page input[type=file]{width:100%;background:#f6f7f9;min-height:44px;overflow:hidden;padding:7px}
++.review-page input[type=file]::file-selector-button{font:inherit;border:1px solid #b8c0ca;background:#fff;padding:7px 10px;margin-right:8px;border-radius:3px;cursor:pointer}
++.review-page .review-confirm{border-top:1px solid #d9dde3;padding:14px 0;margin-top:16px}
++.review-page .review-confirm input{flex-shrink:0}
++.review-page #review-summary{border-top:1px solid #d9dde3;padding-top:18px;margin-top:18px}
++.review-page .review-help{margin:14px 0;border:1px solid #d9dde3;background:#fff;border-radius:4px;padding:10px 14px}
++.review-page .review-help summary{font-size:13px;color:#394758;font-weight:600;cursor:pointer;min-height:30px}
++.review-page .review-help p{font-size:13px;color:#626c79}
++.join-window #projector-content,#join-display-content{gap:22px;align-items:center}
++.join-window .join-display-url,#join-display .join-display-url{font-size:clamp(18px,2.25vw,30px);font-weight:600;line-height:1.45;user-select:all}
++.join-window #projector-content:has(#projector-qr-wrap:not([hidden])):has(#projector-url-wrap:not([hidden])),#join-display-content:has(#join-display-qr-wrap:not([hidden])):has(#join-display-url-wrap:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
++.join-window #projector-qr-wrap,#join-display-qr-wrap{max-width:100%}
++.join-window #projector-qr,.lan-page #join-display-qr{border:12px solid white;border-radius:4px}
++@media(max-width:650px){
++ .utility-page main{padding:20px 14px}
++ .utility-page .utility-panel{padding:15px}
++ .review-page .review-form-grid,.review-page .review-files{grid-template-columns:1fr;gap:12px}
++ .join-window #projector-content:has(#projector-qr-wrap:not([hidden])):has(#projector-url-wrap:not([hidden])),#join-display-content:has(#join-display-qr-wrap:not([hidden])):has(#join-display-url-wrap:not([hidden])){grid-template-columns:1fr}
++ .join-window #projector-qr,.lan-page #join-display-qr{border-width:8px}
++}
+diff --git a/docs/preview/connection-check.html b/docs/preview/connection-check.html
+index 45392dc..1e7b682 100644
+--- a/docs/preview/connection-check.html
++++ b/docs/preview/connection-check.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 접속 점검</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><span class="brand">SHARE</span><span>수신기기 접속 점검</span></header><main><section class="panel"><h1>접속 환경 확인</h1><p>이 페이지는 화면 공유를 시작하거나 참여하지 않습니다.</p><p id="connection-result" role="status" aria-live="polite">점검 중</p><ul id="connection-items"></ul><button id="connection-retry">다시 점검</button><p class="fine">접속 시험에 합격해도 실제 영상 수신을 보장하지 않습니다. 발표자가 전달한 참여 주소나 QR로 영상 연결을 확인하세요.</p><p class="fine">페이지 자체가 열리지 않으면 인터넷 연결, 기관망 접근 정책 및 HTTPS 접속을 전산 담당자에게 확인하세요. 인증서 경고를 무시하지 마세요.</p><p><a href="./lan.html">SHARE 시작 화면</a></p></section></main><script type="module" src="./src/connection-check.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 접속 점검</title><link rel="stylesheet" href="./style.css"></head><body class="utility-page"><header><div class="header-left"><a class="brand" href="./index.html">SHARE</a><span>미리보기</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html" aria-current="page">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><h1>접속 점검</h1><p class="utility-intro">현재 기기의 서버 연결 및 브라우저 지원 상태를 확인합니다.</p><section class="panel utility-panel"><p id="connection-result" role="status" aria-live="polite">점검 중</p><ul id="connection-items"></ul><div class="utility-actions"><button id="connection-retry">다시 점검</button><a href="./lan.html">화면 공유로 이동</a></div><div class="support-note"><p class="fine">접속 시험에 합격해도 실제 영상 수신을 보장하지 않습니다. 발표자가 전달한 참여 주소나 QR로 영상 연결을 확인하세요.</p><p class="fine">페이지 자체가 열리지 않으면 인터넷 연결, 기관망 접근 정책 및 HTTPS 접속을 전산 담당자에게 확인하세요. 인증서 경고를 무시하지 마세요.</p></div></section></main><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/connection-check.js"></script></body></html>
+diff --git a/docs/preview/field-review.html b/docs/preview/field-review.html
+index 65f11ba..42e9552 100644
+--- a/docs/preview/field-review.html
++++ b/docs/preview/field-review.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 현장 시험 결과 점검</title><link rel="stylesheet" href="./style.css"></head><body><header><a class="brand" href="./lan.html">SHARE</a><span>V0.4.0 · 현장 결과 점검</span></header><main><h1>현장 시험 결과 종합 점검</h1><p class="notice">발표자 1개와 수신자 1개 또는 3개 보고서를 선택합니다. 파일은 브라우저 내부에서만 읽습니다. 동일 시험 번호 및 수신 슬롯도 대조합니다. 보고서의 진위 또는 실제 장치 여부를 인증하지는 않습니다. 결과는 증빙 누락 확인용입니다. 실제 디코딩 프레임 증가 관측을 점검하되 관측 간격 사이의 연속성이나 정식 운영 승인을 증명하지 않습니다. 1분 기준은 약 70초 이상, 10분 기준은 약 10분 10초 이상 공유하며 움직이는 비민감 시험자료를 사용하세요. 이전 버전 보고서는 추가 확인이 필요합니다.</p><section class="panel"><h2>시험 기준 및 증빙</h2><label for="expected">수신자 수</label><select id="expected"><option value="1">1명</option><option value="3">3명</option></select><label for="minutes">최소 영상 관측시간</label><select id="minutes"><option value="60">1분</option><option value="600">10분</option></select><p><label for="host-file">발표자 JSON</label><input id="host-file" type="file" accept=".json,application/json"></p><p><label for="viewer-files">수신자 JSON (최대 3개)</label><input id="viewer-files" type="file" accept=".json,application/json" multiple></p><label class="check-label"><input id="confirmed" type="checkbox"> 담당자 확인: 같은 시험의 서로 다른 승인 장치에서 실제 영상 및 정상 종료를 확인함</label><div class="actions"><button id="review">점검</button><button id="save" disabled class="secondary">점검 결과 저장</button><button id="reset" class="secondary">초기화</button></div><p id="save-status" role="status" class="fine"></p><p class="fine">파일 또는 시험 기준을 변경하면 담당자 확인을 다시 선택하고 점검해야 합니다.</p><section id="review-summary" hidden aria-labelledby="review-summary-title"><h2 id="review-summary-title">종합 판정 및 후속 조치</h2><p id="review-decision" role="status"></p><div class="metrics"><div><span>제출 수신 기록</span><strong id="review-submitted">—</strong></div><div><span>HD 목표 충족</span><strong id="review-met">—</strong></div><div><span>미충족 / 미측정</span><strong id="review-missing">—</strong></div></div><h3>수신자별 결과</h3><ul id="review-receivers" class="lan-slots"></ul><h3>후속 조치</h3><ul id="review-actions"></ul></section><h2>세부 증빙 점검</h2><pre id="output" class="result-box" role="status">점검 전</pre></section></main><footer>소사청소년센터 · 기술검증용</footer><script type="module" src="./src/field-review-ui.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 현장 시험 결과 점검</title><link rel="stylesheet" href="./style.css"></head><body class="review-page"><header><div class="header-left"><a class="brand" href="./index.html">SHARE</a><span>미리보기</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html" aria-current="page">시험 기록</a></nav></header><main><h1>시험 기록 점검</h1><p class="utility-intro">시험 기록 파일을 비교하여 수신 결과를 확인합니다.</p><details class="review-help"><summary>시험 기준 및 확인 범위</summary><p>발표자 1개와 수신자 1개 또는 3개 보고서를 선택합니다. 파일은 브라우저 내부에서만 읽습니다. 동일 시험 번호 및 수신 슬롯도 대조합니다. 보고서의 진위 또는 실제 장치 여부를 인증하지는 않습니다. 결과는 증빙 누락 확인용입니다. 실제 디코딩 프레임 증가 관측을 점검하되 관측 간격 사이의 연속성이나 정식 운영 승인을 증명하지 않습니다. 1분 기준은 약 70초 이상, 10분 기준은 약 10분 10초 이상 공유하며 움직이는 비민감 시험자료를 사용하세요. 이전 버전 보고서는 추가 확인이 필요합니다.</p></details><section class="panel"><h2>시험 기준 및 증빙</h2><div class="review-form-grid"><div><label for="expected">수신자 수</label><select id="expected"><option value="1">1명</option><option value="3">3명</option></select></div><div><label for="minutes">최소 영상 관측시간</label><select id="minutes"><option value="60">1분</option><option value="600">10분</option></select></div></div><div class="review-files"><div><label for="host-file">발표자 JSON</label><input id="host-file" type="file" accept=".json,application/json"></div><div><label for="viewer-files">수신자 JSON (최대 3개)</label><input id="viewer-files" type="file" accept=".json,application/json" multiple></div></div><label class="check-label review-confirm"><input id="confirmed" type="checkbox"> 담당자 확인: 같은 시험의 서로 다른 승인 장치에서 실제 영상 및 정상 종료를 확인함</label><div class="actions"><button id="review">점검</button><button id="save" disabled class="secondary">점검 결과 저장</button><button id="reset" class="secondary">초기화</button></div><p id="save-status" role="status" class="fine"></p><p class="fine">파일 또는 시험 기준을 변경하면 담당자 확인을 다시 선택하고 점검해야 합니다.</p><section id="review-summary" hidden aria-labelledby="review-summary-title"><h2 id="review-summary-title">종합 판정 및 후속 조치</h2><p id="review-decision" role="status"></p><div class="metrics"><div><span>제출 수신 기록</span><strong id="review-submitted">—</strong></div><div><span>HD 목표 충족</span><strong id="review-met">—</strong></div><div><span>미충족 / 미측정</span><strong id="review-missing">—</strong></div></div><h3>수신자별 결과</h3><ul id="review-receivers" class="lan-slots"></ul><h3>후속 조치</h3><ul id="review-actions"></ul></section><h2>세부 증빙 점검</h2><pre id="output" class="result-box" role="status">점검 전</pre></section></main><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/field-review-ui.js"></script></body></html>
+diff --git a/docs/preview/index.html b/docs/preview/index.html
+index 7673815..aca74ed 100644
+--- a/docs/preview/index.html
++++ b/docs/preview/index.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 웹 시험판 미리보기</title><link rel="stylesheet" href="./style.css"></head><body><header><span class="brand">SHARE</span><span>미리보기 · 운영 비활성</span></header><main><h1>SHARE 웹 시험판</h1><p>107차 자동검증을 통과한 화면입니다. 최대 3명 · 최대 15분 제한 시험을 준비했습니다.</p><p>현재는 화면 구성과 기기 호환성 확인만 가능합니다. 발표자 키를 입력하지 마세요. 실제 신호 서버 연결 및 화면 송출은 차단되어 있습니다.</p><p><a href="./connection-check.html">기기 환경 점검</a></p><p><a href="./lan.html">발표자·수신자 화면 미리보기</a></p><p><a href="../">기존 SHARE 홈페이지</a></p></main></body></html>
+\ No newline at end of file
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 웹 시험판 미리보기</title><link rel="stylesheet" href="./style.css"></head><body class="home-page"><header><div class="header-left"><a class="brand" href="./index.html" aria-current="page">SHARE</a><span>미리보기</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><div class="home-intro"><h1>화면 공유</h1><p>회의·교육에 필요한 화면을 다른 기기에서 함께 봅니다.</p></div><div class="home-actions"><a class="home-action" href="./lan.html"><strong>공유 시작 · 참여</strong><span>발표자 키 또는 참여 주소로 접속합니다.</span><span class="action-label">화면 공유 열기 &rsaquo;</span></a><a class="home-action" href="./connection-check.html"><strong>접속 환경 점검</strong><span>브라우저와 연결 상태를 먼저 확인합니다.</span><span class="action-label">점검 열기 &rsaquo;</span></a></div><div class="home-meta"><span>발표자 1명</span><span>수신자 최대 3명</span><span>시험 15분</span></div><p class="home-note">미리보기에서는 실제 화면 송출과 참여가 차단됩니다. 발표자 키를 입력하지 마세요. 승인된 환경에서 비민감 자료만 사용하세요.</p><p class="home-note"><a href="../">기존 준비판</a></p></main><footer>소사청소년센터 · SHARE</footer></body></html>
+diff --git a/docs/preview/join-display.html b/docs/preview/join-display.html
+index ec9f5bb..7e4f986 100644
+--- a/docs/preview/join-display.html
++++ b/docs/preview/join-display.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE · 참여 안내</title><link rel="stylesheet" href="./style.css"></head><body class="join-window"><main class="join-display-stage"><div class="join-display-toolbar"><p>참여 안내 전용 화면</p><div class="join-modes"><button id="projector-full">전체 화면</button><button id="projector-close">안내 닫기</button></div></div><span class="join-display-brand">SHARE</span><h1>공유 화면에 참여하세요</h1><p id="projector-state" role="status">발표자 연결 대기</p><div id="projector-content" hidden><div id="projector-qr-wrap"><canvas id="projector-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="projector-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="projector-url" class="join-display-url"></p></div></div><p id="projector-note"></p><p id="projector-count"></p><footer>소사청소년센터 · SHARE</footer></main><script type="module" src="./src/join-display-window.js"></script></body></html>
+\ No newline at end of file
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE · 참여 안내</title><link rel="stylesheet" href="./style.css"></head><body class="join-window"><main class="join-display-stage"><div class="join-display-toolbar"><p>참여 안내 전용 화면</p><div class="join-modes"><button id="projector-full">전체 화면</button><button id="projector-close">안내 닫기</button></div></div><span class="join-display-brand">SHARE</span><h1>화면 공유 참여</h1><p id="projector-state" role="status">발표자 연결 대기</p><div id="projector-content" hidden><div id="projector-qr-wrap"><canvas id="projector-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="projector-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="projector-url" class="join-display-url"></p></div></div><p id="projector-note"></p><p id="projector-count"></p><footer>소사청소년센터 · SHARE</footer></main><script type="module" src="./src/join-display-window.js"></script></body></html>
+\ No newline at end of file
+diff --git a/docs/preview/lan.html b/docs/preview/lan.html
+index d3852c2..b5d749b 100644
+--- a/docs/preview/lan.html
++++ b/docs/preview/lan.html
+@@ -1 +1 @@
+-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE HTTPS 웹 연결 시험</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><span class="brand">SHARE</span><span>V0.4.0 · 웹 연결 시험판</span></header><main><h1 class="lan-setup">하나의 화면, 함께하는 배움</h1><p id="network-mode-banner" class="network-mode-banner" role="status">접속 환경 확인 중</p><p class="notice lan-setup">웹 호스팅의 HTTPS와 별도 승인된 신호 서버를 사용합니다. 영상은 직접 전송하며 중계·STUN/TURN은 사용하지 않습니다. 비민감 시험 화면만 사용하세요. 최대 수신자 3명, 15분 기술검증용입니다.</p><details class="panel lan-setup" id="environment-details"><summary>접속 환경 점검 · 문제 해결</summary><p class="fine">화면 선택 없이 서버 응답·보안 연결·브라우저 기능·QR 준비 상태를 확인합니다. 실제 장치 간 영상 연결 검증과는 다릅니다.</p><div class="actions"><button id="check-ready" class="secondary">접속 환경 점검</button><button id="save-ready" class="secondary" disabled>점검 결과 저장</button></div><pre id="ready-output" class="result-box" role="status">점검 전</pre></details><div class="grid lan-setup" id="role-grid"><section class="panel" id="host-setup"><h2>화면 공유하기</h2><p class="role-intro">내 화면을 참여자에게 보여주세요.</p><p id="launch-auth-status" class="fine" role="status" hidden></p><div id="manual-key"><label for="key">승인된 발표자 전용 키</label><input class="wide" id="key" type="password" autocomplete="off"></div><details id="quality-details"><summary>영상 품질 설정</summary><label for="quality">영상 품질</label><select id="quality"><option value="low">저대역폭</option><option value="standard" selected>표준</option><option value="detail">문서·도면</option></select><p class="fine" id="quality-info"></p><label class="check-label"><input id="adaptive" type="checkbox" checked> 수신자별 자동 품질 조절</label></details><button id="host" disabled>공유 시작</button><p class="fine">브라우저에서 전체 화면·프로그램 창·탭 중 공유할 대상을 선택합니다. 민감정보가 없는 창을 권장합니다.</p><div id="host-invitation" hidden><label for="invite">수신자 참여 링크</label><input class="wide" id="invite" readonly><div class="actions"><button id="join-display-open" disabled>참여 안내 크게 보기</button><button id="copy" disabled class="secondary">참여 링크 복사</button><button id="qr-toggle" disabled class="secondary" aria-pressed="true">QR 숨기기</button></div><p class="fine">QR 숨김은 화면 표시만 변경하며 기존 링크의 접근 권한은 바꾸지 않습니다. 신규 참여 차단은 참여 잠금 또는 링크 재발급을 사용하세요.</p><div class="qr-wrap"><canvas id="invite-qr" hidden aria-label="참여 링크 QR코드"></canvas><p id="qr-status" class="fine" role="status"></p></div></div></section><section class="panel" id="viewer-setup"><h2>공유 화면 보기</h2><p class="role-intro">발표자가 알려 준 주소 또는 QR로 참여하세요.</p><label for="code">참여 링크 또는 코드</label><input class="wide" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="join" disabled>참여하기</button><p class="fine">발표자가 전달한 정확한 참여 링크에서는 코드가 자동 입력됩니다. 종료 시 화면과 QR을 먼저 지우고 서버 정리를 요청합니다.</p><p id="rejoin-guide" class="fine" role="status" hidden>다시 참여하려면 시험 결과를 먼저 저장하고 발표자의 현재 참여 링크 또는 코드를 입력하세요. 참여 잠금·정원·유효시간 검사를 다시 거치며 자동 재참여하지 않습니다.</p></section></div><section class="panel" id="lan-view-panel"><h2 id="view-heading">연결 상태</h2><div class="lan-session-guide"><strong id="session-role">시작 전</strong><p id="session-next">발표자 또는 수신자를 선택하세요.</p></div><p id="recovery-status" class="fine" role="status"></p><p id="status" role="status">역할을 선택하세요.</p><p id="count">0명</p><div class="actions"><button id="stop" disabled class="secondary lan-stop">종료</button><button id="full" class="secondary" disabled>전체 화면</button><button id="host-switch" class="secondary" hidden disabled>공유 화면 변경</button><button id="host-pause" class="secondary" hidden disabled aria-pressed="false">송출 일시정지</button><button id="focus-view" class="secondary" hidden aria-pressed="false">영상 집중 모드</button></div><p id="host-pause-note" class="notice" role="status" hidden>송출 일시정지 중 · 검은 영상 송출. 기존 연결은 유지됩니다. 수신자가 이미 본 화면이나 정지 화면을 지울 수는 없습니다.</p><p id="sender-paused-note" class="notice" role="status" hidden>발표자가 송출을 일시정지했습니다. 연결은 유지되며 발표자가 재개하면 영상이 다시 표시됩니다.</p><div id="screen-placeholder" class="screen-placeholder">공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.</div><div class="screen" id="screen" hidden><video id="video" autoplay muted playsinline aria-label="공유 영상"></video><canvas id="frozen" hidden aria-label="정지 화면"></canvas></div><div id="viewer-controls" hidden><p id="viewer-play-note" class="notice" role="status" hidden>브라우저에서 영상 재생이 멈췄습니다. 영상 재생을 눌러 이어서 보세요.</p><div class="actions"><button id="viewer-play" class="secondary" hidden disabled>영상 재생</button><button id="freeze" disabled class="secondary">화면 정지</button><button id="resume" disabled class="secondary">실시간 복귀</button></div><label for="zoom">화면 확대</label><select id="zoom" disabled><option value="fit">화면 맞춤</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select><p id="viewer-health" class="viewer-health" role="status">영상 연결 대기 또는 중단</p><details id="viewer-technical"><summary>영상 상태 자세히 보기</summary><p id="viewer-stats" class="fine">측정 대기</p><p id="viewer-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">프레임 증가 관측은 실제 화면 변화 또는 모든 프레임의 연속성을 보장하지 않습니다.</p></details></div></section><section id="host-controls" class="panel" hidden><h2>발표자 운영관리</h2><div class="metrics host-summary"><div><span>연결 수신자</span><strong id="host-connected">0명</strong></div><div><span>연결 대기</span><strong id="host-pending">0명</strong></div><div><span>기타·중단</span><strong id="host-other">0명</strong></div></div><details id="host-technical"><summary>송출 상태 자세히 보기</summary><div class="metrics host-summary"><div><span>송출 관측 합계</span><strong id="host-bandwidth">미측정</strong></div><div><span>송출량 측정 범위</span><strong id="host-measured">0/0명</strong></div><div><span>최대 RTT 관측</span><strong id="host-rtt">미측정</strong></div><div><span>연결 슬롯 영상 상한 합계</span><strong id="host-cap">미측정</strong></div></div><p id="host-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">발표자 측 6초 이내 수집 통계의 합계입니다. 이전 통계 및 미측정 수신자는 제외합니다. 실제 수신 화면·전체 네트워크 사용량을 보장하지 않습니다.</p></details><div class="metrics"><div><span>신규 참여</span><strong id="admission">대기</strong></div><div><span>시험 종료</span><strong id="expires">대기</strong></div><div><span>남은 시험 시간</span><strong id="host-remaining">—</strong></div></div><div class="actions"><button id="lock-joins" disabled>참여 잠금</button><button id="rotate" disabled class="secondary">새 참여 링크 발급</button></div><p class="fine">잠금 또는 링크 재발급은 기존 연결을 유지합니다. 재발급 이후 이전 링크의 신규 참여는 차단됩니다.</p><ul id="slots" class="lan-slots"></ul></section><details class="panel lan-setup" id="report-details"><summary>시험 기록 · 관리자 점검</summary><p id="ended-guide" class="fine" hidden>시험이 끝났습니다. 현재 시험 결과를 저장한 후 새 시험을 시작하세요.</p><p><a href="./field-review.html" target="_blank" rel="noopener">현장 시험 결과 종합 점검</a></p><p id="capacity-link" hidden><a href="./capacity.html">5명·10명·20명 합성 수용성 시험 (로컬 전용)</a></p><div class="actions"><button id="report" disabled class="secondary">현재 시험 결과 저장 (JSON)</button><button id="previous-report" disabled class="secondary">직전 유효 종료 기록 저장</button></div><p id="report-status" role="status" class="fine"></p><p class="fine">직전 유효 종료 기록 1건만 이 페이지의 메모리에 임시 보관합니다. 새 시험 중에도 별도로 저장할 수 있으며 페이지 종료 시 삭제됩니다. 제출 전 시험 번호를 확인하세요.</p><p class="fine">기기 내 연결·품질 기록만 저장합니다. IP 주소, 인증정보, 화면 내용 미포함.</p></details></main><dialog id="join-display" aria-labelledby="join-display-title"><div class="join-display-toolbar"><div class="join-modes" role="group" aria-label="참여 안내 표시 방식"><button id="join-mode-both" type="button" aria-pressed="true">주소 + QR</button><button id="join-mode-url" type="button" aria-pressed="false">주소만</button><button id="join-mode-qr" type="button" aria-pressed="false">QR만</button></div><div class="join-modes"><button id="join-display-window" type="button">별도 창으로 열기</button><button id="join-display-full" type="button">전체 화면</button><button id="join-display-close" type="button">안내 닫기</button></div></div><div class="join-display-stage"><span class="join-display-brand">SHARE</span><h2 id="join-display-title">공유 화면에 참여하세요</h2><p id="join-display-state" role="status"></p><div id="join-display-content"><div id="join-display-qr-wrap"><canvas id="join-display-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="join-display-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="join-display-url" class="join-display-url"></p></div></div><p id="join-display-note"></p><p id="join-display-count"></p></div><footer>소사청소년센터 · SHARE</footer></dialog><footer>소사청소년센터 · 기술검증용</footer><script type="module" src="./src/lan.js"></script></body></html>
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE HTTPS 웹 연결 시험</title><link rel="stylesheet" href="./style.css"></head><body class="lan-page"><header><div class="header-left"><a class="brand home-brand" href="./index.html">SHARE</a><span class="brand session-brand">SHARE</span><span>미리보기</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html" aria-current="page">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header><main><div class="workspace-title lan-setup"><h1>화면 공유</h1><span class="workspace-meta">최대 3명 · 15분 시험</span></div><div class="connection-strip"><p id="network-mode-banner" class="network-mode-banner" role="status" aria-live="polite">접속 환경 확인 중</p><button id="check-ready" class="secondary" type="button">다시 점검</button></div><p class="fine lan-setup">승인된 환경에서 비민감 자료만 공유하세요. 영상 중계 없이 기기 간 직접 연결합니다.</p><div class="grid lan-setup" id="role-grid"><section class="panel" id="host-setup"><h2>발표자</h2><p class="role-intro">내 화면을 다른 기기에 공유합니다.</p><div class="host-start-fields"><p id="launch-auth-status" class="fine" role="status" hidden></p><div id="manual-key"><label for="key">발표자 키</label><input class="wide" id="key" disabled type="password" autocomplete="off" placeholder="발표자 키 입력"></div><details id="quality-details"><summary>영상 품질 설정</summary><label for="quality">영상 품질</label><select id="quality"><option value="low">저대역폭</option><option value="standard" selected>표준</option><option value="detail">문서·도면</option></select><p class="fine" id="quality-info"></p><label class="check-label"><input id="adaptive" type="checkbox" checked> 수신자별 자동 품질 조절</label></details><button id="host" disabled>공유 시작</button><p class="fine">공유할 창 또는 탭을 선택하세요. 민감정보가 없는 창을 권장합니다.</p></div><div id="host-invitation" hidden><label for="invite">수신자 참여 링크</label><input class="wide" id="invite" readonly><div class="actions"><button id="join-display-open" disabled>참여 안내 크게 보기</button><button id="copy" disabled class="secondary">참여 링크 복사</button><button id="qr-toggle" disabled class="secondary" aria-pressed="true">QR 숨기기</button></div><p class="fine">QR 숨김은 화면 표시만 변경하며 기존 링크의 접근 권한은 바꾸지 않습니다. 신규 참여 차단은 참여 잠금 또는 링크 재발급을 사용하세요.</p><div class="qr-wrap"><canvas id="invite-qr" hidden aria-label="참여 링크 QR코드"></canvas><p id="qr-status" class="fine" role="status"></p></div></div></section><section class="panel" id="viewer-setup"><h2>수신자</h2><p class="role-intro">참여 주소 또는 QR로 화면을 봅니다.</p><label for="code">참여 링크 또는 코드</label><input class="wide" id="code" disabled placeholder="참여 링크 또는 코드 입력" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="join" disabled>참여하기</button><p class="fine">QR이나 참여 링크로 열면 코드가 자동 입력됩니다.</p><p id="rejoin-guide" class="fine" role="status" hidden>다시 참여하려면 시험 결과를 먼저 저장하고 발표자의 현재 참여 링크 또는 코드를 입력하세요. 참여 잠금·정원·유효시간 검사를 다시 거치며 자동 재참여하지 않습니다.</p></section></div><details class="panel lan-setup" id="environment-details"><summary>접속 점검 및 문제 해결</summary><p class="fine">화면 선택 없이 서버 응답·보안 연결·브라우저 기능·QR 준비 상태를 확인합니다. 실제 장치 간 영상 연결 검증과는 다릅니다.</p><div class="actions"><button id="save-ready" class="secondary" disabled>점검 결과 저장</button></div><pre id="ready-output" class="result-box" role="status">점검 전</pre></details><section class="panel" id="lan-view-panel"><h2 id="view-heading">공유 화면</h2><div class="lan-session-guide"><strong id="session-role">시작 전</strong><p id="session-next">발표자 또는 수신자를 선택하세요.</p></div><p id="recovery-status" class="fine" role="status"></p><p id="status" role="status">역할을 선택하세요.</p><p id="count">0명</p><p id="host-pause-note" class="notice" role="status" hidden>송출 일시정지 중 · 검은 영상 송출. 기존 연결은 유지됩니다. 수신자가 이미 본 화면이나 정지 화면을 지울 수는 없습니다.</p><p id="sender-paused-note" class="notice" role="status" hidden>발표자가 송출을 일시정지했습니다. 연결은 유지되며 발표자가 재개하면 영상이 다시 표시됩니다.</p><div id="screen-placeholder" class="screen-placeholder">공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.</div><div class="screen" id="screen" hidden><video id="video" autoplay muted playsinline aria-label="공유 영상"></video><canvas id="frozen" hidden aria-label="정지 화면"></canvas></div><div class="actions session-toolbar" role="group" aria-label="화면 공유 조작"><button id="stop" disabled class="secondary lan-stop">종료</button><button id="full" class="secondary" disabled>전체 화면</button><button id="host-switch" class="secondary" hidden disabled>공유 화면 변경</button><button id="host-pause" class="secondary" hidden disabled aria-pressed="false">송출 일시정지</button><button id="focus-view" class="secondary" hidden aria-pressed="false">영상 집중 모드</button></div><div id="viewer-controls" hidden><p id="viewer-play-note" class="notice" role="status" hidden>브라우저에서 영상 재생이 멈췄습니다. 영상 재생을 눌러 이어서 보세요.</p><div class="viewer-tools"><div class="actions"><button id="viewer-play" class="secondary" hidden disabled>영상 재생</button><button id="freeze" disabled class="secondary">화면 정지</button><button id="resume" disabled class="secondary">실시간 복귀</button></div><div class="zoom-tools"><label for="zoom">화면 확대</label><select id="zoom" disabled><option value="fit">화면 맞춤</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></div></div><p id="viewer-health" class="viewer-health" role="status">영상 연결 대기 또는 중단</p><details id="viewer-technical"><summary>영상 상태 자세히 보기</summary><p id="viewer-stats" class="fine">측정 대기</p><p id="viewer-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">프레임 증가 관측은 실제 화면 변화 또는 모든 프레임의 연속성을 보장하지 않습니다.</p></details></div></section><section id="host-controls" class="panel" hidden><h2>참여자 관리</h2><div class="metrics host-summary"><div><span>연결 수신자</span><strong id="host-connected">0명</strong></div><div><span>연결 대기</span><strong id="host-pending">0명</strong></div><div><span>기타·중단</span><strong id="host-other">0명</strong></div></div><details id="host-technical"><summary>송출 상태 자세히 보기</summary><div class="metrics host-summary"><div><span>송출 관측 합계</span><strong id="host-bandwidth">미측정</strong></div><div><span>송출량 측정 범위</span><strong id="host-measured">0/0명</strong></div><div><span>최대 RTT 관측</span><strong id="host-rtt">미측정</strong></div><div><span>연결 슬롯 영상 상한 합계</span><strong id="host-cap">미측정</strong></div></div><p id="host-diagnostic" class="fine" role="status">진단 대기</p><p class="fine">발표자 측 6초 이내 수집 통계의 합계입니다. 이전 통계 및 미측정 수신자는 제외합니다. 실제 수신 화면·전체 네트워크 사용량을 보장하지 않습니다.</p></details><div class="metrics"><div><span>신규 참여</span><strong id="admission">대기</strong></div><div><span>시험 종료</span><strong id="expires">대기</strong></div><div><span>남은 시험 시간</span><strong id="host-remaining">—</strong></div></div><div class="actions"><button id="lock-joins" disabled>참여 잠금</button><button id="rotate" disabled class="secondary">새 참여 링크 발급</button></div><p class="fine">잠금 또는 링크 재발급은 기존 연결을 유지합니다. 재발급 이후 이전 링크의 신규 참여는 차단됩니다.</p><ul id="slots" class="lan-slots"></ul></section><details class="panel lan-setup" id="report-details"><summary>시험 기록 및 관리자 점검</summary><p id="ended-guide" class="fine" hidden>시험이 끝났습니다. 현재 시험 결과를 저장한 후 새 시험을 시작하세요.</p><p><a href="./field-review.html" target="_blank" rel="noopener">현장 시험 결과 종합 점검</a></p><p id="capacity-link" hidden><a href="./capacity.html">5명·10명·20명 합성 수용성 시험 (로컬 전용)</a></p><div class="actions"><button id="report" disabled class="secondary">현재 시험 결과 저장 (JSON)</button><button id="previous-report" disabled class="secondary">직전 유효 종료 기록 저장</button></div><p id="report-status" role="status" class="fine"></p><p class="fine">직전 유효 종료 기록 1건만 이 페이지의 메모리에 임시 보관합니다. 새 시험 중에도 별도로 저장할 수 있으며 페이지 종료 시 삭제됩니다. 제출 전 시험 번호를 확인하세요.</p><p class="fine">기기 내 연결·품질 기록만 저장합니다. IP 주소, 인증정보, 화면 내용 미포함.</p></details></main><dialog id="join-display" aria-labelledby="join-display-title"><div class="join-display-toolbar"><div class="join-modes" role="group" aria-label="참여 안내 표시 방식"><button id="join-mode-both" type="button" aria-pressed="true">주소 + QR</button><button id="join-mode-url" type="button" aria-pressed="false">주소만</button><button id="join-mode-qr" type="button" aria-pressed="false">QR만</button></div><div class="join-modes"><button id="join-display-window" type="button">별도 창으로 열기</button><button id="join-display-full" type="button">전체 화면</button><button id="join-display-close" type="button">안내 닫기</button></div></div><div class="join-display-stage"><span class="join-display-brand">SHARE</span><h2 id="join-display-title">공유 화면에 참여하세요</h2><p id="join-display-state" role="status"></p><div id="join-display-content"><div id="join-display-qr-wrap"><canvas id="join-display-qr" hidden aria-label="참여 QR코드"></canvas><p>스마트폰 카메라로 스캔하세요.</p></div><div id="join-display-url-wrap"><p>웹 브라우저에서 아래 주소를 입력하세요.</p><p id="join-display-url" class="join-display-url"></p></div></div><p id="join-display-note"></p><p id="join-display-count"></p></div><footer>소사청소년센터 · SHARE</footer></dialog><footer>소사청소년센터 · SHARE</footer><script type="module" src="./src/lan.js"></script></body></html>
+diff --git a/docs/preview/manifest.json b/docs/preview/manifest.json
+index 3e56a88..8795804 100644
+--- a/docs/preview/manifest.json
++++ b/docs/preview/manifest.json
+@@ -7,28 +7,28 @@
+   "files": [
+     {
+       "path": "connection-check.html",
+-      "bytes": 1401,
+-      "sha256": "bc60464aab047ec5ede6a4fc4ace412235970ff6be64dcfa176cd764e75dba58"
++      "bytes": 1791,
++      "sha256": "25d82b720372d540f8231584740f8768c4b55b0c44805da21ea5908379ba80a1"
+     },
+     {
+       "path": "field-review.html",
+-      "bytes": 3323,
+-      "sha256": "f2d5d469f0bf917a62fe8825a1672da821013f4874875c8f903f8e1d454f868c"
++      "bytes": 3830,
++      "sha256": "cbe737938843a6698c6d1bb2a6b5c0d154dc2088bc1a5ecc64147a8f518ad2e0"
+     },
+     {
+       "path": "index.html",
+-      "bytes": 1108,
+-      "sha256": "d346f340a68cc18734b84ed1a435d0a40d187fee9fa0dc4264579f05a0c7c91f"
++      "bytes": 1852,
++      "sha256": "a10564c2ce74b70e92c0ae42e41f7f4d8f40ab9bc046ef34777642166d8eaff3"
+     },
+     {
+       "path": "join-display.html",
+-      "bytes": 1413,
+-      "sha256": "1bcbad4c6efd4edca9106f4f4d060b3c204334ba84044ddc32646e625b4f030b"
++      "bytes": 1401,
++      "sha256": "75e255175342a6ece5b699aeebf65d6c25f0e03bcf6a6e9c26ce27b8303d345a"
+     },
+     {
+       "path": "lan.html",
+-      "bytes": 11285,
+-      "sha256": "a84ed031f8842f3d35d50c32274e1ac3fe2dfd26012ec7adf5056f6f903098e1"
++      "bytes": 11607,
++      "sha256": "ddb8d06edf6ad01cff234a9534aa173f5f1ce79d12979a0a6414d570fb21776a"
+     },
+     {
+       "path": "src/connection-check.js",
+@@ -77,8 +77,8 @@
+     },
+     {
+       "path": "src/lan.js",
+-      "bytes": 35042,
+-      "sha256": "26ed51efa262e7e666b3a963ba92d45ab97b7b3596f97ea7008d672af9964f20"
++      "bytes": 36298,
++      "sha256": "9ec7616003bf30d5774706436b84805210042ec815df988accbc0fe5bb9af584"
+     },
+     {
+       "path": "src/peer-monitor.js",
+@@ -112,8 +112,8 @@
+     },
+     {
+       "path": "style.css",
+-      "bytes": 12502,
+-      "sha256": "cace92921168b3793eec400e3ace5eeee4963af85417d30dc1b2317f0c9acf36"
++      "bytes": 29926,
++      "sha256": "bae972fa0d11f38f2dfa59639b478d47a27b39f05ca3e3fe31e567303722892b"
+     },
+     {
+       "path": "vendor/QRCODE-LICENSE.txt",
+@@ -125,5 +125,6 @@
+       "bytes": 51907,
+       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+     }
+-  ]
++  ],
++  "designRevision": "plain-workspace-v4"
+ }
+diff --git a/docs/preview/src/lan.js b/docs/preview/src/lan.js
+index 8121162..dd8c7df 100644
+--- a/docs/preview/src/lan.js
++++ b/docs/preview/src/lan.js
+@@ -13,7 +13,7 @@ let launchKey=null,launchPending=false,launchFailed=false;
+ let mobileFocusPending=false,pauseBusy=false,senderPaused=false,sourceBusy=false;
+ let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false,projector=null;
+ const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
+-let webTransport=null,webReady=false;try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
++let webTransport=null,webReady=false,webCheckState="idle";try{webTransport=createWebTransport(WEB_CONFIG);}catch{}
+ const local=()=>location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/preview/lan.html'&&!!webTransport;
+ const loopbackMode=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
+ $('network-mode-banner').dataset.mode=loopbackMode?'local':'lan';$('network-mode-banner').textContent=loopbackMode?'한 PC 시험 모드 · 다른 PC·스마트폰 접속 불가. 교육·회의용은 SHARE 종료 후 START_LAN.cmd를 실행하세요.':'기관망 HTTPS 모드 · 승인된 네트워크에 연결된 다른 기기에서 참여할 수 있습니다. 실제 접속 및 영상 연결은 별도 확인하세요.';
+@@ -43,13 +43,23 @@ function renderSessionGuide(){
+  document.body.dataset.role=role??'idle';$('host-invitation').hidden=!(host&&$('invite').value);$('screen').hidden=!hasVideo;$('screen-placeholder').hidden=hasVideo;$('screen-placeholder').textContent=viewer?'발표자의 공유 화면을 기다리고 있습니다.':host?'공유할 화면을 선택하세요.':'공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.';$('view-heading').textContent=host?'내 공유 화면 미리보기':viewer?'공유 화면':'연결 상태';
+  if(lastReport&&!role&&!closingUi)$('report-details').open=true;$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
+  $('manual-key').hidden=!!launchKey||launchPending;$('launch-auth-status').hidden=!(launchKey||launchPending||launchFailed);$('launch-auth-status').textContent=launchPending?'발표자 인증 준비 중':launchKey?'발표자 인증 준비 완료 · 공유 시작을 누르세요.':launchFailed?'자동 인증 만료 또는 실패 · 실행 창의 발표자 키를 사용하세요.':'';
+- $('key').disabled=$('code').disabled=busy;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
++ const usable=local()&&webReady&&secure()&&!busy&&!launchPending;$('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;$('code').disabled=!usable;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
+  $('session-role').textContent=closingUi?'종료 처리 중':host?'발표자 · 공유 시험':viewer?'수신자 · 참여 시험':lastReport?'시험 종료':'시작 전';
+  $('session-next').textContent=closingUi?'서버 정리 결과를 확인하고 시험 기록을 저장하세요.':host?($('invite').value?'참여 링크 또는 QR을 전달하고 수신 상태를 확인하세요.':'공유할 화면을 선택하고 연결을 준비하세요.'):viewer?(viewerConnected?'영상을 확인하세요. 정지 화면과 실시간 영상 상태를 구분하세요.':'발표자 연결 및 영상 수신을 기다리세요.'):lastReport?'시험 기록을 저장한 후 새 시험을 시작하세요.':'발표자 또는 수신자를 선택하세요.';
+  $('ended-guide').hidden=!(lastReport&&!role&&!closingUi);
+ }
++function updateConnectionStatus(){
++ const e=$('network-mode-banner'),available=local();
++ const state=!available?'disabled':webCheckState;
++ e.dataset.state=state;
++ const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:'접속 점검 완료 · 화면 공유 또는 참여 가능',unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'};
++ if(e.textContent!==text[state])e.textContent=text[state];
++ $('check-ready').disabled=busy||state==='checking';
++
++}
+ function refresh(){
+  renderSessionGuide();
++ updateConnectionStatus();
+  const hostActive=role==='host'&&!!session&&!!$('invite').value,paused=hostActive&&hostState?.paused===true;
+  $('host-switch').hidden=!hostActive;$('host-switch').disabled=!hostActive||closingUi||pauseBusy||sourceBusy||!navigator.mediaDevices?.getDisplayMedia;$('host-switch').textContent=sourceBusy?'화면 선택 중…':'공유 화면 변경';
+  $('host-pause').hidden=!hostActive;$('host-pause').disabled=!hostActive||closingUi||pauseBusy||sourceBusy;$('host-pause').textContent=pauseBusy?'송출 변경 중…':paused?'송출 재개':'송출 일시정지';$('host-pause').setAttribute('aria-pressed',String(paused));$('host-pause-note').hidden=!paused;
+@@ -116,6 +126,7 @@ async function command(fn){if(controlBusy||role!=='host'||!session)return;const
+ function concealSession(){renderSenderPause(false);closeProjector();closeJoinDisplay();diagnosticMetrics=null;hideQr();$('invite').value=$('key').value=$('code').value='';$('video').srcObject=null;viewerConnected=false;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;clearFreeze();zoom();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
+ async function stop(){if($('stop').disabled||closingUi)return;const current=++run,wasViewer=role==='viewer',s=session;closingUi=true;session=null;role=null;hostState=null;controlBusy=true;concealSession();$('slots').replaceChildren();renderSummary([]);$('count').textContent='0명';$('host-remaining').textContent='—';$('stop').disabled=true;refresh();say('영상 및 초대 화면 종료 · 서버 정리 확인 중');let failed=false;try{await s?.stop();}catch{failed=true;}finally{if(current===run){lastReport=s?.report()??lastReport;reset();say(failed?'화면 종료 · 서버 정리 결과 미확인':'종료 · 서버 정리 요청 처리 완료');$('rejoin-guide').hidden=!wasViewer;}}}
+ const invite=readLocalInvite(location.href,location.origin);let launchMatch=null;reset();if(location.hash||location.search){try{history.replaceState(null,'',location.pathname);}catch{launchMatch=null;}}if(invite){$('code').value=invite;document.body.dataset.invited='true';}
++window.addEventListener('hashchange',()=>{if(busy||role)return;const code=readLocalInvite(location.href,location.origin);if(!code)return;$('code').value=code;document.body.dataset.invited='true';try{history.replaceState(null,'',location.pathname);}catch{}});
+ if(launchMatch){const token=launchMatch[1],generation=run;launchMatch=null;launchPending=true;refresh();
+  void (async()=>{try{const res=await fetch('/api/launch-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error('auth denied');const v=await res.json();if(v.format!=='SHARE_LAUNCH_AUTH_V1'||typeof v.key!=='string'||! /^[a-f0-9]{64}$/.test(v.key))throw Error('invalid response');if(run===generation&&!role)launchKey=v.key;}catch{if(run===generation)launchFailed=true;}finally{if(run===generation){launchPending=false;refresh();}}})();
+ }
+@@ -163,7 +174,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){startFreshness();reset();
+ $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
+ 
+ let readinessResult=null;
+-$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}finally{b.disabled=false;}};
++$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady;webCheckState=webReady?'ready':'unavailable';refresh();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};
+ $('save-ready').onclick=()=>{if(!readinessResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(readinessResult,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-readiness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ 
+ if(local())$('check-ready').click();
+diff --git a/docs/preview/style.css b/docs/preview/style.css
+index 12c6794..b9a8839 100644
+--- a/docs/preview/style.css
++++ b/docs/preview/style.css
+@@ -98,3 +98,161 @@ body.join-window{min-height:100vh;background:#102c42;color:#fff}
+ /* Conceal stale decoded or frozen content while the authenticated presenter pause is active. */
+ .lan-page[data-role=viewer][data-sender-paused=true] #screen video,.lan-page[data-role=viewer][data-sender-paused=true] #screen canvas{opacity:0}
+ .lan-page[data-role=viewer][data-sender-paused=true] #screen{background:#000}
++
++/* SHARE application UI — plain typography, clear controls, restrained color. */
++:root{font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#20252c;background:#f6f7f9;font-size:15px;line-height:1.55}
++body{min-height:100vh}a{color:#245da5;text-underline-offset:3px}header{background:#fff;color:#20252c;border-bottom:1px solid #d9dde3;padding:12px max(calc((100vw - 1080px)/2),24px);min-height:60px;gap:16px;flex-wrap:wrap}
++header span{font-size:13px;color:#626c79}.brand{color:#20252c;font-size:23px;letter-spacing:-.8px;font-weight:750}
++.header-left{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.header-left .brand{display:inline-block}.header-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.header-nav a{font-size:13px;color:#4e5968;text-decoration:none}.header-nav a:hover{text-decoration:underline}
++main{max-width:1128px;padding:28px 24px 40px}h1{font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-.6px;margin:0 0 12px}h2{font-size:18px;line-height:1.4;letter-spacing:-.3px;font-weight:700;margin:0 0 10px}p{margin:7px 0}.panel{border:1px solid #d9dde3;border-radius:5px;padding:20px;margin-bottom:14px;box-shadow:none}.grid{gap:16px}.grid>.panel{margin-bottom:0}
++button,select,input,textarea{font-size:14px;border-radius:4px;border-color:#b8c0ca}button{background:#225db0;border-color:#225db0;font-weight:600;min-height:38px;padding:9px 14px}button:not(:disabled):hover{filter:brightness(.94)}.secondary{background:#fff;color:#303c4d;border-color:#b8c0ca}button:disabled{background:#ebedf0;color:#737d8a;border-color:#d5d9df;opacity:1}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #225db0;outline-offset:3px}
++label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12px;padding:10px 12px;background:#fff}input.wide::placeholder{color:#7d8793}.fine,footer{font-size:12.5px;color:#616c78}footer{padding:18px 20px;text-align:center}.notice{background:#fff7e7;color:#684d23;border:1px solid #e5d3ae;border-left:3px solid #b8873a;border-radius:3px;padding:10px 13px;font-size:13px}
++.lan-page .network-mode-banner,.lan-page .network-mode-banner[data-mode=local]{background:#fff;border:1px solid #d9dde3;color:#424d59;border-radius:4px;padding:11px 13px;font-size:13px;font-weight:600;margin:12px 0}
++.lan-page .role-intro{font-size:14px;color:#626c79;margin:0 0 18px}.lan-page #host-setup h2,.lan-page #viewer-setup h2{font-size:19px}
++.lan-page #host,.lan-page #join{min-height:44px;margin-top:8px}.lan-page #quality-details{margin:9px 0;padding:0;border-top:0}.lan-page details>summary{min-height:38px;font-size:13px;color:#394758;font-weight:600}
++.lan-page .lan-session-guide{background:#f6f7f9;border-color:#e2e5e9;border-radius:3px;padding:9px 12px}.lan-page .lan-session-guide strong{color:#303c4d;font-size:14px}.lan-page .lan-session-guide p{color:#616c78;font-size:13px}
++.lan-page .screen-placeholder{background:#eef0f3;border:1px solid #d9dde3;border-radius:4px;min-height:150px;padding:22px;color:#606b79;font-size:14px}
++.screen,video,canvas{border-radius:4px}.screen{background:#1d2229}.metrics{gap:0;border:1px solid #d9dde3;border-radius:4px;overflow:hidden}.metrics div{border:0;border-right:1px solid #d9dde3;border-radius:0;padding:12px}.metrics div:last-child{border-right:0}.metrics strong{font-size:17px;color:#222b36}.metrics span{color:#606b79}.result-box{background:#f6f7f9;border-color:#d9dde3;border-radius:4px;font-size:13px}.lan-slot{border-color:#d9dde3;border-radius:4px;background:#fff}
++.workspace-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.workspace-title h1{margin:0}.workspace-meta{font-size:13px;color:#626c79}
++.home-page main{max-width:880px;padding-top:48px}.home-page .home-intro{max-width:680px;margin:0 0 26px}.home-page .home-intro h1{font-size:30px;letter-spacing:-.7px}.home-page .home-intro p{color:#616c78;font-size:15px}.home-page .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
++.home-action{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #d9dde3;border-radius:5px;padding:24px;text-decoration:none;color:#20252c;min-height:160px;gap:9px}.home-action:hover{border-color:#225db0}.home-action strong{font-size:19px;letter-spacing:-.4px}.home-action span{font-size:14px;color:#626c79}.home-action .action-label{font-weight:600;color:#225db0;margin-top:auto}.home-page .home-meta{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid #d9dde3;border-bottom:1px solid #d9dde3;margin:26px 0;padding:12px 0;color:#626c79;font-size:13px}.home-meta span{padding:0 16px;border-right:1px solid #d9dde3}.home-meta span:first-child{padding-left:0}.home-meta span:last-child{border:0}.home-page .home-note{color:#626c79;font-size:13px;max-width:680px}
++#join-display{border-radius:6px;background:#20252c}body.join-window{background:#20252c}.join-display-brand{letter-spacing:0;font-weight:700}.join-display-url{border-radius:4px;font-weight:600}.join-modes button{background:#343d49;border-color:#89929e}.join-modes button[aria-pressed=true]{color:#20252c}
++.lan-page[data-role=viewer] #lan-view-panel{border:1px solid #d9dde3}.lan-page.lan-focus header{display:none}.lan-page.lan-focus footer{display:none}.lan-page.lan-focus #lan-view-panel{border:0}
++@media(max-width:720px){header{padding:12px 16px;gap:8px}main{padding:20px 14px}.panel{padding:16px}.header-nav{gap:12px}.home-page main{padding:28px 16px}.home-page .home-actions{grid-template-columns:1fr}.home-action{min-height:130px;padding:18px}.workspace-meta{font-size:12px}.home-page .home-meta{gap:8px}.home-meta span{padding:0 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{border-bottom:1px solid #d9dde3}}
++@media(max-width:400px){.header-left{gap:8px}.header-nav{gap:9px}.header-nav a{font-size:12px}.home-page .home-intro h1{font-size:26px}.lan-page .panel{padding:13px}input.wide{font-size:16px}}
++
++/* Connection status is visible, with one retry action. */
++.connection-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #d9dde3;border-radius:4px;padding:9px 12px;margin:12px 0}
++.lan-page .connection-strip .network-mode-banner{border:0;background:transparent;padding:0;margin:0;flex:1;min-width:0;font-weight:500}
++.connection-strip .network-mode-banner::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#929ba6;margin-right:8px;vertical-align:1px}
++.connection-strip .network-mode-banner[data-state=ready]::before{background:#268052}
++.connection-strip .network-mode-banner[data-state=unavailable]::before{background:#aa722b}
++.connection-strip #check-ready{font-size:13px;white-space:nowrap;min-height:36px}
++.lan-page .grid{margin:16px 0}.lan-page #environment-details{padding:8px 16px}.lan-page #environment-details summary{min-height:36px}
++.lan-page input:disabled{background:#f0f2f4;color:#677281}
++.lan-page[data-role=idle] #lan-view-panel .actions{display:none}
++.lan-page[data-role=idle] #lan-view-panel #count,.lan-page[data-role=idle] #lan-view-panel #status,.lan-page[data-role=idle] #lan-view-panel .lan-session-guide{display:none}
++.lan-page.lan-focus .connection-strip{display:none}
++@media(max-width:720px){
++ .lan-page[data-invited=true][data-role=idle] #host-setup{display:none}
++ .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
++ .lan-page[data-invited=true][data-role=idle] #lan-view-panel{display:none}
++ .lan-page[data-invited=true][data-role=idle] #report-details{display:none}
++ .lan-page[data-invited=true][data-role=idle] .workspace-meta{display:none}
++ .lan-page .connection-strip{gap:8px;padding:9px 10px}
++ .lan-page .connection-strip #check-ready{padding:8px 10px;min-height:44px}
++ .lan-page[data-role=viewer] #viewer-controls .actions button{min-height:44px}
++}
++
++/* Active workspace: video first, controls grouped, no decorative panels. */
++.lan-page[data-role=host] .header-nav,.lan-page[data-role=viewer] .header-nav{display:none}
++.lan-page[data-role=host] .connection-strip,.lan-page[data-role=viewer] .connection-strip,.lan-page[data-role=host] #environment-details,.lan-page[data-role=viewer] #environment-details{display:none}
++.lan-page[data-role=host] .workspace-title + .connection-strip + .fine,.lan-page[data-role=viewer] .workspace-title + .connection-strip + .fine{display:none}
++.lan-page[data-role=host] #host-setup .host-start-fields{display:none}
++.lan-page[data-role=host] #host-invitation{border:0;margin:0;padding:0}
++.lan-page[data-role=host] #role-grid{margin:0}
++.lan-page[data-role=host] #host-setup h2{font-size:16px}
++.lan-page[data-role=host] #host-setup .role-intro{display:none}
++.lan-page[data-role=host] #host-invitation .qr-wrap canvas{max-width:min(180px,100%)}
++.lan-page[data-role=host] #host-invitation .actions button{flex:1 1 120px}
++.lan-page[data-role=host] #host-controls .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
++.lan-page[data-role=host] #host-controls .metrics div{padding:8px 6px}
++.lan-page[data-role=host] #host-controls .metrics strong{font-size:14px}
++.lan-page[data-role=host] #host-controls .metrics span{font-size:11px}
++.lan-page[data-role=host] #host-controls .actions button{flex:1 1 110px}
++.lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=viewer] #lan-view-panel{padding:12px}
++.lan-page[data-role=host] #lan-view-panel .lan-session-guide,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide{background:transparent;border:0;padding:0;margin:4px 0}
++.lan-page[data-role=host] #lan-view-panel .lan-session-guide p,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{margin:2px 0}
++.lan-page #lan-view-panel .session-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0;padding:9px 0 0}
++.lan-page #lan-view-panel .session-toolbar button{min-height:44px}
++.lan-page[data-role=idle] #lan-view-panel #status{display:block;font-size:13px;margin:0 0 8px}
++.lan-page[data-role=idle] #lan-view-panel .session-toolbar{display:none}
++.lan-page[data-role=viewer] #viewer-controls{margin-top:8px;border-top:1px solid #d9dde3;padding-top:8px}
++.lan-page[data-role=viewer] #viewer-controls .viewer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
++.lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions{margin:0;flex:1 1 auto}
++.lan-page[data-role=viewer] #viewer-controls .zoom-tools{display:flex;align-items:center;gap:8px;flex:0 1 auto}
++.lan-page[data-role=viewer] #viewer-controls .zoom-tools select{margin:0;width:auto;min-height:44px}
++.lan-page[data-role=viewer] #viewer-controls #viewer-health{margin:10px 0 0;background:#f6f7f9;padding:6px 9px;font-size:12px}
++.lan-page[data-role=viewer] #viewer-technical{margin:7px 0 0}
++.lan-page #recovery-status:empty{display:none}
++.lan-page[data-role=host] #count,.lan-page[data-role=viewer] #count{font-size:13px;color:#626c79}
++.lan-page[data-role=host] #screen,.lan-page[data-role=viewer] #screen{background:#161a20}
++.lan-page[data-role=host] #screen:not([hidden]),.lan-page[data-role=viewer] #screen:not([hidden]){min-width:0}
++.lan-page[data-role=viewer] main{max-width:1400px}
++.lan-page[data-role=viewer] #lan-view-panel .screen{max-height:76vh}
++.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:76vh}
++.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen{max-height:none}
++.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
++@media(min-width:960px){
++ .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage" "report report";gap:12px;max-width:1440px;align-items:start}
++ .lan-page[data-role=host] .workspace-title{grid-area:title}
++ .lan-page[data-role=host] #lan-view-panel{grid-area:video;min-width:0}
++ .lan-page[data-role=host] #role-grid{grid-area:invite;min-width:0}
++ .lan-page[data-role=host] #host-controls{grid-area:manage;min-width:0}
++ .lan-page[data-role=host] #report-details{grid-area:report}
++ .lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=host] #host-controls{margin:0}
++}
++@media(max-width:959px){
++ .lan-page[data-role=host] main{display:flex;flex-direction:column;gap:10px}
++ .lan-page[data-role=host] main> *{width:100%;min-width:0}
++ .lan-page[data-role=host] .workspace-title{order:-2}
++ .lan-page[data-role=host] #lan-view-panel{order:-1;margin-bottom:0}
++ .lan-page[data-role=host] #host-controls{margin:0}
++}
++@media(max-width:600px){
++ .lan-page[data-role=viewer] #lan-view-panel{padding:9px}
++ .lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions button{flex:1 1 98px}
++ .lan-page[data-role=viewer] #viewer-controls .zoom-tools{flex:1 1 100%}
++ .lan-page[data-role=viewer] #viewer-controls .zoom-tools select{flex:1 1 auto}
++ .lan-page[data-role=viewer] #lan-view-panel .session-toolbar button{flex:1 1 100px}
++ .lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{font-size:12px}
++}
++
++/* Consistent navigation and compact utility screens. */
++.header-nav a{min-height:36px;display:inline-flex;align-items:center;padding:0 2px;border-bottom:2px solid transparent}
++.header-nav a[aria-current=page]{font-weight:700;color:#225db0;border-bottom-color:#225db0}
++.header-left .session-brand{display:none}
++.lan-page[data-role=host] .header-left .home-brand,.lan-page[data-role=viewer] .header-left .home-brand{display:none}
++.lan-page[data-role=host] .header-left .session-brand,.lan-page[data-role=viewer] .header-left .session-brand{display:inline-block}
++.home-page .home-actions{gap:12px}
++.home-page .home-action{min-height:146px;padding:20px}
++.home-page .home-action:first-child{border-left:3px solid #225db0}
++.home-page .home-action .action-label{font-size:13px}
++.utility-page main{max-width:820px;padding-top:30px}
++.utility-page .utility-intro{color:#626c79;margin-bottom:18px;font-size:14px}
++.utility-page .utility-panel{padding:20px 22px}
++#connection-result{padding:12px;background:#f6f7f9;border-left:3px solid #7c8794;font-size:14px;font-weight:600;overflow-wrap:anywhere}
++#connection-items{list-style:none;padding:0;margin:16px 0 22px;border-top:1px solid #d9dde3}
++#connection-items li{padding:12px 4px;border-bottom:1px solid #d9dde3;font-size:14px}
++.utility-page .utility-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
++.utility-page .utility-actions button{min-height:44px}
++.utility-page .utility-actions a{font-size:14px}
++.utility-page .support-note{border-top:1px solid #d9dde3;margin-top:20px;padding-top:12px}
++.review-page main{max-width:1000px}
++.review-page .review-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:16px 0}
++.review-page .review-form-grid>div{min-width:0}
++.review-page .review-form-grid label{display:block;margin-bottom:4px}
++.review-page .review-form-grid select{width:100%;min-height:44px}
++.review-page .review-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
++.review-page .review-files>div{min-width:0}
++.review-page .review-files label{display:block;margin-bottom:6px}
++.review-page input[type=file]{width:100%;background:#f6f7f9;min-height:44px;overflow:hidden;padding:7px}
++.review-page input[type=file]::file-selector-button{font:inherit;border:1px solid #b8c0ca;background:#fff;padding:7px 10px;margin-right:8px;border-radius:3px;cursor:pointer}
++.review-page .review-confirm{border-top:1px solid #d9dde3;padding:14px 0;margin-top:16px}
++.review-page .review-confirm input{flex-shrink:0}
++.review-page #review-summary{border-top:1px solid #d9dde3;padding-top:18px;margin-top:18px}
++.review-page .review-help{margin:14px 0;border:1px solid #d9dde3;background:#fff;border-radius:4px;padding:10px 14px}
++.review-page .review-help summary{font-size:13px;color:#394758;font-weight:600;cursor:pointer;min-height:30px}
++.review-page .review-help p{font-size:13px;color:#626c79}
++.join-window #projector-content,#join-display-content{gap:22px;align-items:center}
++.join-window .join-display-url,#join-display .join-display-url{font-size:clamp(18px,2.25vw,30px);font-weight:600;line-height:1.45;user-select:all}
++.join-window #projector-content:has(#projector-qr-wrap:not([hidden])):has(#projector-url-wrap:not([hidden])),#join-display-content:has(#join-display-qr-wrap:not([hidden])):has(#join-display-url-wrap:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
++.join-window #projector-qr-wrap,#join-display-qr-wrap{max-width:100%}
++.join-window #projector-qr,.lan-page #join-display-qr{border:12px solid white;border-radius:4px}
++@media(max-width:650px){
++ .utility-page main{padding:20px 14px}
++ .utility-page .utility-panel{padding:15px}
++ .review-page .review-form-grid,.review-page .review-files{grid-template-columns:1fr;gap:12px}
++ .join-window #projector-content:has(#projector-qr-wrap:not([hidden])):has(#projector-url-wrap:not([hidden])),#join-display-content:has(#join-display-qr-wrap:not([hidden])):has(#join-display-url-wrap:not([hidden])){grid-template-columns:1fr}
++ .join-window #projector-qr,.lan-page #join-display-qr{border-width:8px}
++}
