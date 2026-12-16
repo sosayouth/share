@@ -2,13 +2,17 @@
 // No media relay. The durable store is private and serializes every room mutation.
 import {createLanBroker,SignalError} from './lan-signal.js';
 const operations=new Set(['start','join','host-poll','viewer-poll','offer','answer','ack','admission','rotate','remove','leave','stop','pause']);
-export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now}={}){
+export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now,pilotWindow=null}={}){
+ const trialMs=900000;
+ if(pilotWindow!==null&&(!Number.isSafeInteger(pilotWindow.start)||!Number.isSafeInteger(pilotWindow.end)||pilotWindow.end-pilotWindow.start<trialMs||pilotWindow.end-pilotWindow.start>1800000))throw Error('Invalid pilot window');
+ const windowOpen=t=>pilotWindow===null||(t>=pilotWindow.start&&t<pilotWindow.end);
+ const canStart=t=>pilotWindow===null||t+trialMs<=pilotWindow.end;
  if(enabled&&(origin!=='https://sosayouth.github.io'||! /^[a-f0-9]{64}$/.test(hostKey??'')||(typeof store?.run!=='function'||typeof store?.probe!=='function')))throw Error('Invalid SHARE web signal configuration');
  return async req=>{
   const allowed=req.headers.get('Origin')===origin&&!!origin;
   const cors=allowed?{'Access-Control-Allow-Origin':origin,Vary:'Origin'}:{};
   const send=(status,body)=>Response.json(body,{status,headers:{...cors,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-  if(!enabled)return send(503,{error:'SHARE web mode disabled'});
+  if(!enabled||!windowOpen(now()))return send(503,{error:'SHARE web mode disabled'});
   if(!allowed)return send(403,{error:'Origin denied'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type, apikey, authorization','Access-Control-Max-Age':'300'}});
   if(req.method!=='POST'||!/^application\/json(?:;.*)?$/i.test(req.headers.get('Content-Type')??''))return send(400,{error:'JSON POST required'});
@@ -27,9 +31,11 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
    return send(200,{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:3,maxMinutes:15,relay:false});
   }
   if(!operations.has(data.op))return send(400,{error:'Invalid operation'});
+  if(data.op==='start'&&!canStart(now()))return send(503,{error:'시험 운영시간 종료 임박'});
   try{
    const result=await store.run(async record=>{
     const t=now();
+    if(!windowOpen(t)||(data.op==='start'&&!canStart(t)))return {record:record??{},result:{status:503,body:{error:'시험 운영시간 종료'}}};
     const sameWindow=Number.isFinite(record?.windowStart)&&t-record.windowStart<60000&&t>=record.windowStart;
     const windowStart=sameWindow?record.windowStart:t;
     let calls=sameWindow?(record.calls??0):0,denied=sameWindow?(record.denied??0):0;
