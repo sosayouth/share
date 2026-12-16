@@ -23,13 +23,13 @@
     },
     {
       "path": "join-display.html",
-      "bytes": 1435,
-      "sha256": "5a4bfd13ee45578bbf90e3981728a835efa43ea10340ae61206c963eaa0c552a"
+      "bytes": 1469,
+      "sha256": "0c97e3a14e46218d172894ab9ae000d28b3cb762fef56bfe92d99e4caa780198"
     },
     {
       "path": "lan.html",
-      "bytes": 12369,
-      "sha256": "a1f403e6ee9c36f6d67f5a5acb3afdccb02549fab66f2676de9dfcfdf1274d22"
+      "bytes": 13116,
+      "sha256": "5c440a09a3305c542332be414b1d613938aca5b1f6624d37ac07742232b8ec8b"
     },
     {
       "path": "src/connection-check.js",
@@ -63,23 +63,23 @@
     },
     {
       "path": "src/invite-qr.js",
-      "bytes": 1156,
-      "sha256": "bcb2b00ac1d3fa2502b5c753dff8b2e1f48278d6397ed1e027aa78b3ab2d886d"
+      "bytes": 1197,
+      "sha256": "907bb5b56a888a63ad6572c4521fec85fd719c36ea943181db342b22140d8e92"
     },
     {
       "path": "src/join-display-window.js",
-      "bytes": 3261,
-      "sha256": "ffb6a87a94657d967bfa818b2366fc507ceaabc1043fd80f83d1f2c357af4ca3"
+      "bytes": 3421,
+      "sha256": "311a69b50d4d4d03c45f3ac3d616c26b92b84df6e69c698d83c3374cef7544c6"
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 12655,
-      "sha256": "f1135a75ace5b3bb1562b28cdaad8f19af9c5198884c1a205d9345846c8171f3"
+      "bytes": 12767,
+      "sha256": "1267d8d89f97bb913392bd4a2073e3ff6e440870efcac362b25a5ec8fbb8eddf"
     },
     {
       "path": "src/lan.js",
-      "bytes": 40244,
-      "sha256": "ccbc196e0333312761480e55158d9188c10cad23e65bf12dfe30824b5fc3bf0d"
+      "bytes": 41282,
+      "sha256": "c3e246e0f602ae1ab091665602c8ddeabb56d4793a1862ccf4897178a5581aef"
     },
     {
       "path": "src/peer-monitor.js",
@@ -98,8 +98,8 @@
     },
     {
       "path": "src/readiness.js",
-      "bytes": 1556,
-      "sha256": "30182f756c92354782a542269568a652e4e39e97aedcb38a144f192ecf31702c"
+      "bytes": 1625,
+      "sha256": "a46808141d3563ad67bfbf13d7c2b456b5aab8e17d896643bcee810fc33c3e21"
     },
     {
       "path": "src/web-config.js",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "web-30x4h-presenter-pin-qr-handoff-r2",
+  "designRevision": "share-root-custom-code-v26",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }

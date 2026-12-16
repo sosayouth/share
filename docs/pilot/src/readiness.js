@@ -2,7 +2,7 @@
 export function assessReadiness({secure,peer,capture,qr,health}={}){
  const valid=health?.format==='SHARE_HEALTH_V1'&&/^\d+\.\d+\.\d+$/.test(health.version??'')&&['loopback','https'].includes(health.mode)&&((health.maxViewers===3&&health.maxMinutes===15)||(health.mode==='https'&&health.maxViewers===30&&health.maxMinutes===240))&&health.relay===false;
  const mode=valid?health.mode:'unknown';
- return {format:'SHARE_READINESS_V1',server:valid?'ok':'unavailable',version:valid?health.version:null,mode,presenterAuth:valid&&health.presenterAuth==='pin6'?'pin6':'key64',maxViewers:valid?health.maxViewers:null,maxMinutes:valid?health.maxMinutes:null,secure:secure===true,webRTC:peer===true,screenCapture:capture===true,qr:qr===true,viewerReady:valid&&secure===true&&peer===true,hostReady:valid&&secure===true&&peer===true&&capture===true,otherDevicePossible:mode==='https',actualMediaVerified:false};
+ return {format:'SHARE_READINESS_V1',server:valid?'ok':'unavailable',version:valid?health.version:null,mode,customParticipationCode:valid&&health.customParticipationCode===true,presenterAuth:valid&&health.presenterAuth==='pin6'?'pin6':'key64',maxViewers:valid?health.maxViewers:null,maxMinutes:valid?health.maxMinutes:null,secure:secure===true,webRTC:peer===true,screenCapture:capture===true,qr:qr===true,viewerReady:valid&&secure===true&&peer===true,hostReady:valid&&secure===true&&peer===true&&capture===true,otherDevicePossible:mode==='https',actualMediaVerified:false};
 }
 export async function checkReadiness({transport=fetch}={}){
  let health=null,qr=false;

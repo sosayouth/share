@@ -1,7 +1,7 @@
 // No remote QR API: encode the same-origin invite entirely on the device.
 export function validateQrInvite(link,origin){
  const u=new URL(link),b=new URL(origin),h=new URLSearchParams(u.hash.slice(1));
- if(u.origin!==b.origin||u.pathname!=='/share/pilot/lan.html'||u.search||u.username||u.password||!/^room=[a-f0-9]{32}$/.test(u.hash.slice(1))||!h.get('room')||u.href.length>512)throw Error('유효한 참여 링크가 아닙니다.');
+ if(u.origin!==b.origin||!['/share/','/share/index.html','/share/pilot/lan.html'].includes(u.pathname)||u.search||u.username||u.password||!/^room=[a-f0-9]{32}$/.test(u.hash.slice(1))||!h.get('room')||u.href.length>512)throw Error('유효한 참여 링크가 아닙니다.');
  return u.href;
 }
 export function qrMatrix(factory,link,origin){

@@ -5,8 +5,8 @@ import {pollWithRecovery} from './poll-recovery.js?v=25r1';
 export function makeLanApi({transport=fetch}={}){
  return async (op,fields={})=>{const r=await transport('./api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...fields}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok){let d;try{d=await r.json();}catch{}const e=Error(typeof d?.error==='string'?d.error:'신호 서버 오류');e.status=r.status;throw e;}return r.json();};
 }
-export function localInvite(origin,code){if(!/^[a-f0-9]{32}$/.test(code))throw Error('참여코드 오류');const u=new URL('/share/pilot/lan.html',origin);u.hash='room='+code;return u.href;}
-export function readLocalInvite(raw,origin){if(typeof raw!=='string'||raw.length>512)return null;if(/^[a-f0-9]{32}$/.test(raw))return raw;try{const u=new URL(raw,origin),b=new URL(origin);return u.origin===b.origin&&u.pathname==='/share/pilot/lan.html'&&!u.search&&!u.username&&!u.password&&/^#room=[a-f0-9]{32}$/.test(u.hash)?u.hash.slice(6):null;}catch{return null;}}
+export function localInvite(origin,code){if(!/^[a-f0-9]{32}$/.test(code))throw Error('참여코드 오류');const u=new URL('/share/',origin);u.hash='room='+code;return u.href;}
+export function readLocalInvite(raw,origin){if(typeof raw!=='string'||raw.length>512)return null;if(/^(?:\d{6}|[a-f0-9]{32})$/.test(raw))return raw;try{const u=new URL(raw,origin),b=new URL(origin);return u.origin===b.origin&&['/share/','/share/index.html','/share/pilot/lan.html'].includes(u.pathname)&&!u.search&&!u.username&&!u.password&&/^#room=[a-f0-9]{32}$/.test(u.hash)?u.hash.slice(6):null;}catch{return null;}}
 // Safe, fixed guidance; never echo server bodies or retain an invite for automatic replay.
 export function viewerJoinHint(status){return ({403:'신규 참여가 잠겨 있거나 허용되지 않습니다. 발표자에게 참여 허용을 요청하세요.',404:'공유방 또는 참여 링크를 찾을 수 없습니다. 발표자의 최신 링크를 확인하세요.',409:'수신 정원이 찼거나 공유 상태가 변경되었습니다. 발표자에게 확인하세요.',429:'참여 요청 제한에 도달했습니다. 반복 요청하지 말고 발표자에게 확인하세요.'})[status]??'참여 실패 · 발표자의 최신 링크와 기관 네트워크를 확인하세요.';}
 // Fixed public-facing error messages: no server response bodies, URLs, tokens or key material.
@@ -58,9 +58,9 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
   emit();
  }
  function schedule(){if(stopped)return;const steady=locked&&[...remote.values()].every(v=>v==='active');timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),()=>{void stop('신호 연결 종료');});},steady?steadyInterval:interval);}
- async function start(key){
+ async function start(key,participationCode){
   try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,maxViewers,maxMinutes,onChange:emit,onEnd:()=>{if(!stopped)void stop();}});
-   const d=await enqueue(async()=>{const v=await api('start',{key});token=v.token;if(v.limit!==maxViewers||!Number.isFinite(v.expires))throw Error('공유 정책이 변경되었습니다. 다시 점검하세요.');if(!validTrialId(v.trialId))throw Error('시험 번호 확인 실패');trialId=v.trialId;expires=v.expires;locked=v.locked===true;check();return v;});
+   const d=await enqueue(async()=>{const v=await api('start',{key,...(participationCode===undefined?{}:{participationCode})});token=v.token;if(v.limit!==maxViewers||!Number.isFinite(v.expires))throw Error('공유 정책이 변경되었습니다. 다시 점검하세요.');if(!validTrialId(v.trialId))throw Error('시험 번호 확인 실패');trialId=v.trialId;expires=v.expires;locked=v.locked===true;check();return v;});
    schedule();monitor=setInterval(()=>{if(!stopped)void group.sample();},3000);emit();return d;
   }catch(e){await stop();throw e;}
  }

@@ -1,8 +1,8 @@
-import {validateQrInvite,qrMatrix,drawQr} from './invite-qr.js';
+import {validateQrInvite,qrMatrix,drawQr} from './invite-qr.js?v=26';
 const $=id=>document.getElementById(id),openerRef=window.opener;
 let lease=0,deadline=0,rev=0,qrLink=null,qrFailed=false;
 function clear(){rev++;qrLink=null;qrFailed=false;$('projector-url').textContent='';const c=$('projector-qr');c.width=c.height=0;c.hidden=true;$('projector-content').hidden=true;}
-function invalidate(){clear();lease=deadline=0;$('projector-state').textContent='참여 안내 종료 또는 연결 미확인';$('projector-count').textContent='';$('projector-note').textContent='발표자에게 최신 안내를 요청하세요.';}
+function invalidate(){clear();lease=deadline=0;$('projector-state').textContent='참여 안내 종료 또는 연결 미확인';$('projector-count').textContent='';$('projector-code').textContent='';$('projector-note').textContent='발표자에게 최신 안내를 요청하세요.';}
 function active(){return Date.now()<lease&&Date.now()<deadline&&!openerRef?.closed;}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||!openerRef||e.source!==openerRef||e.data?.type!=='SHARE_JOIN_DISPLAY_V1')return;
@@ -13,7 +13,7 @@ window.addEventListener('message',e=>{
  $('projector-state').textContent=typeof d.status==='string'?d.status:'참여 안내 확인 중';
  $('projector-note').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'한 PC 전용 시험 · 다른 기기는 접속할 수 없습니다.':'승인된 기관 네트워크에서만 참여하세요.';
  const max=[3,30].includes(d.maxViewers)?d.maxViewers:3;
- $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=max?d.count+'명 연결 · 최대 '+max+'명':'연결 인원 확인 중';
+ $('projector-count').textContent=Number.isInteger(d.count)&&d.count>=0&&d.count<=max?d.count+'명 연결 · 최대 '+max+'명':'연결 인원 확인 중';$('projector-code').textContent=d.link&&/^\d{6}$/.test(d.participationCode??'')?'참여 코드 '+d.participationCode:'';
  if(!d.link||!['url','qr','both'].includes(d.mode)){clear();return;}
  let link;try{link=validateQrInvite(d.link,location.origin);}catch{clear();return;}
  const wantQr=d.mode!=='url',wantUrl=d.mode!=='qr';
