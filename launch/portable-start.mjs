@@ -2,16 +2,21 @@ import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {verifyRelease} from './preflight.mjs';
 import {makeLanServer} from './server/lan.js';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {lstat} from 'node:fs/promises';
 import {createServer} from 'node:net';
-import {promptLan,candidates,loadLanProfile} from './network-setup.mjs';
+import {promptLan,candidates,loadLanProfile,validateProfile} from './network-setup.mjs';
 let origin='http://127.0.0.1:8788',bind='127.0.0.1',tls;
 let server,closing=false;
 try{
  if(process.platform!=='win32'||process.arch!=='x64'||process.version!=='v22.24.0')throw Error('Windows x64 bundled runtime required');
  await verifyRelease(new URL('./',import.meta.url));
+ if(process.argv.includes('--lan-validate-input')){
+  let raw='';for await(const chunk of process.stdin){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw)>8192)throw Error('LAN profile input too large.');}
+  const checked=await validateProfile(JSON.parse(raw.replace(/^\uFEFF/,'')),{base:dirname(fileURLToPath(new URL('../LAN_PROFILE.json',import.meta.url)))});
+  console.log('SHARE_LAN_PROFILE_VALID '+checked.origin);process.exit(0);
+ }
  if(process.argv.includes('--lan-check')){console.log('SHARE_LAN_CANDIDATES '+JSON.stringify(candidates()));process.exit(0);}
  const diagnose=process.argv.includes('--lan-ready'),lan=diagnose||process.argv.includes('--lan');
  if(lan){const profile=fileURLToPath(new URL('../LAN_PROFILE.json',import.meta.url));let exists=false;try{const st=await lstat(profile);if(!st.isFile()||st.isSymbolicLink())throw Error('LAN profile must be a regular file');exists=true;}catch(e){if(e.code!=='ENOENT')throw e;}if(exists){console.log('Validating institution-managed LAN profile...');({origin,bind,tls}=await loadLanProfile(profile));}else{if(diagnose)throw Error('LAN_PROFILE.json missing. Ask IT to configure the approved network and TLS files.');({origin,bind,tls}=await promptLan());}}
