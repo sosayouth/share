@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 let session=null,run=0,busy=false,role=null,hostState=null,controlBusy=false,lastReport=null,previousReport=null,qrVisible=true,qrRevision=0,viewerStatsAt=null,viewerAdvancedAt=null,viewerFrames=null,viewerConnected=false,closingUi=false;
 let diagnosticMetrics=null,signalRecovering=false;
 let launchKey=null,launchPending=false,launchFailed=false;
-let mobileFocusPending=false,pauseBusy=false,senderPaused=false;
+let mobileFocusPending=false,pauseBusy=false,senderPaused=false,sourceBusy=false;
 let joinMode='both',joinDisplayRevision=0,joinQrLink=null,joinQrFailed=false,projector=null;
 const secure=()=>isSecureContext&&!!window.RTCPeerConnection;
 const local=()=>location.protocol==='https:'||['127.0.0.1','localhost'].includes(location.hostname);
@@ -37,7 +37,8 @@ function renderSessionGuide(){
 function refresh(){
  renderSessionGuide();
  const hostActive=role==='host'&&!!session&&!!$('invite').value,paused=hostActive&&hostState?.paused===true;
- $('host-pause').hidden=!hostActive;$('host-pause').disabled=!hostActive||closingUi||pauseBusy;$('host-pause').textContent=pauseBusy?'송출 변경 중…':paused?'송출 재개':'송출 일시정지';$('host-pause').setAttribute('aria-pressed',String(paused));$('host-pause-note').hidden=!paused;
+ $('host-switch').hidden=!hostActive;$('host-switch').disabled=!hostActive||closingUi||pauseBusy||sourceBusy||!navigator.mediaDevices?.getDisplayMedia;$('host-switch').textContent=sourceBusy?'화면 선택 중…':'공유 화면 변경';
+ $('host-pause').hidden=!hostActive;$('host-pause').disabled=!hostActive||closingUi||pauseBusy||sourceBusy;$('host-pause').textContent=pauseBusy?'송출 변경 중…':paused?'송출 재개':'송출 일시정지';$('host-pause').setAttribute('aria-pressed',String(paused));$('host-pause-note').hidden=!paused;
  $('quality-info').textContent=qualityText($('quality').value,3)+($('quality').value==='detail'?' · H.264 지원 시 요청, 연결 불가 시 표준 품질로 새 시험':'');
  $('host').disabled=busy||launchPending||!secure()||!local()||!navigator.mediaDevices?.getDisplayMedia;$('join').disabled=busy||launchPending||!secure()||!local();
  $('quality').disabled=$('adaptive').disabled=busy;$('lock-joins').disabled=controlBusy||role!=='host'||!hostState;$('rotate').disabled=$('lock-joins').disabled;$('copy').disabled=role!=='host'||!$('invite').value;$('qr-toggle').disabled=$('copy').disabled;$('qr-toggle').textContent=qrVisible?'QR 숨기기':'QR 표시';$('qr-toggle').setAttribute('aria-pressed',String(qrVisible));
@@ -89,7 +90,7 @@ function hideQr(){qrRevision++;const c=$('invite-qr');c.width=c.height=0;c.hidde
 async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
 function recovery(v){signalRecovering=!!v;$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';renderDiagnostics();renderJoinDisplay();}
 function renderSenderPause(value){if(senderPaused===value)return;senderPaused=value;document.body.dataset.senderPaused=String(value);$('sender-paused-note').hidden=!value;if(value)clearFreeze();renderViewerHealth();viewerControls();}
-function reset(){renderSenderPause(false);pauseBusy=false;mobileFocusPending=false;delete document.body.dataset.invited;closeProjector();closeJoinDisplay();for(const id of ['quality-details','environment-details','viewer-technical','host-technical','report-details'])$(id).open=false;diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
+function reset(){renderSenderPause(false);sourceBusy=false;pauseBusy=false;mobileFocusPending=false;delete document.body.dataset.invited;closeProjector();closeJoinDisplay();for(const id of ['quality-details','environment-details','viewer-technical','host-technical','report-details'])$(id).open=false;diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}
 function lock(r){for(const id of ['quality-details','environment-details','report-details'])$(id).open=false;diagnosticMetrics=null;busy=true;role=r;previousReport=retainEndedReport(previousReport,lastReport);lastReport=null;$('report-status').textContent='';$('rejoin-guide').hidden=true;$('stop').disabled=false;refresh();}
 const api=makeLanApi();
 function renderSummary(slots){const s=summarizeHostSlots(slots);$('host-connected').textContent=s.connected+'명';$('host-pending').textContent=s.pending+'명';$('host-other').textContent=s.other+'명';$('host-bandwidth').textContent=s.sendKbps===null?'미측정':(s.sendKbps/1000).toFixed(2)+' Mbps';$('host-measured').textContent=s.measured+'/'+s.connected+'명';$('host-rtt').textContent=s.maxRttMs===null?'미측정':s.maxRttMs+' ms ('+s.rttMeasured+'/'+s.connected+'명)';$('host-cap').textContent=s.capKbps===null?'미측정':(s.capKbps/1000).toFixed(2)+' Mbps ('+s.capMeasured+'/'+s.connected+'명)';}
@@ -116,6 +117,17 @@ $('rotate').onclick=()=>void command(async s=>{const current=run,code=await s.ro
 $('qr-toggle').onclick=()=>{if(role!=='host'||!$('invite').value)return;qrVisible=!qrVisible;if(qrVisible)void showQr();else hideQr();refresh();};
 $('copy').onclick=async()=>{const current=run,link=$('invite').value;if(role!=='host'||!link)return;try{await navigator.clipboard.writeText(link);if(current===run&&role==='host')say('참여 링크 복사 완료');}catch{if(current===run&&role==='host'){$('invite').select();say('선택된 링크를 직접 복사하세요.');}}};
 $('focus-view').onclick=()=>{mobileFocusPending=false;focusView(!document.body.classList.contains('lan-focus'));};
+$('host-switch').onclick=async()=>{
+ if($('host-switch').disabled||role!=='host'||!session)return;
+ const current=run,s=session,quality=$('quality').value;let next;sourceBusy=true;refresh();
+ try{
+  next=await navigator.mediaDevices.getDisplayMedia(captureOptions(quality));
+  if(current!==run||session!==s){next.getTracks().forEach(t=>t.stop());return;}
+  await s.replaceSource(next);
+  if(current===run&&session===s){$('video').srcObject=next;say(hostState?.paused?'공유 화면 변경 완료 · 송출 재개 시 표시':'공유 화면 변경 완료 · 기존 수신자 연결 확인');}
+ }catch(e){next?.getTracks().forEach(t=>t.stop());if(current===run&&session===s)say(e?.name==='NotAllowedError'?'화면 변경 취소 · 기존 공유 유지':'화면 변경 실패: '+e.message);}
+ finally{if(current===run&&session===s){sourceBusy=false;refresh();}}
+};
 $('host-pause').onclick=async()=>{if($('host-pause').disabled||role!=='host'||!session)return;const current=run,s=session;pauseBusy=true;refresh();try{const paused=await s.setPaused(hostState?.paused!==true);if(current===run&&session===s)say(paused?'송출 일시정지 · 기존 연결 유지':'송출 재개 · 수신 상태 확인');}catch(e){if(current===run&&session===s)say(e.message);}finally{if(current===run&&session===s){pauseBusy=false;refresh();}}};
 $('stop').onclick=()=>void stop();$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen();}catch{if(role==='viewer'){focusView(true);say('전체 화면 미지원 · 영상 집중 모드');}else say('전체 화면 미지원');}};
 $('video').onloadeddata=()=>{renderSessionGuide();if(role==='viewer'&&$('video').videoWidth>0){session?.markVideo?.();viewerControls();if(mobileFocusPending){mobileFocusPending=false;focusView(true);}}};
