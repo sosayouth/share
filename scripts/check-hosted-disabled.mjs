@@ -18,12 +18,3 @@ const mixed=await request({apikey:publishable,Authorization:'Bearer '+anon});
 assert.equal(mixed.status,503,'Browser header combination gateway/runtime mismatch');
 assert.equal((await mixed.json()).error,'SHARE web mode disabled');
 console.log('SHARE_HOSTED_STAGING_CHECK '+JSON.stringify({gatewayDenied:true,legacyRuntimeDisabled:true,mixedRuntimeDisabled:true,actualMediaVerified:false}));
-
-if(Date.now()<Date.parse('2026-12-16T07:30:00Z')){
- const r=await request({apikey:publishable,Authorization:'Bearer '+anon,'X-SHARE-Staging-Probe':'lifecycle-v1'});
- const b=await r.json();
- const stages=['mode','config','connect','scope','start','join','pause','privacy','stop','rollback','pass'];
- const stage=b?.format==='SHARE_LIFECYCLE_V1'&&stages.includes(b.stage)?b.stage:'probe-not-served';
- console.log('SHARE_LIFECYCLE_V1 '+JSON.stringify({status:r.status,stage}));
- assert.equal(stage,'pass','Live synthetic lifecycle with rollback');
-}
