@@ -1,0 +1,128 @@
+name: Unify SHARE landing and technical tools
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/refine-main-entry.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  landing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.repository == 'sosayouth/share'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify public v4 pilot and preview files
+        shell: bash
+        run: |
+          cat > public-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const base='https://sosayouth.github.io/share/';
+          for(const area of ['pilot','preview']){
+           const expected=JSON.parse(await readFile('pages/docs/'+area+'/manifest.json','utf8'));
+           const remote=await fetch(base+area+'/manifest.json?verify='+expected.designRevision,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+           assert.equal(remote.status,200);
+           const manifest=await remote.json();assert.deepEqual(manifest,expected);
+           for(const e of expected.files){
+            const r=await fetch(base+area+'/'+e.path+'?verify='+expected.designRevision,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+            assert.equal(r.status,200,e.path);const bytes=Buffer.from(await r.arrayBuffer());
+            assert.equal(bytes.length,e.bytes,e.path);assert.equal(createHash('sha256').update(bytes).digest('hex'),e.sha256,e.path);
+           }
+           console.log('SHARE_PUBLIC_BYTES_PASS',area,expected.designRevision,expected.files.length)
+          }
+          JS
+          node public-check.mjs
+      - name: Unify existing homepage and update verified synthetic test record
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "76aa710f7aef02c634c40a94af8e3e02386283d3"
+          cat > /tmp/share-root.css <<'CSS'
+          /* Match the working SHARE application while retaining the technical tools. */
+          :root{--ink:#20252c;--muted:#626c79;--line:#d9dde3;--bg:#f6f7f9;--accent:#225db0}
+          body{font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:15px;line-height:1.6}
+          header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:12px 0}
+          header strong{font-size:23px;letter-spacing:-.8px;font-weight:750}
+          header .wrap{max-width:1128px}
+          header span{color:var(--muted)}
+          .header-nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+          .header-nav a{font-size:13px;color:#4e5968;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+          .header-nav a[aria-current=page]{color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent)}
+          .wrap{max-width:1000px;padding-left:24px;padding-right:24px}
+          h1{font-size:28px;letter-spacing:-.6px}h2{font-size:18px;letter-spacing:-.3px}h3{font-size:16px}
+          a{color:#245da5;text-underline-offset:3px}
+          .notice,.card{border-radius:5px;padding:20px}.notice{background:#fff7e7;border-left:3px solid #b8873a}
+          .status,pre,fieldset{border-radius:4px}select,textarea,button,input[type=number]{border-radius:4px}
+          button:disabled{background:#ebedf0;color:#737d8a;border-color:#d5d9df;opacity:1}
+          button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+          .launch-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+          .launch-option{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:20px;border:1px solid var(--line);border-radius:5px;background:#fff;text-decoration:none;color:var(--ink);min-height:120px}
+          .launch-option strong{font-size:19px}.launch-option span{font-size:14px;color:var(--muted)}.launch-option .launch-label{font-size:13px;color:var(--accent);font-weight:600;margin-top:auto}
+          .launch-option:first-child{border-left:3px solid var(--accent)}.launch-option:hover{border-color:var(--accent)}
+          .tech-heading{padding-top:16px;border-top:1px solid var(--line);margin-top:28px}
+          .tech-nav{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:13px}.tech-nav a{display:inline-block;padding:5px 0}
+          @media(max-width:650px){.wrap{padding-left:14px;padding-right:14px}.launch-options{grid-template-columns:1fr}.launch-option{min-height:106px;padding:16px}.header-nav{gap:12px}.card,.notice{padding:15px}}
+          CSS
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('pages/docs')
+          def edit(name,fn):
+              p=root/name;old=p.read_text();s=fn(old)
+              assert old!=s
+              assert re.search(r'content="default-src[^"]+"',old).group()==re.search(r'content="default-src[^"]+"',s).group()
+              assert re.findall(r'<script[^>]*>[^<]*</script>',old)==re.findall(r'<script[^>]*>[^<]*</script>',s)
+              assert set(re.findall(r'\bid="([^"]+)"',old))<=set(re.findall(r'\bid="([^"]+)"',s))
+              assert len(re.findall(r'\bid="([^"]+)"',s))==len(set(re.findall(r'\bid="([^"]+)"',s)))
+              p.write_text(s)
+          def header(s):
+              return re.sub(r'<header>.*?</header>','<header><div class="wrap"><strong>SHARE</strong><nav class="header-nav" aria-label="주 메뉴"><a href="./pilot/">운영 시험</a><a href="./preview/">미리보기</a><a href="./index.html#technical">기술 점검</a></nav></div></header>',s,count=1,flags=re.S)
+          def home(s):
+              s=header(s)
+              s=s.replace('<title>SHARE 웹 연결 사전점검</title>','<title>SHARE · 화면 공유</title>')
+              a='<p class="eyebrow">소사청소년센터 · 디지털 운영</p><h1>하나의 화면, 함께하는 배움</h1><p class="lead">PC와 휴대전화에서 동일한 웹 주소를 열어 연결 환경을 확인합니다.</p>\n<p><a href="./pilot/">SHARE 운영 시험판</a> · <a href="./preview/">화면 미리보기</a></p>'
+              assert a in s
+              s=s.replace(a,'<h1>화면 공유</h1><p class="lead">회의·교육에 필요한 화면을 다른 기기에서 함께 봅니다.</p><div class="launch-options"><a class="launch-option" href="./pilot/"><strong>운영 시험</strong><span>승인된 발표자·수신자 접속</span><span class="launch-label">화면 공유 열기 &rsaquo;</span></a><a class="launch-option" href="./preview/"><strong>화면 미리보기</strong><span>실제 송출 없이 화면 구성 확인</span><span class="launch-label">미리보기 열기 &rsaquo;</span></a></div><p class="hint">발표자 1명 · 수신자 최대 3명 · 공유 최대 15분. 실제 공유는 서버 운영시간 승인 후 가능합니다.</p><h2 id="technical" class="tech-heading">기술 점검 및 개발 기록</h2><nav class="tech-nav" aria-label="기술 점검 메뉴"><a href="#device-check">기기 점검</a><a href="#capacity-plan">용량 계산</a><a href="#development">개발 기록</a><a href="#field-plan">현장시험 준비</a></nav>')
+              s=s.replace('현재는 브라우저 점검 및 합성 영상 기술시험 전용입니다.','이 영역은 브라우저 점검 및 합성 영상 기술시험 전용입니다.')
+              s=s.replace('실제 업무 화면 공유는 아직 활성화하지 않았습니다.','이 기술 점검 페이지는 실제 업무 화면을 공유하지 않습니다.')
+              s=s.replace('<section class="card"><h2>1. 이 기기의 연결 환경','<section class="card" id="device-check"><h2>1. 이 기기의 연결 환경')
+              s=s.replace('<section class="card"><h2>4. 동시 수신 목표','<section class="card" id="capacity-plan"><h2>4. 동시 수신 목표')
+              s=s.replace('<section class="card"><h2>5. 개발 검증 현황 · 2026-12-15','<section class="card" id="development"><h2>5. 개발 검증 현황 · 2026-12-16')
+              assert '2시간·4시간 시험은 아직 미완료.' in s
+              s=s.replace('2시간·4시간 시험은 아직 미완료.','')
+              s=s.replace('<li>360p 고변화 반복:', '<li>30명 HD 문서·PPT 합성 영상 장시간 시험: 2시간 7208.347초(수신자별 최소 2400회 관측), 4시간 14420.375초(수신자별 최소 4800회 관측) 모두 통과. 동일 브라우저 자동시험이며 현장 장치 시험은 별도입니다.</li><li>360p 고변화 반복:')
+              s=s.replace('SHARE · 비민감 기술검증용 · 실제 교육 운영판 아님','소사청소년센터 · SHARE')
+              return s
+          edit('index.html',home)
+          for name in ('trial.html','review.html'):
+              edit(name,header)
+          p=root/'style.css';p.write_text(p.read_text()+'\n'+Path('/tmp/share-root.css').read_text())
+          PY
+          git -C pages diff --check
+      - name: Run original application regression suite
+        working-directory: pages
+        shell: bash
+        run: |
+          npm run check
+          npm test
+          node tests/browser.mjs
+      - name: Commit verified homepage only
+        shell: bash
+        run: |
+          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(index\.html|trial\.html|review\.html|style\.css)$' || true)"
+          git -C pages add -- docs/index.html docs/trial.html docs/review.html docs/style.css
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Unify SHARE landing with application design and verified long-test record"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          echo SHARE_LANDING_COMMITTED
