@@ -8,28 +8,28 @@
   "files": [
     {
       "path": "connection-check.html",
-      "bytes": 1833,
-      "sha256": "5479356f376a89b5e2542dde9ef3bb39ab8bc0387bbaba506cb7e786aad33487"
+      "bytes": 2043,
+      "sha256": "8a92a879f79a6ad0b4a1ce67301e8ea53398fccf931a9bacbf18d0ebafd3e3cc"
     },
     {
       "path": "field-review.html",
-      "bytes": 4918,
-      "sha256": "176d2052ddfd84a97b9cf6bcd962cab61d033ca33de0d916347aa9c42198cab7"
+      "bytes": 5128,
+      "sha256": "97ec2020862f1080a92c2c72008ca27e435f7d52c06fbc5c6de1a1403203dd0b"
     },
     {
       "path": "index.html",
-      "bytes": 1920,
-      "sha256": "3230469fd78052d668070249f08d2cee5c5ac7ca54f98b8f369f8a81ac7f3258"
+      "bytes": 2130,
+      "sha256": "c61afbbe6afc6c95e335dbaa013a61a232ba94d2407ebbe4b7188b8c5d75afed"
     },
     {
       "path": "join-display.html",
-      "bytes": 1491,
-      "sha256": "df220ba27764a12cb4455a81f9d5a8366104835a12a41f188c7818b380d7fd71"
+      "bytes": 1701,
+      "sha256": "e24a1d5f3dd3407318ef65f73ee4a1c09c48ecbbc68c79579958491fd0cad7df"
     },
     {
       "path": "lan.html",
-      "bytes": 14754,
-      "sha256": "b476d4780500027f59382d41cd3dd1a6d885b8f4767f15d3e4ff5eec208a28e0"
+      "bytes": 14964,
+      "sha256": "e1741f6e137ca0d5dab240995d8dcf6e2168e24df85d9e2012fbe341eba0cf5c"
     },
     {
       "path": "src/connection-check.js",
