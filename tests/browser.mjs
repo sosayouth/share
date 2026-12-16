@@ -47,10 +47,10 @@ const server=http.createServer(async(req,res)=>{const p=req.url==='/'?'index.htm
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
 const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function wd(method,path,data){const r=await fetch('http://127.0.0.1:9515'+path,{method,headers:{'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(20000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+(j.value?.error??r.status));return j.value;}
+async function wd(method,path,data){const r=await fetch('http://127.0.0.1:9515'+path,{method,headers:{'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+(j.value?.error??r.status));return j.value;}
 try{
  let ready=false;for(let i=0;i<40;i++){try{await wd('GET','/status');ready=true;break;}catch{await sleep(250);}}assert.ok(ready);
- const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio','--window-size=390,844']}}}});session=s.sessionId;
+ const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=390,844']}}}});session=s.sessionId;console.log('SHARE_REGRESSION_CHROME_READY');
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  const until=async(fn,ms=5000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(200);}throw Error('UI test timeout');};
  await wd('POST','/session/'+session+'/url',{url:origin+'/preview/lan.html'});
@@ -65,6 +65,11 @@ try{
  console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
+
+ assert.equal(await exec("return Array.from(document.querySelectorAll('.launch-option')).map(a=>a.getAttribute('href')).join(',')==='./pilot/,./preview/'&&document.querySelectorAll('.launch-option').length===2&&!!document.getElementById('technical')&&!!document.getElementById('development')"),true);
+ assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);
+ assert.match(await exec("return document.body.innerText"),/7208[.]347초/);assert.match(await exec("return document.body.innerText"),/14420[.]375초/);
+ console.log('SHARE_LANDING_LAYOUT_PASS');
  assert.match(await exec("return document.body.innerText"),/600[.]938[/]600[.]711[/]600[.]971[/]600[.]732초/);assert.match(await exec("return document.body.innerText"),/8회 통과/);assert.match(await exec("return document.body.innerText"),/4회 연속 통과/);assert.match(await exec("return document.body.innerText"),/1802[.]052초 통과/);assert.match(await exec("return document.body.innerText"),/120[.]146초 통과/);assert.match(await exec("return document.body.innerText"),/현장 소규모/);assert.match(await exec("return document.body.innerText"),/정규 운영: 30명·4시간 및 기관 승인/);
  await exec("const p=document.getElementById('content-profile');p.value='motion';p.dispatchEvent(new Event('change'));return true");assert.equal(await exec("return document.getElementById('capacity-rate').value"),'750');assert.match(await exec("return document.getElementById('capacity-result').textContent"),/27 Mbps/);await exec("const p=document.getElementById('capacity-rate');p.value='1500';p.dispatchEvent(new Event('change'));return true");assert.equal(await exec("return document.getElementById('content-profile').value"),'custom');
  const cap=await exec("return document.getElementById('capacity-result').textContent");assert.match(cap,/31명/);assert.match(cap,/7,440분/);assert.match(cap,/81 GB/);assert.match(cap,/45 Mbps/);assert.match(cap,/무료 한도 초과/);assert.match(cap,/미검증/);assert.match(cap,/54 Mbps/);assert.match(cap,/미측정/);await exec("const i=document.getElementById('capacity-uplink');i.value='50';i.dispatchEvent(new Event('input'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/계획 수치 미달/);await exec("const i=document.getElementById('capacity-uplink');i.value='100';i.dispatchEvent(new Event('input'));return true");assert.match(await exec("return document.getElementById('capacity-result').textContent"),/계획 수치 충족/);
