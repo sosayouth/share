@@ -1,0 +1,83 @@
+name: Publish isolated disabled SHARE preview
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/publish-disabled-preview.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: share-disabled-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.repository == 'sosayouth/share' && github.ref == 'refs/heads/https-web-rebuild' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Download exact verified 107th pilot candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: SHARE-web-pilot-candidate
+          run-id: 49738836469
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify original manifest and make strictly disabled preview
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, re
+          root=pathlib.Path('candidate')
+          manifest=json.loads((root/'manifest.json').read_text())
+          assert manifest['format']=='SHARE_WEB_PILOT_CANDIDATE_V1'
+          assert manifest['deploymentApproved'] is False and manifest['published'] is False
+          assert manifest['maxViewers']==3 and manifest['maxMinutes']==15
+          files=manifest['files']
+          assert len(files)==24
+          assert {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}=={e['path'] for e in files}|{'manifest.json'}
+          for e in files:
+              p=root/e['path']; b=p.read_bytes()
+              assert p.resolve().is_relative_to(root.resolve()) and not p.is_symlink()
+              assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          (root/'src/web-config.js').write_text("export const WEB_CONFIG=Object.freeze({enabled:false,endpoint:'',publishableKey:'',anonJwt:''});\n",encoding='utf-8')
+          for name in ['src/lan.js','src/lan-client.js','src/invite-qr.js','src/connection-check.js']:
+              p=root/name; s=p.read_text(encoding='utf-8')
+              assert '/share/' in s
+              s=s.replace('/share/lan.html','/share/preview/lan.html').replace('/share/connection-check.html','/share/preview/connection-check.html')
+              p.write_text(s,encoding='utf-8')
+          for p in root.glob('*.html'):
+              s=p.read_text(encoding='utf-8').replace("connect-src https://yopweozdrvhfiiqohkwe.supabase.co","connect-src 'none'")
+              p.write_text(s,encoding='utf-8')
+          (root/'index.html').write_text("""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 웹 시험판 미리보기</title><link rel="stylesheet" href="./style.css"></head><body><header><span class="brand">SHARE</span><span>미리보기 · 운영 비활성</span></header><main><h1>SHARE 웹 시험판</h1><p>107차 자동검증을 통과한 화면입니다. 최대 3명 · 최대 15분 제한 시험을 준비했습니다.</p><p>현재는 화면 구성과 기기 호환성 확인만 가능합니다. 발표자 키를 입력하지 마세요. 실제 신호 서버 연결 및 화면 송출은 차단되어 있습니다.</p><p><a href="./connection-check.html">기기 환경 점검</a></p><p><a href="./lan.html">발표자·수신자 화면 미리보기</a></p><p><a href="../">기존 SHARE 홈페이지</a></p></main></body></html>""",encoding='utf-8')
+          for p in root.rglob('*'):
+              if p.is_file() and p.name!='manifest.json':
+                  assert not re.search(r'postgres(?:ql)?://[^\s"\x27]+@|sb_secret_[A-Za-z0-9_-]{16,}|SCRAM-SHA-256\$4096:',p.read_text(encoding='utf-8'))
+          for p in root.glob('*.html'):
+              assert "connect-src 'none'" in p.read_text(encoding='utf-8')
+          assert 'enabled:false' in (root/'src/web-config.js').read_text()
+          assert 'webReady' in (root/'src/lan.js').read_text()
+          new=[{'path':p.relative_to(root).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(root.rglob('*')) if p.is_file() and p.name!='manifest.json']
+          (root/'manifest.json').write_text(json.dumps({'format':'SHARE_DISABLED_PREVIEW_V1','sourceRun':107,'sourceArtifact':16969969525,'enabled':False,'networkAllowed':False,'files':new},indent=2)+'\n')
+          print('SHARE_DISABLED_PREVIEW_VALIDATED',len(new))
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+          persist-credentials: true
+      - name: Add preview only; preserve original site
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "d0e3b2f09c49c69b91f66598d3a1877e3d78e874"
+          test ! -e pages/docs/preview
+          mkdir -p pages/docs/preview
+          cp -R candidate/. pages/docs/preview/
+          git -C pages add -- docs/preview
+          test "$(git -C pages diff --cached --name-only | wc -l)" -eq 25
+          test -z "$(git -C pages diff --cached --name-only | grep -v '^docs/preview/' || true)"
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Add isolated disabled SHARE preview from verified run 107"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          git -C pages rev-parse HEAD
+          echo SHARE_DISABLED_PREVIEW_COMMITTED
