@@ -1,0 +1,129 @@
+{
+  "format": "SHARE_DISABLED_PREVIEW_V1",
+  "sourceRun": 107,
+  "sourceArtifact": 16969969525,
+  "enabled": false,
+  "networkAllowed": false,
+  "files": [
+    {
+      "path": "connection-check.html",
+      "bytes": 1401,
+      "sha256": "bc60464aab047ec5ede6a4fc4ace412235970ff6be64dcfa176cd764e75dba58"
+    },
+    {
+      "path": "field-review.html",
+      "bytes": 3323,
+      "sha256": "f2d5d469f0bf917a62fe8825a1672da821013f4874875c8f903f8e1d454f868c"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1108,
+      "sha256": "d346f340a68cc18734b84ed1a435d0a40d187fee9fa0dc4264579f05a0c7c91f"
+    },
+    {
+      "path": "join-display.html",
+      "bytes": 1413,
+      "sha256": "1bcbad4c6efd4edca9106f4f4d060b3c204334ba84044ddc32646e625b4f030b"
+    },
+    {
+      "path": "lan.html",
+      "bytes": 11285,
+      "sha256": "a84ed031f8842f3d35d50c32274e1ac3fe2dfd26012ec7adf5056f6f903098e1"
+    },
+    {
+      "path": "src/connection-check.js",
+      "bytes": 1444,
+      "sha256": "409f015d946897e1cda793d535a7fe78e560944a7b58d3bcc00ca70662ed37ec"
+    },
+    {
+      "path": "src/direct-group.js",
+      "bytes": 9846,
+      "sha256": "c24aed403acede5fd6f548ef94669800e2bcbb04d88c5ecdbb81b7caba8fa80e"
+    },
+    {
+      "path": "src/direct-protocol.js",
+      "bytes": 3068,
+      "sha256": "7ac37e0acec2d08591c82735e80ea7cb6cb8d567670c8d8127039e1eb7ff8eb9"
+    },
+    {
+      "path": "src/field-diagnostics.js",
+      "bytes": 4442,
+      "sha256": "f399c27697608a965ca6c31ee8120442658fa6d6b116112b302320f2ae0c8de6"
+    },
+    {
+      "path": "src/field-review-ui.js",
+      "bytes": 5652,
+      "sha256": "603353e2f7d57d40098f13029a632876f14545f15a8017b15670d3c3da34f2f9"
+    },
+    {
+      "path": "src/field-review.js",
+      "bytes": 6710,
+      "sha256": "d3e9913f927fc5f559aca208faff3b273f4a243dc6e41d289cb132cc89b69a95"
+    },
+    {
+      "path": "src/invite-qr.js",
+      "bytes": 1158,
+      "sha256": "eb5b62ad96e0dca838edb9d0eb79642a267b11461b39bad51be3ec0a1892e0da"
+    },
+    {
+      "path": "src/join-display-window.js",
+      "bytes": 3196,
+      "sha256": "0d1b1f670ff43a892b9ddb9ad59ee7191722df90e83c0922d715bd8f75e2021a"
+    },
+    {
+      "path": "src/lan-client.js",
+      "bytes": 10670,
+      "sha256": "c90ac5fb3bed0b71cabcebbd20cc5f1c2aa672b3960e08f16415971e82ef3955"
+    },
+    {
+      "path": "src/lan.js",
+      "bytes": 35042,
+      "sha256": "26ed51efa262e7e666b3a963ba92d45ab97b7b3596f97ea7008d672af9964f20"
+    },
+    {
+      "path": "src/peer-monitor.js",
+      "bytes": 6561,
+      "sha256": "0e5a1138745f6cf57bd53c7b7820c85cdd3473c4903a99290b095ccb3c028d43"
+    },
+    {
+      "path": "src/poll-recovery.js",
+      "bytes": 1245,
+      "sha256": "0765a95b7831f675cf1aca14add50af03059e5ecdb330d245cde2b5b7d169446"
+    },
+    {
+      "path": "src/quality.js",
+      "bytes": 3344,
+      "sha256": "80c3248e8e433c3eda03aacbd8ed1d2d690b775934bbb32c0016c7e3249bbfa1"
+    },
+    {
+      "path": "src/readiness.js",
+      "bytes": 1332,
+      "sha256": "f5e40aaad94aa3ad84e3826c73ef4a78bbb67e64f850fe45a419b9e898ca090d"
+    },
+    {
+      "path": "src/web-config.js",
+      "bytes": 97,
+      "sha256": "4fd52e0d53355f72e8ba45edb1271a44f17169c5d2fdd5118378f9487210b83b"
+    },
+    {
+      "path": "src/web-transport.js",
+      "bytes": 1713,
+      "sha256": "f58803f6f8f61b304a6b06a6e90b3c00aa56b862949f377db25ca802467f045a"
+    },
+    {
+      "path": "style.css",
+      "bytes": 12502,
+      "sha256": "cace92921168b3793eec400e3ace5eeee4963af85417d30dc1b2317f0c9acf36"
+    },
+    {
+      "path": "vendor/QRCODE-LICENSE.txt",
+      "bytes": 2528,
+      "sha256": "0be1e5dac0a38fd23815a99df0ce94cded3ce50d674fa5dc0ffd92f994f06395"
+    },
+    {
+      "path": "vendor/qrcode.mjs",
+      "bytes": 51907,
+      "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+    }
+  ]
+}

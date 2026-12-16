@@ -1,0 +1,100 @@
+:root{font-family:system-ui,'Malgun Gothic',sans-serif;color:#1d3545;background:#f3f6f8;line-height:1.6}*{box-sizing:border-box}body{margin:0}header{background:#15344b;color:white;padding:14px max(5vw,20px);display:flex;justify-content:space-between;align-items:center}header span{font-size:.85rem;color:#d8e8ef}.brand{font-size:1.55rem;letter-spacing:.16em;font-weight:850;color:white;text-decoration:none}main{max-width:1120px;margin:auto;padding:24px 20px}.intro{margin-bottom:24px}.eyebrow{font-size:.84rem;color:#24766e;font-weight:700}h1{font-size:clamp(1.65rem,4vw,2.5rem);margin:.25em 0}h2{font-size:1.2rem;margin:0 0 8px}p{margin:8px 0}.notice{padding:12px 16px;background:#fff5dc;border-left:4px solid #ba8026;border-radius:6px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{background:white;border:1px solid #d8e2e9;border-radius:12px;padding:20px;margin-bottom:16px;min-width:0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,select,input{font:inherit;border-radius:7px;padding:9px 12px;border:1px solid #b6c8d2;max-width:100%}button{background:#24556d;color:white;font-weight:700;cursor:pointer;border:1px solid #24556d}.secondary{background:white;color:#244b60}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #db9f36;outline-offset:2px}select{display:block;margin-top:4px}video,canvas{display:block;width:100%;height:auto;max-height:65vh;aspect-ratio:16/9;object-fit:contain;background:#172c39;border-radius:8px}canvas[hidden],video[hidden]{display:none}.screen:fullscreen{background:#142735;display:grid;place-items:center}.screen:fullscreen video,.screen:fullscreen canvas{max-height:100vh}.inputs{display:flex;flex-wrap:wrap;gap:16px}.inputs label{flex:1;min-width:125px}.inputs input{display:block;width:100%}.budget{margin-top:14px;font-weight:700;font-size:1.15rem;color:#17665c}.fine,footer{font-size:.83rem;color:#536c79}footer{text-align:center;padding:16px}@media(max-width:720px){.grid{grid-template-columns:1fr}.panel{padding:15px}}
+
+.primary-link{display:inline-block;padding:10px 16px;border-radius:7px;text-decoration:none;background:#24556d;color:white;font-weight:700}.primary-link.alt{background:#24766e}.primary-link[hidden]{display:none}.role-card{min-height:180px}.role-card p{margin-bottom:18px}.wide{display:block;width:100%;margin:6px 0}.actions a:not(.primary-link){color:#24556d;padding:6px 0}.screen video{max-height:72vh}
+
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metrics div{border:1px solid #d8e2e9;padding:12px;border-radius:8px;min-width:0}.metrics span{display:block;font-size:.8rem;color:#536c79}.metrics strong{display:block;font-size:1.25rem;overflow-wrap:anywhere}.actions a[hidden]{display:none}@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;border:1px solid #b6c8d2;border-radius:7px;padding:10px;font:inherit;resize:vertical;overflow-wrap:anywhere;margin:6px 0 10px}section[hidden]{display:none}
+
+.result-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;border:1px solid #d8e2e9;padding:12px;border-radius:7px;max-height:320px;overflow:auto}#preview{margin-top:12px}#slots .panel{background:#f9fbfc}#slots h3{margin:0 0 8px}
+
+.screen{overflow:auto;max-height:72vh;background:#172c39;border-radius:8px}.screen.zoom-125 video,.screen.zoom-125 canvas{width:125%;max-width:none;max-height:none}.screen.zoom-150 video,.screen.zoom-150 canvas{width:150%;max-width:none;max-height:none}.screen.zoom-200 video,.screen.zoom-200 canvas{width:200%;max-width:none;max-height:none}.screen:fullscreen{display:block;max-height:none;height:100vh;overflow:auto}.screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{height:100vh;max-height:100vh;object-fit:contain}
+
+.check-label{display:flex;align-items:center;gap:8px}.check-label input{width:18px;height:18px}.slot-stats{color:#24556d;font-variant-numeric:tabular-nums}
+
+[hidden]{display:none!important}.lan-slots{list-style:none;padding:0;margin:12px 0}.lan-slot{padding:12px;border:1px solid #d8e2e9;border-radius:8px;margin:8px 0;background:#f9fbfc}.lan-slot p{font-size:.85rem;color:#24556d}
+
+.qr-wrap{margin:12px 0}.qr-wrap canvas{display:block;width:auto;max-width:100%;height:auto;background:white;image-rendering:pixelated;border:1px solid #d8e2e9}
+
+/* LAN viewer-only focus mode: retain exit, status, zoom and frozen-frame controls. */
+body.lan-focus .lan-setup{display:none!important}body.lan-focus main{padding:8px;max-width:none}body.lan-focus #lan-view-panel{margin:0;padding:8px}body.lan-focus #lan-view-panel .screen{max-height:78vh}body.lan-focus #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,body.lan-focus #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:78vh}body.lan-focus #lan-view-panel .screen:fullscreen{max-height:none}body.lan-focus #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,body.lan-focus #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
+
+.host-summary{margin-bottom:12px}.host-summary strong{font-variant-numeric:tabular-nums}.host-summary div{overflow-wrap:anywhere}@media(max-width:380px){.host-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.host-summary strong{font-size:1rem}}
+
+.viewer-health{font-weight:650;padding:8px 12px;border-left:3px solid #647888;background:#f3f7f9}.viewer-health[data-state=frozen],.viewer-health[data-state=no-progress],.viewer-health[data-state=unconfirmed]{border-color:#a36c27}.viewer-health[data-state=progressing]{border-color:#23785a}#host-remaining{font-variant-numeric:tabular-nums}
+
+/* Role-specific field UI, scoped to LAN; keep the exit control visible in focus mode. */
+.lan-page .single-role{grid-template-columns:minmax(0,1fr)}
+.lan-page .lan-session-guide{background:#f3f7f9;border:1px solid #d8e2e9;border-radius:8px;padding:10px 14px;margin:8px 0;overflow-wrap:anywhere}
+.lan-page .lan-session-guide strong{font-size:1rem;color:#15344b}.lan-page .lan-session-guide p{font-size:.88rem;margin:3px 0;color:#405a69}
+.lan-page .lan-stop:not(:disabled){border-color:#a83c39;color:#922f2c;background:#fff5f4}.lan-page #ended-guide{padding:9px 12px;background:#f3f7f9;border-left:3px solid #24766e}
+.lan-page #lan-view-panel .actions button{min-height:44px}.lan-page .lan-slots button{min-height:44px}
+@media(max-width:480px){.lan-page main{padding:12px}.lan-page #lan-view-panel .actions button{flex:1 1 120px}.lan-page .panel{padding:12px}.lan-page header{gap:8px;padding:10px 12px}}
+
+/* Projector invitation display: only participant-facing details, never presenter credentials. */
+.lan-page .role-intro{font-size:1rem;color:#405a69;margin:0 0 16px}
+.lan-page #host-setup h2,.lan-page #viewer-setup h2{font-size:1.5rem}
+.lan-page #host,.lan-page #join{min-height:48px;width:100%;margin-top:10px}
+.lan-page #join-display-open{min-height:44px}
+#join-display{box-sizing:border-box;border:0;border-radius:20px;background:#102c42;color:#fff;width:min(1100px,96vw);max-width:96vw;max-height:94vh;padding:clamp(12px,3vw,32px);overflow:auto}
+#join-display::backdrop{background:rgba(8,23,34,.8)}
+#join-display:fullscreen{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;overflow:auto}
+.join-display-toolbar,.join-modes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.join-display-toolbar{justify-content:space-between}
+.join-modes button{background:#183f58;border:1px solid #a1b9cc;min-height:44px;color:#fff}
+.join-modes button[aria-pressed=true]{background:#f4f8fb;color:#102c42;border-color:#fff}
+.join-display-stage{text-align:center;max-width:1000px;margin:clamp(16px,3vh,40px) auto 0}
+.join-display-brand{font-size:clamp(24px,4vw,48px);letter-spacing:.18em;font-weight:850}
+#join-display-title{font-size:clamp(25px,4vw,48px);margin:8px 0}
+#join-display-state,#join-display-note,#join-display-count{color:#dceaf5;font-size:clamp(14px,1.6vw,20px);overflow-wrap:anywhere}
+#join-display-content{display:grid;justify-items:center;gap:14px;margin:16px auto;min-width:0}
+#join-display-qr-wrap{width:min(300px,75vw);max-width:100%}
+#join-display-qr{width:100%;height:auto;aspect-ratio:1;max-height:none;background:#fff;image-rendering:pixelated;border-radius:4px}
+#join-display-url-wrap{min-width:0;width:100%}
+.join-display-url{font-size:clamp(18px,3vw,34px);line-height:1.35;overflow-wrap:anywhere;user-select:all;background:#fff;color:#102c42;padding:16px;border-radius:10px;font-weight:750}
+#join-display footer{color:#bbd0e0}
+@media(max-width:600px){#join-display{padding:12px;border-radius:12px}.join-display-toolbar{justify-content:center}.join-modes{justify-content:center}.join-modes button{padding:8px 10px}.join-display-stage{margin-top:14px}.join-display-url{padding:12px}}
+
+/* Keep everyday actions separate from diagnostics and evidence. */
+.lan-page details>summary{cursor:pointer;font-weight:700;color:#244b60;min-height:44px;display:list-item;align-content:center;overflow-wrap:anywhere}
+.lan-page details>summary:focus-visible{outline:3px solid #db9f36;outline-offset:3px}
+.lan-page details[open]>summary{margin-bottom:12px}
+.lan-page #quality-details,.lan-page #viewer-technical,.lan-page #host-technical{border-top:1px solid #d8e2e9;margin:14px 0;padding:5px 0}
+.lan-page #host-invitation{border-top:1px solid #d8e2e9;margin-top:20px;padding-top:14px}
+.lan-page .screen-placeholder{display:grid;place-items:center;min-height:120px;padding:24px;text-align:center;background:#f3f7f9;border:1px dashed #b6c8d2;border-radius:10px;color:#405a69}
+.lan-page[data-role=viewer] #viewer-setup{display:none}
+.lan-page[data-role=viewer] #role-grid{display:none}
+.lan-page[data-role=viewer] #lan-view-panel{margin-bottom:12px}
+.lan-page[data-role=viewer] #count{display:none}
+.lan-page[data-role=viewer] #view-heading{font-size:1.35rem}
+.lan-page #viewer-controls .actions button{min-height:44px}
+@media(max-width:600px){.lan-page[data-role=viewer] main{padding:8px}.lan-page[data-role=viewer] #lan-view-panel{padding:10px}.lan-page[data-role=viewer] #viewer-controls .actions button{flex:1 1 120px}.lan-page #host-invitation .actions button{flex:1 1 140px}}
+
+ .lan-page .network-mode-banner{font-weight:700;padding:12px 16px;border-radius:8px;background:#e8f4ee;color:#15563e;border:1px solid #a1c9b2;overflow-wrap:anywhere}.lan-page .network-mode-banner[data-mode=local]{background:#fff4df;color:#805216;border-color:#e0bd76}
+/* Independent projector window: no presenter controls or credentials. */
+body.join-window{min-height:100vh;background:#102c42;color:#fff}
+.join-window main{max-width:1100px;padding:clamp(16px,4vw,48px);text-align:center}
+.join-window .join-display-toolbar{margin-bottom:24px}
+.join-window h1{font-size:clamp(28px,5vw,64px)}
+.join-window #projector-content{display:grid;justify-items:center;gap:12px;margin:20px auto}
+.join-window #projector-qr-wrap{width:min(340px,75vw)}
+.join-window #projector-qr{width:100%;height:auto;max-height:none;aspect-ratio:1;background:#fff;image-rendering:pixelated;border-radius:4px}
+.join-window #projector-url-wrap{width:100%;min-width:0}
+.join-window footer,.join-window #projector-note,.join-window #projector-count{color:#dceaf5}
+
+/* Mobile invitation-first landing and video-focused reception. */
+.lan-page #host-pause[aria-pressed=true]{background:#fff4df;color:#805216;border-color:#e0bd76}
+.lan-page #host-pause-note{font-size:.9rem;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
+ .lan-page[data-invited=true][data-role=idle] #code{font-size:16px}
+ body.lan-focus .network-mode-banner{display:none!important}
+ body.lan-focus #lan-view-panel{border:0}
+ .lan-page[data-role=viewer] #screen{overscroll-behavior:contain}
+ .lan-page[data-role=viewer] #viewer-controls select{min-height:44px;width:100%;font-size:16px}
+ .lan-page[data-role=viewer] #viewer-health{overflow-wrap:anywhere}
+}
+
+/* Conceal stale decoded or frozen content while the authenticated presenter pause is active. */
+.lan-page[data-role=viewer][data-sender-paused=true] #screen video,.lan-page[data-role=viewer][data-sender-paused=true] #screen canvas{opacity:0}
+.lan-page[data-role=viewer][data-sender-paused=true] #screen{background:#000}
