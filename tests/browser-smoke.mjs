@@ -123,10 +123,27 @@ try{
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
  await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);assert.match(await exec("return document.getElementById('host-controls').textContent"),/6초 이내/);assert.match(await exec("return document.getElementById('host-remaining').textContent"),/^[0-9]{1,2}:[0-5][0-9]$/);await exec("window.__keptKick=document.querySelector('#slots .kick');return true");await sleep(3500);assert.equal(await exec("return window.__keptKick===document.querySelector('#slots .kick')"),true);console.log('SHARE_STABLE_HOST_CONTROLS_PASS');
  // Sender mute must reach the actual decoded video, not just hide the presenter preview.
+ // Validate the normal visible user playback control, then require continuous decoded video.
+ await switchTo(lanTabs[0]);await exec("document.getElementById('video').pause();return true");
+ await wait(()=>exec("return !document.getElementById('viewer-play').hidden&&!document.getElementById('viewer-play').disabled"),5000);
+ const playButton=await wd('POST','/session/'+session+'/element',{using:'css selector',value:'#viewer-play'});
+ await wd('POST','/session/'+session+'/element/'+playButton['element-6066-11e4-a52e-4f735466cecf']+'/click',{});
+ await wait(()=>exec("return !document.getElementById('video').paused&&document.getElementById('viewer-play').hidden"),10000);
+ console.log('SHARE_VIEWER_PLAYBACK_RECOVERY_PASS');
+ async function ensureViewerPlaying(){
+  if(await exec("return document.getElementById('video').paused")){
+   await wait(()=>exec("return !document.getElementById('video').paused||!document.getElementById('viewer-play').disabled"),5000);
+   if(await exec("return document.getElementById('video').paused")){
+    const el=await wd('POST','/session/'+session+'/element',{using:'css selector',value:'#viewer-play'});
+    await wd('POST','/session/'+session+'/element/'+el['element-6066-11e4-a52e-4f735466cecf']+'/click',{});
+   }
+  }
+  await wait(()=>exec("return !document.getElementById('video').paused"),10000);
+ }
  // Verify the synthetic source actually advances before testing a pause.
  for(const [i,handle] of lanTabs.entries()){
   await switchTo(handle);
-  const first=await exec("return document.getElementById('video').currentTime");
+  await ensureViewerPlaying();const first=await exec("return document.getElementById('video').currentTime");
   try{await wait(()=>exec("return document.getElementById('video').currentTime>"+JSON.stringify(first+0.4)),15000);}catch(e){console.log('SHARE_BASELINE_MEDIA_STALL '+JSON.stringify({receiver:i+1,first,...await exec("const v=document.getElementById('video');return {time:v.currentTime,frames:v.getVideoPlaybackQuality?.().totalVideoFrames,paused:v.paused,visibility:document.visibilityState}")}));throw e;}
  }
  await switchTo(hostHandle);
@@ -135,7 +152,7 @@ try{
  await wait(()=>exec("return !document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&!document.getElementById('host-pause-note').hidden&&document.getElementById('host-pause').getAttribute('aria-pressed')==='true'&&!document.getElementById('host-pause').disabled"),15000);
  for(const [i,handle] of lanTabs.entries()){
   await switchTo(handle);
-  await wait(()=>exec("return document.body.dataset.senderPaused==='true'&&!document.getElementById('sender-paused-note').hidden&&document.getElementById('freeze').disabled&&getComputedStyle(document.getElementById('video')).opacity==='0'"),12000);
+  await ensureViewerPlaying();await wait(()=>exec("return document.body.dataset.senderPaused==='true'&&!document.getElementById('sender-paused-note').hidden&&document.getElementById('freeze').disabled&&getComputedStyle(document.getElementById('video')).opacity==='0'"),12000);
   try{await wait(()=>exec(pixelDark),15000);}catch(e){
    console.log('SHARE_PAUSE_DECODE_DIAGNOSTIC '+JSON.stringify({receiver:i+1,...await exec("const v=document.getElementById('video');const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return {width:v.videoWidth,height:v.videoHeight,ready:v.readyState,mediaTime:v.currentTime,visibility:document.visibilityState,maxRgb:Math.max(...Array.from(p).filter((n,i)=>i%4!==3)),decodedFrames:v.getVideoPlaybackQuality?.().totalVideoFrames??null}")}));throw e;
   }
@@ -145,7 +162,7 @@ try{
  assert.equal(await exec("return document.getElementById('count').textContent.startsWith('3명')"),true);
  await exec("document.getElementById('host-pause').click();return true");
  await wait(()=>exec("return document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&document.getElementById('host-pause-note').hidden&&!document.getElementById('host-pause').disabled"),15000);
- for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.body.dataset.senderPaused==='false'&&document.getElementById('sender-paused-note').hidden&&getComputedStyle(document.getElementById('video')).opacity==='1'"),12000);await wait(()=>exec(pixelDark.replace("if(!v.videoWidth)return false","if(!v.videoWidth||v.readyState<2)return false").replace("return Array.from(p).every","return !Array.from(p).every")),12000);}
+ for(const handle of lanTabs){await switchTo(handle);await ensureViewerPlaying();await wait(()=>exec("return document.body.dataset.senderPaused==='false'&&document.getElementById('sender-paused-note').hidden&&getComputedStyle(document.getElementById('video')).opacity==='1'"),12000);await wait(()=>exec(pixelDark.replace("if(!v.videoWidth)return false","if(!v.videoWidth||v.readyState<2)return false").replace("return Array.from(p).every","return !Array.from(p).every")),12000);}
  await switchTo(hostHandle);
  console.log('SHARE_PRESENTER_PAUSE_RESUME_MEDIA_PASS');
  // A cancelled native picker must not interrupt existing media. A successful picker must change actual received content.
@@ -156,7 +173,7 @@ try{
  await wait(()=>exec("return document.getElementById('status').textContent.includes('공유 화면 변경 완료')&&window.__oldShareTrack.readyState==='ended'&&!document.getElementById('host-switch').disabled"),15000);
  assert.equal(await exec("return document.getElementById('count').textContent.startsWith('3명')&&document.getElementById('invite').value==="+JSON.stringify(link)),true);
  const pixelRed="const v=document.getElementById('video');if(!v.videoWidth||v.readyState<2)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(4,6,1,1).data;return p[0]>100&&p[0]>p[1]*2&&p[0]>p[2]*2";
- for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec(pixelRed),15000);}
+ for(const handle of lanTabs){await switchTo(handle);await ensureViewerPlaying();await wait(()=>exec(pixelRed),15000);}
  await switchTo(hostHandle);console.log('SHARE_SOURCE_SWITCH_MEDIA_PASS');
 
  await exec("document.getElementById('lock-joins').click();return true");
