@@ -39,7 +39,7 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
     const sameWindow=Number.isFinite(record?.windowStart)&&t-record.windowStart<60000&&t>=record.windowStart;
     const windowStart=sameWindow?record.windowStart:t;
     let calls=sameWindow?(record.calls??0):0,denied=sameWindow?(record.denied??0):0;
-    const broker=createLanBroker({hostKey,now,storedState:record?.room??null});
+    const broker=createLanBroker({hostKey,now:()=>t,storedState:record?.room??null});
     let status=200,body,kind=null;
     try{kind=broker.authorize(data);}catch(e){if(!(e instanceof SignalError))throw e;denied=Math.min(denied+1,61);status=denied>60?429:e.status;body={error:denied>60?'잘못된 요청 한도 초과':e.message};}
     if(kind){
