@@ -52,6 +52,14 @@ try{
 }finally{await rm(profilePath,{force:true});}
 assert.equal(runExe('--ready').status,0);
 console.log('SHARE_LAN_DIAGNOSTIC_DENIAL_PASS');
+const validateInput=value=>spawnSync(node,['portable-start.mjs','--lan-validate-input'],{cwd:join(cwd,'app'),env,encoding:'utf8',input:value,timeout:30000});
+for(const value of ['{}','{bad json}',JSON.stringify({format:'SHARE_LAN_PROFILE_V1',approved:false,bind:'192.168.0.10',host:'',certPath:'cert.pem',keyPath:'key.pem'}),'a'.repeat(8193)]){
+ const denied=validateInput(value);assert.equal(denied.status,1);assert.doesNotMatch(denied.stdout,/SHARE_LAN_PROFILE_VALID|SHARE_PORTABLE_READY/);
+}
+assert.equal(runExe('--ready').status,0);
+await assert.rejects(stat(profilePath),{code:'ENOENT'});
+console.log('SHARE_LAN_GUI_VALIDATION_DENIAL_PASS');
+
 
 try{await appendFile(node,Buffer.from('CI EXE integrity test'));const bad=runExe('--check');assert.equal(bad.status,1);assert.match(bad.stderr,/Bundled runtime integrity check failed/);}finally{await truncate(node,size);}
 assert.equal(runExe('--check').status,0);
