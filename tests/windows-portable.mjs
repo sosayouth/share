@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {readFile,writeFile,appendFile,stat,truncate} from 'node:fs/promises';
+import {readFile,writeFile,appendFile,stat,truncate,rm} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
 assert.equal(process.platform,'win32');
@@ -44,6 +44,14 @@ const cancel=spawnSync(exe,['--lan'],{cwd:system,env,encoding:'utf8',input:'\n',
 assert.equal(cancel.status,1);assert.doesNotMatch(cancel.stdout,/SHARE_PORTABLE_READY/);
 assert.equal(runExe('--ready').status,0);
 console.log('SHARE_LAN_SETUP_EXE_PASS');
+const missingProfile=runExe('--lan-ready');assert.equal(missingProfile.status,1);assert.match(missingProfile.stderr,/LAN_PROFILE.json missing/);
+const profilePath=join(cwd,'LAN_PROFILE.json');
+try{
+ await writeFile(profilePath,JSON.stringify({format:'SHARE_LAN_PROFILE_V1',approved:false,bind:'192.168.0.10',host:'',certPath:'cert.pem',keyPath:'key.pem'}));
+ const denied=runExe('--lan-ready');assert.equal(denied.status,1);assert.match(denied.stderr,/Invalid or unapproved LAN profile/);assert.doesNotMatch(denied.stdout,/SHARE_LAN_READY|SHARE_PORTABLE_READY/);
+}finally{await rm(profilePath,{force:true});}
+assert.equal(runExe('--ready').status,0);
+console.log('SHARE_LAN_DIAGNOSTIC_DENIAL_PASS');
 
 try{await appendFile(node,Buffer.from('CI EXE integrity test'));const bad=runExe('--check');assert.equal(bad.status,1);assert.match(bad.stderr,/Bundled runtime integrity check failed/);}finally{await truncate(node,size);}
 assert.equal(runExe('--check').status,0);
