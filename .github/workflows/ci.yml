@@ -229,3 +229,41 @@ jobs:
           path: dist/verified/
           if-no-files-found: error
           retention-days: 30
+
+  web-rebuild-check:
+    if: github.ref == 'refs/heads/https-web-rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/web-signal.test.js
+      - run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4
+      - run: node scripts/prepare-qr.mjs
+      - run: node scripts/build-web-rebuild.mjs
+      - run: node --check dist/web/src/lan.js && node tests/web-build.mjs
+      - name: Verify isolated web state schema
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/bootstrap.sql
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/drafts/share_web_state.sql
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/web-state-test.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-web-disabled-candidate
+          path: dist/web/
+          if-no-files-found: error
+          retention-days: 3
