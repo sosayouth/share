@@ -6,7 +6,7 @@ const entries={'supabase/functions/share-web-signal/index.ts':'index.ts','server
 await rm(out,{recursive:true,force:true});
 for(const [from,to] of Object.entries(entries)){const p=new URL(to,out);await mkdir(new URL('.',p),{recursive:true});await copyFile(new URL(from,root),p);}
 const p=new URL('index.ts',out);const original=await readFile(p,'utf8');const entry=original.replaceAll('../../../server/','./server/');
-if(entry===original||entry.includes('../../../')||!entry.includes('let handler=createWebSignal();'))throw Error('Unexpected entrypoint');
+if(entry===original||entry.includes('../../../')||!entry.includes('let handler=createWebSignal();')||!entry.includes('DEPLOYMENT_APPROVED: boolean = false')||!entry.includes("PILOT_START_UTC: string = ''")||!entry.includes("PILOT_END_UTC: string = ''"))throw Error('Unexpected entrypoint');
 await writeFile(p,entry);
 const files=[];
 for(const name of Object.values(entries).sort()){const bytes=await readFile(new URL(name,out));files.push({name,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}
