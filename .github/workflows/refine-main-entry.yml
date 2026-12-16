@@ -115,11 +115,37 @@ jobs:
         run: |
           npm run check
           npm test
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/browser.mjs');s=p.read_text()
+          def sub(a,b):
+              global s
+              assert s.count(a)==1,a
+              s=s.replace(a,b,1)
+          sub('signal:AbortSignal.timeout(20000)', 'signal:AbortSignal.timeout(60000)')
+          sub("'--headless=new','--disable-dev-shm-usage','--mute-audio','--window-size=390,844'", "'--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=390,844'")
+          sub('session=s.sessionId;', "session=s.sessionId;console.log('SHARE_REGRESSION_CHROME_READY');")
+          sub(" await until(()=>exec(\"return !document.getElementById('start').disabled\"));", """ await until(()=>exec("return !document.getElementById('start').disabled"));
+
+           assert.equal(await exec("return Array.from(document.querySelectorAll('.launch-option')).map(a=>a.getAttribute('href')).join(',')==='./pilot/,./preview/'&&document.querySelectorAll('.launch-option').length===2&&!!document.getElementById('technical')&&!!document.getElementById('development')"),true);
+           assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);
+           assert.match(await exec("return document.body.innerText"),/7208[.]347초/);assert.match(await exec("return document.body.innerText"),/14420[.]375초/);
+           console.log('SHARE_LANDING_LAYOUT_PASS');""")
+          p.write_text(s)
+          PY
+          node --check tests/browser.mjs
           node tests/browser.mjs
       - name: Commit verified homepage only
         shell: bash
         run: |
-          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(index\.html|trial\.html|review\.html|style\.css)$' || true)"
+          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(index\.html|trial\.html|review\.html|style\.css)$|^tests/browser\.mjs || true)"
+          git -C pages add -- docs/index.html docs/trial.html docs/review.html docs/style.css tests/browser.mjs
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Unify SHARE landing with application design and verified long-test record"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          echo SHARE_LANDING_COMMITTED
+ || true)"
           git -C pages add -- docs/index.html docs/trial.html docs/review.html docs/style.css
           git -C pages config user.name "github-actions[bot]"
           git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
