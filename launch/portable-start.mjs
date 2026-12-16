@@ -17,8 +17,8 @@ try{
  if(lan){const profile=fileURLToPath(new URL('../LAN_PROFILE.json',import.meta.url));let exists=false;try{const st=await lstat(profile);if(!st.isFile()||st.isSymbolicLink())throw Error('LAN profile must be a regular file');exists=true;}catch(e){if(e.code!=='ENOENT')throw e;}if(exists){console.log('Validating institution-managed LAN profile...');({origin,bind,tls}=await loadLanProfile(profile));}else{if(diagnose)throw Error('LAN_PROFILE.json missing. Ask IT to configure the approved network and TLS files.');({origin,bind,tls}=await promptLan());}}
  if(diagnose){const probe=createServer();await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen({host:bind,port:8788,exclusive:true},resolve);});await new Promise((resolve,reject)=>probe.close(e=>e?reject(e):resolve()));console.log('SHARE_LAN_READY '+origin);console.log('Local address, TLS identity, private key and TCP bind verified. Remote client trust, firewall and video are NOT verified.');process.exit(0);}
  const hostKey=randomBytes(32).toString('hex');
- const launchToken=(lan||process.argv.includes('--no-browser'))?undefined:randomBytes(32).toString('hex');
- server=makeLanServer({origin,hostKey,launchToken,tls});
+ const launchToken=process.argv.includes('--no-browser')?undefined:randomBytes(32).toString('hex');
+ server=makeLanServer({origin,hostKey,launchToken,launchAddress:lan?bind:undefined,tls});
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen({host:bind,port:8788,exclusive:true},resolve);});
  console.log('SHARE_PORTABLE_READY '+origin);
  console.log(lan?'Approved LAN mode: receivers must trust the institution TLS certificate and reach this address.':'Local-only test: other devices cannot connect.');
