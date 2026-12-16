@@ -2,14 +2,14 @@ name: SHARE public mobile browser check
 on:
   push:
     branches: [web-pilot]
-    paths: ['.github/workflows/web-public-browser.yml','tests/public-browser.mjs']
+    paths: ['docs/index.html','docs/pilot/**','.github/workflows/web-public-browser.yml','tests/public-browser.mjs']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   public:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
