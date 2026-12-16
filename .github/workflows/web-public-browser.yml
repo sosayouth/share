@@ -1,8 +1,8 @@
-name: SHARE public browser check
+name: SHARE public mobile browser check
 on:
   push:
     branches: [web-pilot]
-    paths: ['.github/workflows/web-public-browser.yml']
+    paths: ['.github/workflows/web-public-browser.yml','tests/public-browser.mjs']
   workflow_dispatch:
 permissions:
   contents: read
