@@ -1,0 +1,40 @@
+// Real PostgreSQL integration, isolated CI database only. No production credentials.
+import assert from 'node:assert/strict';
+import postgres from 'postgres';
+import {createWebStateStore} from '../server/web-state-adapter.js';
+import {createWebSignal} from '../server/web-signal.js';
+import {encodeSignal,newSession} from '../src/direct-protocol.js';
+const port=Number(process.env.SHARE_CI_PG_PORT);
+if(!Number.isInteger(port)||port<1||port>65535||process.env.CI!=='true')throw Error('Isolated CI database required');
+const config={host:'127.0.0.1',port,database:'postgres',max:2,prepare:false,connect_timeout:5,idle_timeout:5};
+const admin=postgres({...config,username:'postgres',password:'ci-only-password'});
+const one=postgres({...config,username:'share_web_executor',password:'ci-web-executor-only'});
+const two=postgres({...config,username:'share_web_executor',password:'ci-web-executor-only'});
+const origin='https://sosayouth.github.io',key='a'.repeat(64);
+const a=createWebStateStore(one),b=createWebStateStore(two);
+const request=(store,data)=>createWebSignal({enabled:true,origin,hostKey:key,store})(new Request('https://example.invalid',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(data)}));
+const send=async(store,data,status=200)=>{const r=await request(store,data);assert.equal(r.status,status,'operation '+data.op);return r.json();};
+try{
+ await admin`update share_web_private.state set payload='{}'::jsonb where id=1`;
+ assert.equal(await a.probe(),true);assert.equal(await b.probe(),true);
+ await assert.rejects(createWebStateStore(admin).probe(),/Scoped role/);
+ const h=await send(a,{op:'start',key});
+ const joined=await Promise.all([a,b,a,b,b].map(store=>request(store,{op:'join',code:h.code})));
+ assert.equal(joined.filter(r=>r.status===200).length,3);assert.equal(joined.filter(r=>r.status===409).length,2);
+ const viewers=await Promise.all(joined.filter(r=>r.status===200).map(r=>r.json()));
+ const session=newSession(),signal=type=>encodeSignal({session,type,sdp:'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na='+ (type==='offer'?'sendonly':'recvonly')+'\r\n'});
+ await send(a,{op:'offer',token:h.token,id:viewers[0].id,signal:signal('offer')});
+ const offer=await send(b,{op:'viewer-poll',token:viewers[0].token});assert.equal(offer.offer,signal('offer').replace(/"created":\d+/, '"created":'+JSON.parse(offer.offer).created));
+ await send(b,{op:'answer',token:viewers[0].token,signal:signal('answer')});
+ const poll=await send(a,{op:'host-poll',token:h.token});assert.equal(JSON.parse(poll.slots.find(x=>x.id===viewers[0].id).answer).session,session);
+ await send(a,{op:'ack',token:h.token,id:viewers[0].id});
+ await send(a,{op:'pause',token:h.token,paused:true});assert.equal((await send(b,{op:'viewer-poll',token:viewers[0].token})).paused,true);
+ const [row]=await admin`select payload from share_web_private.state where id=1`;const raw=JSON.stringify(row.payload);
+ for(const secret of [key,h.code,h.token,...viewers.map(v=>v.token)])assert.ok(!raw.includes(secret));
+ assert.equal(row.payload.room.slots.find(x=>x.id===viewers[0].id).answer,null);
+ await assert.rejects(a.run(async record=>{record.room=null;throw Error('rollback fixture');}),/rollback fixture/);
+ assert.equal((await send(b,{op:'host-poll',token:h.token})).slots.length,3);
+ await send(b,{op:'stop',token:h.token});await send(a,{op:'viewer-poll',token:viewers[0].token},403);
+ const [cleared]=await admin`select payload from share_web_private.state where id=1`;assert.equal(cleared.payload.room,null);
+ console.log('SHARE_WEB_POSTGRES_INTEGRATION_PASS concurrent admissions, handshake, rollback, role isolation, teardown');
+}finally{await Promise.all([admin.end({timeout:2}),one.end({timeout:2}),two.end({timeout:2})]);}
