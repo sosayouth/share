@@ -19,12 +19,11 @@ const mixed=await request({apikey:publishable,Authorization:'Bearer '+anon});
 assert.equal(mixed.status,503,'Browser header combination gateway/runtime mismatch');
 assert.equal((await mixed.json()).error,'SHARE web mode disabled');
 console.log('SHARE_HOSTED_STAGING_CHECK '+JSON.stringify({gatewayDenied:true,legacyRuntimeDisabled:true,mixedRuntimeDisabled:true,actualMediaVerified:false}));
-
 if(Date.now()<Date.parse('2026-12-16T06:28:00Z')){
- const r=await request({apikey:publishable,Authorization:'Bearer '+anon,'X-SHARE-Staging-Probe':'stage-v2'});
+ const r=await request({apikey:publishable,Authorization:'Bearer '+anon,'X-SHARE-Staging-Probe':'config-v3'});
  const b=await r.json();
- const stages=['mode','host-config','db-config','driver','pool-auth','tls','network','connect','role','state','pass'];
- const stage=b?.format==='SHARE_STAGE_V2'&&stages.includes(b.stage)?b.stage:'probe-not-served';
- console.log('SHARE_STAGE_V2 '+JSON.stringify({status:r.status,stage}));
- assert.equal(stage,'pass','Live scoped database verification');
+ const stages=['missing','invalid-uri','scheme','account','host','port','database','extra-uri-parts','password-format','pass'];
+ const stage=b?.format==='SHARE_CONFIG_V3'&&stages.includes(b.stage)?b.stage:'probe-not-served';
+ console.log('SHARE_CONFIG_V3 '+JSON.stringify({status:r.status,stage}));
+ assert.equal(stage,'pass','Database URI configuration validation');
 }
