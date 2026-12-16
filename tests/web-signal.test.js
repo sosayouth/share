@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWebSignal,memoryWebStore} from '../server/web-signal.js';
+import {createWebTransport} from '../src/web-transport.js';
+import {makeLanApi} from '../src/lan-client.js';
+const origin='https://sosayouth.github.io',endpoint='https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share-web-signal',key='a'.repeat(64),publishableKey='sb_publishable_test';
+function rig(){
+ let time=1700000000000;const store=memoryWebStore();
+ const handler=()=>createWebSignal({enabled:true,origin,hostKey:key,store,now:()=>time});
+ const request=(data,from=origin)=>handler()(new Request(endpoint,{method:'POST',headers:{Origin:from,'Content-Type':'application/json'},body:JSON.stringify(data)}));
+ const transport=createWebTransport({enabled:true,endpoint,publishableKey,transport:(url,opts)=>handler()(new Request(url,{...opts,headers:{...opts.headers,Origin:origin}}))});
+ return {store,request,api:makeLanApi({transport}),advance:ms=>time+=ms};
+}
+test('separate HTTPS requests preserve room tokens, cap and host-only commands',async()=>{
+ const {api,store,request}=rig();await assert.rejects(api('start',{key:'wrong'}),e=>e.status===403);
+ const h=await api('start',{key}),v=await api('join',{code:h.code});
+ assert.ok(h.token&&v.token);assert.equal((await api('viewer-poll',{token:v.token})).paused,false);
+ await assert.rejects(api('pause',{token:v.token,paused:true}),e=>e.status===403);
+ await api('pause',{token:h.token,paused:true});assert.equal((await api('viewer-poll',{token:v.token})).paused,true);
+ const joins=await Promise.allSettled([1,2,3].map(()=>api('join',{code:h.code})));assert.equal(joins.filter(x=>x.status==='fulfilled').length,2);
+ const persisted=JSON.stringify(store.inspect());for(const secret of [key,h.token,h.code,v.token])assert.ok(!persisted.includes(secret));
+ assert.equal((await request({op:'health'},'https://wrong.invalid')).status,403);
+ await api('stop',{token:h.token});assert.equal(store.inspect().room,null);await assert.rejects(api('viewer-poll',{token:v.token}),e=>e.status===403);
+});
+test('absolute expiry and rate window survive separate invocations',async()=>{
+ const {api,request,advance,store}=rig();const h=await api('start',{key});
+ const responses=await Promise.all(Array.from({length:245},()=>request({op:'host-poll',token:h.token})));
+ assert.ok(responses.some(r=>r.status===429));assert.equal(store.inspect().calls,241);
+ advance(60001);assert.equal((await request({op:'host-poll',token:h.token})).status,200);
+ advance(900000);assert.equal((await request({op:'host-poll',token:h.token})).status,403);assert.equal(store.inspect().room,null);
+});
+test('disabled mode, wrong endpoints and secret keys fail closed',async()=>{
+ const h=createWebSignal();assert.equal((await h(new Request(endpoint))).status,503);
+ for(const cfg of [{enabled:false,endpoint,publishableKey},{enabled:true,endpoint:'https://other.supabase.co/functions/v1/share-web-signal',publishableKey},{enabled:true,endpoint,publishableKey:'sb_secret_test'}])assert.throws(()=>createWebTransport(cfg));
+});
