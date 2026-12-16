@@ -36,3 +36,31 @@ test('partial sender replacement failure closes every peer and stops captured an
  await assert.rejects(x.group.setPaused(true),/replace failed/);
  assert.equal(x.group.snapshot().closed,true);assert.ok(x.peers.every(p=>p.closed));assert.equal(x.track.readyState,'ended');assert.equal(x.blanks[0].readyState,'ended');
 });
+
+const sourceFor=t=>({getTracks:()=>[t],getVideoTracks:()=>[t]});
+test('source replacement keeps slots, expires at original deadline and stops old capture',async()=>{
+ const x=setup(),next=new Track();
+ try{await x.group.add();await x.group.add();const expiry=x.group.snapshot().deadline;
+  assert.equal(await x.group.replaceSource(sourceFor(next)),true);
+  assert.equal(x.track.readyState,'ended');assert.equal(next.readyState,'live');
+  assert.ok(x.peers.every(p=>p.track===next&&!p.closed));
+  await x.group.add();assert.equal(x.peers[2].track,next);assert.equal(x.group.snapshot().deadline,expiry);
+  x.track.dispatchEvent(new Event('ended'));assert.equal(x.group.snapshot().closed,false);
+  next.dispatchEvent(new Event('ended'));assert.equal(x.group.snapshot().closed,true);
+ }finally{x.group.end();}
+ assert.equal(next.readyState,'ended');
+});
+test('source replacement while paused never enables new capture before resume',async()=>{
+ const x=setup(),next=new Track();
+ try{await x.group.add();await x.group.setPaused(true);
+  await x.group.replaceSource(sourceFor(next));assert.equal(next.enabled,false);assert.equal(x.track.readyState,'ended');
+  assert.equal(x.peers[0].track,x.blanks[0]);await x.group.add();assert.equal(x.peers[1].track,x.blanks[0]);
+  await x.group.setPaused(false);assert.ok(x.peers.every(p=>p.track===next&&p.track.enabled));
+ }finally{x.group.end();}
+ assert.equal(next.readyState,'ended');
+});
+test('partial source replacement failure stops both captures and closes all peers',async()=>{
+ const x=setup(),next=new Track();await x.group.add();await x.group.add();x.peers[1].failReplace=true;
+ await assert.rejects(x.group.replaceSource(sourceFor(next)),/replace failed/);
+ assert.equal(x.group.snapshot().closed,true);assert.equal(x.track.readyState,'ended');assert.equal(next.readyState,'ended');assert.ok(x.peers.every(p=>p.closed));
+});
