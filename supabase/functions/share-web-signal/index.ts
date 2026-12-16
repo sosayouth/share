@@ -1,8 +1,10 @@
 // Disabled by default. Separate deployment candidate; never replace share-signal.
 import {createWebSignal} from "../../../server/web-signal.js";
 import {createWebStateStore} from "../../../server/web-state-adapter.js";
+// Staging interlock: release requires a separate reviewed source change.
+const DEPLOYMENT_APPROVED: boolean = false;
 let handler=createWebSignal();
-if(Deno.env.get("SHARE_WEB_MODE")==="approved-pilot"){
+if(DEPLOYMENT_APPROVED && Deno.env.get("SHARE_WEB_MODE")==="approved-pilot"){
  try{
   const hostKey=Deno.env.get("SHARE_WEB_HOST_KEY")??"";
   const raw=Deno.env.get("SHARE_WEB_DB_URL")??"";
