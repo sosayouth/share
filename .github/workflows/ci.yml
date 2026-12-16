@@ -254,6 +254,7 @@ jobs:
       - run: node scripts/prepare-qr.mjs
       - run: node scripts/build-web-rebuild.mjs
       - run: node --check dist/web/src/lan.js && node tests/web-build.mjs
+      - run: node tests/web-browser.mjs
       - name: Verify isolated web state schema
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
