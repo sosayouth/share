@@ -51,3 +51,14 @@ test('health checks the state store, never creates or mutates a room, and reject
  const res=await broken(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"op":"health"}'}));
  assert.equal(res.status,503);assert.doesNotMatch(await res.text(),/db offline/);
 });
+
+test('legacy public JWT compatibility never accepts admin roles or foreign projects',async()=>{
+ const fake=(role,ref)=>Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({role,ref})).toString('base64url')+'.fixture';
+ const jwt=fake('anon','yopweozdrvhfiiqohkwe');
+ let seen;
+ const t=createWebTransport({enabled:true,endpoint,publishableKey,anonJwt:jwt,transport:async(url,opts)=>{seen=opts.headers;return Response.json({ok:true});}});
+ await t('/api/health',{method:'GET'});assert.equal(seen.Authorization,'Bearer '+jwt);assert.equal(seen.apikey,publishableKey);
+ for(const anonJwt of [fake('service_role','yopweozdrvhfiiqohkwe'),fake('authenticated','yopweozdrvhfiiqohkwe'),fake('anon','other'), 'invalid'])assert.throws(()=>createWebTransport({enabled:true,endpoint,publishableKey,anonJwt}));
+ const r=await createWebSignal({enabled:true,origin,hostKey:key,store:memoryWebStore()})(new Request(endpoint,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Headers':'authorization,apikey,content-type'}}));
+ assert.equal(r.status,204);assert.match(r.headers.get('Access-Control-Allow-Headers'),/authorization/i);
+});
