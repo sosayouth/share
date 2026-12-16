@@ -13,7 +13,7 @@ internal static class ShareLauncher
         {
             if (args.Length > 1) return 2;
             string mode = args.Length == 0 ? "" : args[0].ToLowerInvariant();
-            if (mode != "" && mode != "--check" && mode != "--ready" && mode != "--no-browser")
+            if (mode != "" && mode != "--check" && mode != "--ready" && mode != "--no-browser" && mode != "--lan" && mode != "--lan-check")
                 return 2;
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string node = Path.Combine(root, "runtime", "node.exe");
@@ -32,7 +32,7 @@ internal static class ShareLauncher
             {
                 FileName = node,
                 WorkingDirectory = app,
-                Arguments = preflight ? "preflight.mjs" + (mode == "--ready" ? " --ready" : "") : "portable-start.mjs" + (mode == "--no-browser" ? " --no-browser" : ""),
+                Arguments = preflight ? "preflight.mjs" + (mode == "--ready" ? " --ready" : "") : "portable-start.mjs" + (mode == "" ? "" : " " + mode),
                 UseShellExecute = false
             };
             info.EnvironmentVariables.Remove("NODE_OPTIONS");
@@ -49,7 +49,7 @@ internal static class ShareLauncher
                     if (child == null) throw new InvalidOperationException("SHARE could not start.");
                     child.WaitForExit();
                     int code = child.ExitCode;
-                    if (mode == "" && code != 0) PauseOnError();
+                    if ((mode == "" || mode == "--lan") && code != 0) PauseOnError();
                     return code;
                 }
             }
