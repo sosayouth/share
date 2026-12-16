@@ -1,0 +1,137 @@
+name: Refine SHARE application design
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/refine-pilot-design.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  design:
+    if: github.repository == 'sosayouth/share'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+      - name: Apply restrained workspace design and refresh manifests
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "2bbf6dd3464d12eb693e7c3415a2b4e52ebcdc34"
+          cat > /tmp/share-refinement.css <<'CSS'
+          /* SHARE application UI — plain typography, clear controls, restrained color. */
+          :root{font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#20252c;background:#f6f7f9;font-size:15px;line-height:1.55}
+          body{min-height:100vh}a{color:#245da5;text-underline-offset:3px}header{background:#fff;color:#20252c;border-bottom:1px solid #d9dde3;padding:12px max(calc((100vw - 1080px)/2),24px);min-height:60px;gap:16px;flex-wrap:wrap}
+          header span{font-size:13px;color:#626c79}.brand{color:#20252c;font-size:23px;letter-spacing:-.8px;font-weight:750}
+          .header-left{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.header-left .brand{display:inline-block}.header-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.header-nav a{font-size:13px;color:#4e5968;text-decoration:none}.header-nav a:hover{text-decoration:underline}
+          main{max-width:1128px;padding:28px 24px 40px}h1{font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-.6px;margin:0 0 12px}h2{font-size:18px;line-height:1.4;letter-spacing:-.3px;font-weight:700;margin:0 0 10px}p{margin:7px 0}.panel{border:1px solid #d9dde3;border-radius:5px;padding:20px;margin-bottom:14px;box-shadow:none}.grid{gap:16px}.grid>.panel{margin-bottom:0}
+          button,select,input,textarea{font-size:14px;border-radius:4px;border-color:#b8c0ca}button{background:#225db0;border-color:#225db0;font-weight:600;min-height:38px;padding:9px 14px}button:not(:disabled):hover{filter:brightness(.94)}.secondary{background:#fff;color:#303c4d;border-color:#b8c0ca}button:disabled{background:#ebedf0;color:#737d8a;border-color:#d5d9df;opacity:1}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #225db0;outline-offset:3px}
+          label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12px;padding:10px 12px;background:#fff}input.wide::placeholder{color:#7d8793}.fine,footer{font-size:12.5px;color:#616c78}footer{padding:18px 20px;text-align:center}.notice{background:#fff7e7;color:#684d23;border:1px solid #e5d3ae;border-left:3px solid #b8873a;border-radius:3px;padding:10px 13px;font-size:13px}
+          .lan-page .network-mode-banner,.lan-page .network-mode-banner[data-mode=local]{background:#fff;border:1px solid #d9dde3;color:#424d59;border-radius:4px;padding:11px 13px;font-size:13px;font-weight:600;margin:12px 0}
+          .lan-page .role-intro{font-size:14px;color:#626c79;margin:0 0 18px}.lan-page #host-setup h2,.lan-page #viewer-setup h2{font-size:19px}
+          .lan-page #host,.lan-page #join{min-height:44px;margin-top:8px}.lan-page #quality-details{margin:9px 0;padding:0;border-top:0}.lan-page details>summary{min-height:38px;font-size:13px;color:#394758;font-weight:600}
+          .lan-page .lan-session-guide{background:#f6f7f9;border-color:#e2e5e9;border-radius:3px;padding:9px 12px}.lan-page .lan-session-guide strong{color:#303c4d;font-size:14px}.lan-page .lan-session-guide p{color:#616c78;font-size:13px}
+          .lan-page .screen-placeholder{background:#eef0f3;border:1px solid #d9dde3;border-radius:4px;min-height:150px;padding:22px;color:#606b79;font-size:14px}
+          .screen,video,canvas{border-radius:4px}.screen{background:#1d2229}.metrics{gap:0;border:1px solid #d9dde3;border-radius:4px;overflow:hidden}.metrics div{border:0;border-right:1px solid #d9dde3;border-radius:0;padding:12px}.metrics div:last-child{border-right:0}.metrics strong{font-size:17px;color:#222b36}.metrics span{color:#606b79}.result-box{background:#f6f7f9;border-color:#d9dde3;border-radius:4px;font-size:13px}.lan-slot{border-color:#d9dde3;border-radius:4px;background:#fff}
+          .workspace-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}.workspace-title h1{margin:0}.workspace-meta{font-size:13px;color:#626c79}
+          .home-page main{max-width:880px;padding-top:48px}.home-page .home-intro{max-width:680px;margin:0 0 26px}.home-page .home-intro h1{font-size:30px;letter-spacing:-.7px}.home-page .home-intro p{color:#616c78;font-size:15px}.home-page .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+          .home-action{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #d9dde3;border-radius:5px;padding:24px;text-decoration:none;color:#20252c;min-height:160px;gap:9px}.home-action:hover{border-color:#225db0}.home-action strong{font-size:19px;letter-spacing:-.4px}.home-action span{font-size:14px;color:#626c79}.home-action .action-label{font-weight:600;color:#225db0;margin-top:auto}.home-page .home-meta{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid #d9dde3;border-bottom:1px solid #d9dde3;margin:26px 0;padding:12px 0;color:#626c79;font-size:13px}.home-meta span{padding:0 16px;border-right:1px solid #d9dde3}.home-meta span:first-child{padding-left:0}.home-meta span:last-child{border:0}.home-page .home-note{color:#626c79;font-size:13px;max-width:680px}
+          #join-display{border-radius:6px;background:#20252c}body.join-window{background:#20252c}.join-display-brand{letter-spacing:0;font-weight:700}.join-display-url{border-radius:4px;font-weight:600}.join-modes button{background:#343d49;border-color:#89929e}.join-modes button[aria-pressed=true]{color:#20252c}
+          .lan-page[data-role=viewer] #lan-view-panel{border:1px solid #d9dde3}.lan-page.lan-focus header{display:none}.lan-page.lan-focus footer{display:none}.lan-page.lan-focus #lan-view-panel{border:0}
+          @media(max-width:720px){header{padding:12px 16px;gap:8px}main{padding:20px 14px}.panel{padding:16px}.header-nav{gap:12px}.home-page main{padding:28px 16px}.home-page .home-actions{grid-template-columns:1fr}.home-action{min-height:130px;padding:18px}.workspace-meta{font-size:12px}.home-page .home-meta{gap:8px}.home-meta span{padding:0 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{border-bottom:1px solid #d9dde3}}
+          @media(max-width:400px){.header-left{gap:8px}.header-nav{gap:9px}.header-nav a{font-size:12px}.home-page .home-intro h1{font-size:26px}.lan-page .panel{padding:13px}input.wide{font-size:16px}}
+          CSS
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          root=Path('pages/docs')
+          css=Path('/tmp/share-refinement.css').read_text()
+          for area in ('pilot','preview'):
+              base=root/area
+              m=json.loads((base/'manifest.json').read_text())
+              for entry in m['files']:
+                  b=(base/entry['path']).read_bytes()
+                  assert len(b)==entry['bytes'] and hashlib.sha256(b).hexdigest()==entry['sha256'],entry['path']
+              original=(base/'style.css').read_text()
+              assert 'SHARE application UI' not in original
+              (base/'style.css').write_text(original+'\n'+css)
+              def edit(name,fn):
+                  p=base/name;s=p.read_text();next=fn(s)
+                  assert s!=next,name
+                  p.write_text(next)
+              mode='운영 시험' if area=='pilot' else '미리보기'
+              header='<header><div class="header-left"><a class="brand" href="./index.html">SHARE</a><span>'+mode+'</span></div><nav class="header-nav" aria-label="주 메뉴"><a href="./lan.html">화면 공유</a><a href="./connection-check.html">접속 점검</a><a href="./field-review.html">시험 기록</a></nav></header>'
+              def head(s):
+                  return re.sub(r'<header>.*?</header>',header,s,count=1,flags=re.S)
+              def home(s):
+                  h=head(s).split('<main>',1)[0].replace('<body>','<body class="home-page">')
+                  note='서버 승인 및 접속 점검이 완료되어야 공유를 시작할 수 있습니다.' if area=='pilot' else '미리보기에서는 실제 화면 송출과 참여가 차단됩니다. 발표자 키를 입력하지 마세요.'
+                  return h+'<main><div class="home-intro"><h1>화면 공유</h1><p>회의·교육에 필요한 화면을 다른 기기에서 함께 봅니다.</p></div><div class="home-actions"><a class="home-action" href="./lan.html"><strong>공유 시작 · 참여</strong><span>발표자 키 또는 참여 주소로 접속합니다.</span><span class="action-label">화면 공유 열기 &rsaquo;</span></a><a class="home-action" href="./connection-check.html"><strong>접속 환경 점검</strong><span>브라우저와 연결 상태를 먼저 확인합니다.</span><span class="action-label">점검 열기 &rsaquo;</span></a></div><div class="home-meta"><span>발표자 1명</span><span>수신자 최대 3명</span><span>시험 15분</span></div><p class="home-note">'+note+' 승인된 환경에서 비민감 자료만 사용하세요.</p><p class="home-note"><a href="../">기존 준비판</a> · <a href="./field-review.html">시험 기록 점검</a></p></main><footer>소사청소년센터 · SHARE</footer></body></html>\n'
+              edit('index.html',home)
+              def lan(s):
+                  s=head(s)
+                  changes={
+                  '<h1 class="lan-setup">하나의 화면, 함께하는 배움</h1>':'<div class="workspace-title lan-setup"><h1>화면 공유</h1><span class="workspace-meta">최대 3명 · 15분 시험</span></div>',
+                  '<p class="notice lan-setup">웹 호스팅의 HTTPS와 별도 승인된 신호 서버를 사용합니다. 영상은 직접 전송하며 중계·STUN/TURN은 사용하지 않습니다. 비민감 시험 화면만 사용하세요. 최대 수신자 3명, 15분 기술검증용입니다.</p>':'<p class="fine lan-setup">승인된 환경에서 비민감 자료만 공유하세요. 영상 중계 없이 기기 간 직접 연결합니다.</p>',
+                  '접속 환경 점검 · 문제 해결':'접속 점검 및 문제 해결',
+                  '<h2>화면 공유하기</h2>':'<h2>발표자</h2>',
+                  '내 화면을 참여자에게 보여주세요.':'내 화면을 다른 기기에 공유합니다.',
+                  '승인된 발표자 전용 키':'발표자 키',
+                  'id="key" type="password" autocomplete="off"':'id="key" type="password" autocomplete="off" placeholder="발표자 키 입력"',
+                  '브라우저에서 전체 화면·프로그램 창·탭 중 공유할 대상을 선택합니다. 민감정보가 없는 창을 권장합니다.':'공유할 창 또는 탭을 선택하세요. 민감정보가 없는 창을 권장합니다.',
+                  '<h2>공유 화면 보기</h2>':'<h2>수신자</h2>',
+                  '발표자가 알려 준 주소 또는 QR로 참여하세요.':'참여 주소 또는 QR로 화면을 봅니다.',
+                  'id="code" autocomplete="off"':'id="code" placeholder="참여 링크 또는 코드 입력" autocomplete="off"',
+                  '발표자가 전달한 정확한 참여 링크에서는 코드가 자동 입력됩니다. 종료 시 화면과 QR을 먼저 지우고 서버 정리를 요청합니다.':'QR이나 참여 링크로 열면 코드가 자동 입력됩니다.',
+                  '<h2>발표자 운영관리</h2>':'<h2>참여자 관리</h2>',
+                  '시험 기록 · 관리자 점검':'시험 기록 및 관리자 점검',
+                  '소사청소년센터 · 기술검증용':'소사청소년센터 · SHARE'
+                  }
+                  for a,b in changes.items():
+                      assert a in s,a
+                      s=s.replace(a,b,1)
+                  # Put diagnostics after the two primary role forms; IDs and behavior stay intact.
+                  a=s.index('<details class="panel lan-setup" id="environment-details">')
+                  b=s.index('</details>',a)+len('</details>')
+                  block=s[a:b];s=s[:a]+s[b:]
+                  anchor='<section class="panel" id="lan-view-panel">'
+                  assert anchor in s
+                  s=s.replace(anchor,block+anchor,1)
+                  return s
+              edit('lan.html',lan)
+              edit('connection-check.html',lambda s:head(s).replace('<h1>접속 환경 확인</h1>','<h1>접속 점검</h1>'))
+              edit('field-review.html',lambda s:head(s).replace('<h1>현장 시험 결과 종합 점검</h1>','<h1>시험 기록 점검</h1>'))
+              edit('join-display.html',lambda s:s.replace('<h1>공유 화면에 참여하세요</h1>','<h1>화면 공유 참여</h1>'))
+              # Keep the exact original scripts, all element IDs, and security policy.
+              for entry in m['files']:
+                  b=(base/entry['path']).read_bytes()
+                  entry['bytes']=len(b);entry['sha256']=hashlib.sha256(b).hexdigest()
+              m['designRevision']='plain-workspace-v1'
+              (base/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+              for html in base.glob('*.html'):
+                  assert 'Content-Security-Policy' in html.read_text()
+              print('SHARE_DESIGN_MANIFEST_PASS',area,len(m['files']))
+          # Add simple navigation to the old landing page without changing its existing test features.
+          p=root/'index.html';s=p.read_text()
+          anchor='<section class="notice">'
+          assert anchor in s
+          s=s.replace(anchor,'<p><a href="./pilot/">SHARE 운영 시험판</a> · <a href="./preview/">화면 미리보기</a></p>\n'+anchor,1)
+          p.write_text(s)
+          PY
+          git -C pages diff --stat
+          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(index.html|((pilot|preview)/(index|lan|connection-check|field-review|join-display)\.html)|((pilot|preview)/(style\.css|manifest\.json)))$' || true)"
+          git -C pages diff --check
+      - name: Commit design changes only
+        shell: bash
+        run: |
+          git -C pages add -- docs
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Refine SHARE desktop and mobile application design"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          git -C pages rev-parse HEAD
+          echo SHARE_DESIGN_COMMITTED
