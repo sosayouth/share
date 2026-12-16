@@ -1,13 +1,15 @@
 import http from 'node:http';import https from 'node:https';import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';import {readFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';import {createLanBroker,createSyntheticBroker,SignalError} from './lan-signal.js';
 const root=new URL('../',import.meta.url);
 const paths=new Set(['lan.html','join-display.html','src/join-display-window.js','style.css','src/lan.js','src/lan-client.js','src/poll-recovery.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/field-diagnostics.js','src/peer-monitor.js','src/invite-qr.js','src/readiness.js','field-review.html','src/field-review.js','src/field-review-ui.js','vendor/qrcode.mjs']);
-function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false,launchToken}={}){
+function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false,launchToken,launchAddress}={}){
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Exact origin required');
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('LAN access requires trusted HTTPS');
  if((u.protocol==='https:')!==!!tls)throw Error('TLS configuration mismatch');
  const labPaths=new Set(['capacity.html','src/capacity-trial.js','src/capacity-ui.js']);const allowLab=u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);
  if(synthetic&&(!allowLab||u.hostname!=='127.0.0.1'))throw Error('Synthetic trial must be loopback only');
- if(launchToken!==undefined&&(!allowLab||u.hostname!=='127.0.0.1'||synthetic||! /^[a-f0-9]{64}$/.test(launchToken)))throw Error('Launch authentication requires normal IPv4 loopback');
+ const privateAddress=a=>typeof a==='string'&&/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(a)&&a.split('.').every(x=>Number(x)<=255);
+ const launchPeer=allowLab&&u.hostname==='127.0.0.1'?'127.0.0.1':u.protocol==='https:'&&privateAddress(launchAddress)?launchAddress:null;
+ if(launchToken!==undefined&&(!launchPeer||synthetic||! /^[a-f0-9]{64}$/.test(launchToken)))throw Error('Launch authentication requires normal IPv4 loopback or explicitly configured private HTTPS address');
  const tokenDigest=v=>createHash('sha256').update(v).digest();let launchDigest=launchToken?tokenDigest(launchToken):null;const launchDeadline=now()+120000;
  const ciPaths=new Set(['tests/signal-soak.html','tests/signal-soak-ui.js','tests/signal-soak.js']);
  const broker=(synthetic?createSyntheticBroker:createLanBroker)({hostKey,now,limit});let windowStart=now(),calls=0;
@@ -28,7 +30,7 @@ function boundedServer({origin,hostKey,now=Date.now,tls,limit=3,synthetic=false,
    let length=0;const chunks=[];for await(const c of req){length+=c.length;if(length>100000){send(413,{error:'Request too large'});return;}chunks.push(c);}
    let data;try{data=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'JSON 오류'});}
    if(launchAuth){
-    if(!allowLab||u.hostname!=='127.0.0.1'||req.socket.remoteAddress!=='127.0.0.1'||!launchDigest||now()>=launchDeadline||!data||typeof data.token!=='string'||! /^[a-f0-9]{64}$/.test(data.token)||!timingSafeEqual(tokenDigest(data.token),launchDigest))return send(403,{error:'발표자 자동 인증을 사용할 수 없습니다.'});
+    if(!launchPeer||req.socket.remoteAddress!==launchPeer||req.socket.localAddress!==launchPeer||!launchDigest||now()>=launchDeadline||!data||typeof data.token!=='string'||! /^[a-f0-9]{64}$/.test(data.token)||!timingSafeEqual(tokenDigest(data.token),launchDigest))return send(403,{error:'발표자 자동 인증을 사용할 수 없습니다.'});
     launchDigest=null;return send(200,{format:'SHARE_LAUNCH_AUTH_V1',key:hostKey});
    }
    return send(200,broker.handle(data));
