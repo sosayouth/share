@@ -62,3 +62,32 @@ test('legacy public JWT compatibility never accepts admin roles or foreign proje
  const r=await createWebSignal({enabled:true,origin,hostKey:key,store:memoryWebStore()})(new Request(endpoint,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Headers':'authorization,apikey,content-type'}}));
  assert.equal(r.status,204);assert.match(r.headers.get('Access-Control-Allow-Headers'),/authorization/i);
 });
+
+test('approved pilot fails closed outside a bounded window and drains existing rooms',async()=>{
+ const start=1700000000000,end=start+1800000;
+ let time=start-1;const store=memoryWebStore();
+ const handler=createWebSignal({enabled:true,origin,hostKey:key,store,now:()=>time,pilotWindow:{start,end}});
+ const request=data=>handler(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(data)}));
+ assert.equal((await request({op:'health'})).status,503);
+ assert.equal((await request({op:'start',key})).status,503);
+ assert.equal(store.inspect(),null);
+ time=start;
+ assert.equal((await request({op:'health'})).status,200);
+ const first=await request({op:'start',key});assert.equal(first.status,200);
+ const h=await first.json();assert.equal((await request({op:'stop',token:h.token})).status,200);
+ time=end-900000;
+ const last=await request({op:'start',key});assert.equal(last.status,200);
+ const room=await last.json();
+ time+=1;
+ assert.equal((await request({op:'start',key})).status,503);
+ assert.equal((await request({op:'join',code:room.code})).status,200);
+ assert.equal((await request({op:'host-poll',token:room.token})).status,200);
+ assert.equal((await request({op:'stop',token:room.token})).status,200);
+ time=end;
+ assert.equal((await request({op:'health'})).status,503);
+ assert.equal((await request({op:'join',code:room.code})).status,503);
+ assert.equal(store.inspect().room,null);
+ for(const window of [{start,end:start+1800001},{start,end:start+899999},{start:NaN,end}]){
+  assert.throws(()=>createWebSignal({enabled:true,origin,hostKey:key,store,pilotWindow:window}),/Invalid pilot window/);
+ }
+});
