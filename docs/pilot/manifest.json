@@ -23,13 +23,13 @@
     },
     {
       "path": "join-display.html",
-      "bytes": 1469,
-      "sha256": "0c97e3a14e46218d172894ab9ae000d28b3cb762fef56bfe92d99e4caa780198"
+      "bytes": 1491,
+      "sha256": "df220ba27764a12cb4455a81f9d5a8366104835a12a41f188c7818b380d7fd71"
     },
     {
       "path": "lan.html",
-      "bytes": 13734,
-      "sha256": "b62fca16127187176327f0d338af2238afd7f5d23b5cbd0db4e1207be3dfa7a3"
+      "bytes": 14754,
+      "sha256": "b476d4780500027f59382d41cd3dd1a6d885b8f4767f15d3e4ff5eec208a28e0"
     },
     {
       "path": "src/connection-check.js",
@@ -63,23 +63,23 @@
     },
     {
       "path": "src/invite-qr.js",
-      "bytes": 1197,
-      "sha256": "907bb5b56a888a63ad6572c4521fec85fd719c36ea943181db342b22140d8e92"
+      "bytes": 1652,
+      "sha256": "dd5cab8f45139516b25daf3513bab7caa8047fc5a232160d6e1a0ff1e68777c0"
     },
     {
       "path": "src/join-display-window.js",
-      "bytes": 3421,
-      "sha256": "311a69b50d4d4d03c45f3ac3d616c26b92b84df6e69c698d83c3374cef7544c6"
+      "bytes": 3459,
+      "sha256": "eb64474a1c7fd75fa225fd9b96f0fb80e757518533fce9711f05ca91f229c422"
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 12767,
-      "sha256": "1267d8d89f97bb913392bd4a2073e3ff6e440870efcac362b25a5ec8fbb8eddf"
+      "bytes": 12875,
+      "sha256": "e5a04856f5714c959e58adff8d8960c80b98abbfdb231a06408536f035b24397"
     },
     {
       "path": "src/lan.js",
-      "bytes": 41282,
-      "sha256": "c3e246e0f602ae1ab091665602c8ddeabb56d4793a1862ccf4897178a5581aef"
+      "bytes": 41704,
+      "sha256": "2f4c74233391c448d9b93ed74231373097ca66c8000e7c3e00e573d1d9a55efc"
     },
     {
       "path": "src/peer-monitor.js",
@@ -113,8 +113,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 30261,
-      "sha256": "3a827b23d1116be22a2d5ead5d45f6e032faa9c5ec8de8925d9a9e9c42e5adab"
+      "bytes": 37548,
+      "sha256": "b0a73b2e82edff8a3e04bda940687f5fb96082817a49c016804c62b3d2efeee7"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "share-root-custom-code-v26",
+  "designRevision": "share-r8-operational-ux-qr-v27",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }
