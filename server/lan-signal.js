@@ -6,16 +6,24 @@ const matches=(s,h)=>typeof s==='string'&&s.length<=256&&Buffer.isBuffer(h)&&tim
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 export class SignalError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(s,m)=>{throw new SignalError(s,m)};
-function boundedBroker({hostKey,now=Date.now,limit}={}){
+function boundedBroker({hostKey,now=Date.now,limit,storedState=null}={}){
  if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>20)throw Error('Invalid local server configuration');
  const hostHash=digest(hostKey);let room=null;const TTL=900000,SLOT_TTL=300000,LEASE=120000;
+ // Only an authenticated server-side durable store may supply storedState.
+ if(storedState!==null){
+  if(storedState.format!=='SHARE_ROOM_STATE_V1'||!Array.isArray(storedState.slots)||storedState.slots.length>limit)throw Error('Invalid durable room state');
+  const {format,slots,...r}=storedState;
+  const digestFrom=s=>{if(!hex(s,64))throw Error('Invalid stored digest');return Buffer.from(s,'hex');};
+  room={...r,host:digestFrom(r.host),code:digestFrom(r.code),slots:new Map(slots.map(x=>[x.id,{...x,hash:digestFrom(x.hash)}]))};
+ }
+ const exportState=()=>{refresh();if(!room)return null;const {slots,...r}=room;return {format:'SHARE_ROOM_STATE_V1',...r,host:r.host.toString('hex'),code:r.code.toString('hex'),slots:[...slots.values()].map(x=>({...x,hash:x.hash.toString('hex')}))};};
  const clear=()=>{room=null;};
  function refresh(){const t=now();if(room&&(room.expires<=t||room.lease<=t))clear();if(room)for(const [id,x] of room.slots)if(x.expires<=t||x.lease<=t)room.slots.delete(id);}
  function authHost(t){if(!room||!matches(t,room.host))fail(403,'발표자 권한 없음');return room;}
  function authViewer(t){if(!room||!hex(t,64))fail(403,'수신자 권한 없음');for(const x of room.slots.values())if(matches(t,x.hash))return x;fail(403,'수신자 권한 없음');}
  function checkSignal(raw,type,session){try{return decodeSignal(raw,{type,session,now:now()});}catch{fail(400,'연결문 오류');}}
  function publicSlot(x){return {id:x.id,phase:x.phase,answer:x.answer};}
- return {clear,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
+ return {clear,exportState,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
   case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');const t=token(),code=randomBytes(16).toString('hex');room={trialId:randomBytes(16).toString('hex'),host:digest(t),code:digest(code),expires:now()+TTL,lease:now()+LEASE,locked:false,paused:false,slots:new Map(),seq:0};return {token:t,code,trialId:room.trialId,expires:room.expires,limit,locked:false};}
   case 'join':{if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');if(room.locked)fail(403,'신규 참여가 잠겨 있습니다.');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=30)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),lease:now()+LEASE,offer:null,answer:null,session:null});return {token:t,id,trialId:room.trialId,expires:room.expires,paused:room.paused};}
   case 'host-poll':{const r=authHost(d.token);r.lease=now()+LEASE;return {expires:r.expires,locked:r.locked,limit,slots:[...r.slots.values()].map(publicSlot)};}
