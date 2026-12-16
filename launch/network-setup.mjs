@@ -1,5 +1,7 @@
 import {networkInterfaces} from 'node:os';
-import {readFile} from 'node:fs/promises';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve as resolvePath,isAbsolute,dirname} from 'node:path';
+import {createSecureContext} from 'node:tls';
 import {X509Certificate,createPrivateKey} from 'node:crypto';
 import {lookup} from 'node:dns/promises';
 import {createInterface} from 'node:readline';
@@ -30,7 +32,18 @@ export async function prepareLan({approved,bind,host,certPath,keyPath,interfaces
  if(!(when>=Date.parse(leaf.validFrom)&&when<Date.parse(leaf.validTo)))throw Error('TLS certificate expired or not yet valid.');
  if(leaf.ca||!(isIP(host)?leaf.checkIP(host):leaf.checkHost(host,{subject:'never'})))throw Error('TLS certificate subject alternative name does not match the selected address.');
  if(!leaf.checkPrivateKey(createPrivateKey(key)))throw Error('TLS certificate and private key do not match.');
- return {origin:'https://'+host+':8788',bind,tls:{cert,key,minVersion:'TLSv1.2'}};
+ const tls={cert,key,minVersion:'TLSv1.2'};createSecureContext(tls);
+ return {origin:'https://'+host+':8788',bind,tls};
+}
+// Profiles contain paths and network settings only, not private-key contents or passwords.
+export async function loadLanProfile(file,{read=readFile,prepare=prepareLan}={}){
+ const meta=await stat(file);if(!meta.isFile()||meta.size>8192)throw Error('Invalid LAN profile file.');
+ const raw=JSON.parse((await read(file,'utf8')).replace(/^\uFEFF/,''));
+ const allowed=['format','approved','bind','host','certPath','keyPath'];
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!allowed.includes(k))||raw.format!=='SHARE_LAN_PROFILE_V1'||raw.approved!==true||typeof raw.bind!=='string'||typeof raw.host!=='string'||typeof raw.certPath!=='string'||typeof raw.keyPath!=='string'||!raw.certPath||!raw.keyPath)throw Error('Invalid or unapproved LAN profile.');
+ const base=dirname(resolvePath(file));
+ const path=p=>{if(p.startsWith('\\\\')||p.startsWith('//'))throw Error('Use local certificate files only.');return isAbsolute(p)?p:resolvePath(base,p);};
+ return prepare({approved:true,bind:raw.bind,host:raw.host,certPath:path(raw.certPath),keyPath:path(raw.keyPath)});
 }
 export async function promptLan({input=process.stdin,output=process.stdout,interfaces=networkInterfaces()}={}){
  const list=candidates(interfaces);if(!list.length)throw Error('No active private IPv4 network found. Contact IT.');
