@@ -1,11 +1,10 @@
 // One-shot live staging verification, using ONLY Supabase's explicitly public client keys.
 // No privileged key, presenter key, DB credential, room creation or media capture.
 import assert from 'node:assert/strict';
-const endpoint='https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share-web-signal';
+import {PUBLIC_WEB_CLIENT} from './public-web-client.mjs';
+const {endpoint,anonJwt:anon,publishableKey:publishable}=PUBLIC_WEB_CLIENT;
 const origin='https://sosayouth.github.io';
 // Both keys below are intended for public browser use. They confer no host permission.
-const anon="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlvcHdlb3pkcnZoZmlpcW9oa3dlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMzIyODcsImV4cCI6MjEwNDYwODI4N30.q_8BC_Yz2AI9muR6x0ZTvw4y-TNMnOwZ9uscxA9HIuk";
-const publishable="sb_publishable_-A-JAxDTvnaRkOGe5bXnUg_jopOZ5yr";
 const claim=JSON.parse(Buffer.from(anon.split('.')[1],'base64url').toString('utf8'));
 assert.equal(claim.role,'anon');assert.equal(claim.ref,"yopweozdrvhfiiqohkwe");
 assert.match(publishable,/^sb_publishable_[A-Za-z0-9_-]+$/);
