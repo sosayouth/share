@@ -138,17 +138,10 @@ jobs:
       - name: Commit verified homepage only
         shell: bash
         run: |
-          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(index\.html|trial\.html|review\.html|style\.css)$|^tests/browser\.mjs || true)"
+          test -z "$(git -C pages diff --name-only | grep -vE '^(docs/(index\.html|trial\.html|review\.html|style\.css)|tests/browser\.mjs)$' || true)"
           git -C pages add -- docs/index.html docs/trial.html docs/review.html docs/style.css tests/browser.mjs
           git -C pages config user.name "github-actions[bot]"
           git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C pages commit -m "Unify SHARE landing with application design and verified long-test record"
-          git -C pages push origin HEAD:refs/heads/web-pilot
-          echo SHARE_LANDING_COMMITTED
- || true)"
-          git -C pages add -- docs/index.html docs/trial.html docs/review.html docs/style.css
-          git -C pages config user.name "github-actions[bot]"
-          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C pages commit -m "Unify SHARE landing with application design and verified long-test record"
+          git -C pages commit -m "Unify SHARE landing and verify regression"
           git -C pages push origin HEAD:refs/heads/web-pilot
           echo SHARE_LANDING_COMMITTED
