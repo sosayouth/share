@@ -9,6 +9,20 @@ export function localInvite(origin,code){if(!/^[a-f0-9]{32}$/.test(code))throw E
 export function readLocalInvite(raw,origin){if(typeof raw!=='string'||raw.length>512)return null;if(/^[a-f0-9]{32}$/.test(raw))return raw;try{const u=new URL(raw,origin),b=new URL(origin);return u.origin===b.origin&&u.pathname==='/share/preview/lan.html'&&!u.search&&!u.username&&!u.password&&/^#room=[a-f0-9]{32}$/.test(u.hash)?u.hash.slice(6):null;}catch{return null;}}
 // Safe, fixed guidance; never echo server bodies or retain an invite for automatic replay.
 export function viewerJoinHint(status){return ({403:'신규 참여가 잠겨 있거나 허용되지 않습니다. 발표자에게 참여 허용을 요청하세요.',404:'공유방 또는 참여 링크를 찾을 수 없습니다. 발표자의 최신 링크를 확인하세요.',409:'수신 정원이 찼거나 공유 상태가 변경되었습니다. 발표자에게 확인하세요.',429:'참여 요청 제한에 도달했습니다. 반복 요청하지 말고 발표자에게 확인하세요.'})[status]??'참여 실패 · 발표자의 최신 링크와 기관 네트워크를 확인하세요.';}
+// Fixed public-facing error messages: no server response bodies, URLs, tokens or key material.
+export function hostActionHint(error,action='start'){
+ const name=error?.name,status=error?.status;
+ if(status===401||status===403)return '발표자 권한 또는 운영시간을 확인하세요. 운영 담당자에게 문의하세요.';
+ if(status===429)return '요청이 너무 많습니다. 반복 요청하지 말고 운영 담당자에게 확인하세요.';
+ if(status===409)return '공유 상태가 변경되었습니다. 현재 공유 상태를 확인하세요.';
+ if(action==='start'||action==='switch'){
+  if(name==='NotAllowedError'||name==='AbortError')return action==='switch'?'화면 변경 취소 또는 권한 거부 · 기존 공유 상태를 확인하세요.':'화면 선택이 취소되었거나 권한이 거부되었습니다. 허용된 창을 선택해 다시 시작하세요.';
+  if(name==='NotReadableError')return '화면을 읽을 수 없습니다. 다른 창을 선택하거나 기기 화면 공유 권한을 확인하세요.';
+  if(name==='NotFoundError'||name==='NotSupportedError')return '공유할 화면을 찾을 수 없거나 브라우저가 지원하지 않습니다. 지원되는 PC 브라우저를 사용하세요.';
+ }
+ if(name==='TimeoutError'||name==='TypeError'||(Number.isInteger(status)&&status>=500))return '서버 응답 또는 연결을 확인할 수 없습니다. 접속 점검 후 운영 담당자에게 확인하세요.';
+ return action==='start'?'공유 준비 실패 · 접속 점검 후 발표자 키와 운영시간을 확인하세요.':action==='switch'?'화면 변경 실패 · 현재 공유 상태를 확인하세요.':'요청 처리 실패 · 현재 공유 상태를 확인한 후 운영 담당자에게 문의하세요.';
+}
 const validTrialId=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
 export function createLanHost({api,stream,quality='standard',adaptive=true,onState=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval,makeGroup=createDirectGroup}={}){
  let token=null,group=null,timer=null,monitor=null,stopped=false,flight=Promise.resolve(),closing=null,locked=false,expires=null,trialId=null;

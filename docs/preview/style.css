@@ -256,3 +256,6 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
  .join-window #projector-content:has(#projector-qr-wrap:not([hidden])):has(#projector-url-wrap:not([hidden])),#join-display-content:has(#join-display-qr-wrap:not([hidden])):has(#join-display-url-wrap:not([hidden])){grid-template-columns:1fr}
  .join-window #projector-qr,.lan-page #join-display-qr{border-width:8px}
 }
+
+/* R7 keyboard and field guidance */
+.field-feedback{font-size:13px;color:#9a3412;margin:4px 0 10px;overflow-wrap:anywhere}.field-feedback[hidden]{display:none}input[aria-invalid=true]{border-color:#9a3412;outline-offset:2px}.lan-page #host,.lan-page #join{min-height:44px}#key-help,#code-help{margin:0 0 10px;overflow-wrap:anywhere}

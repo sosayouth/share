@@ -27,13 +27,13 @@
     },
     {
       "path": "lan.html",
-      "bytes": 11607,
-      "sha256": "ddb8d06edf6ad01cff234a9534aa173f5f1ce79d12979a0a6414d570fb21776a"
+      "bytes": 12362,
+      "sha256": "db8c680cee7900be5c83ee7f8cc823ce8b262acab9b05efa547a639b899b12bc"
     },
     {
       "path": "src/connection-check.js",
-      "bytes": 1444,
-      "sha256": "409f015d946897e1cda793d535a7fe78e560944a7b58d3bcc00ca70662ed37ec"
+      "bytes": 1808,
+      "sha256": "d5af4a7553460000eada8028ec4f7d54f50d2d2eaeb62b427a1969c73259b5af"
     },
     {
       "path": "src/direct-group.js",
@@ -72,13 +72,13 @@
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 10670,
-      "sha256": "c90ac5fb3bed0b71cabcebbd20cc5f1c2aa672b3960e08f16415971e82ef3955"
+      "bytes": 12447,
+      "sha256": "14912102707ddeb40221048c65cd1e11e2501c3f14365c5037608cf9567ced78"
     },
     {
       "path": "src/lan.js",
-      "bytes": 36298,
-      "sha256": "9ec7616003bf30d5774706436b84805210042ec815df988accbc0fe5bb9af584"
+      "bytes": 36933,
+      "sha256": "4762e3759aaaa6e48ad574550bc8186490cdb6399c6ef7c810a715f991d1db4d"
     },
     {
       "path": "src/peer-monitor.js",
@@ -112,8 +112,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 29926,
-      "sha256": "bae972fa0d11f38f2dfa59639b478d47a27b39f05ca3e3fe31e567303722892b"
+      "bytes": 30261,
+      "sha256": "3a827b23d1116be22a2d5ead5d45f6e032faa9c5ec8de8925d9a9e9c42e5adab"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
@@ -126,5 +126,5 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "plain-workspace-v4"
+  "designRevision": "plain-workspace-r9"
 }

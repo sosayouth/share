@@ -41,6 +41,21 @@ assert.equal(pilotLink,pilotOrigin+'/share/pilot/lan.html#room='+code);assert.eq
 assert.equal(readLocalInvite(pilotOrigin+'/share/preview/lan.html#room='+code,pilotOrigin),null);
 paths.push(...previewPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
 console.log('SHARE_PILOT_INTEGRITY_PASS');
+for(const area of ['pilot','preview']){
+ const {hostActionHint}=await import(new URL(area+'/src/lan-client.js',root));
+ const marker='DO_NOT_DISPLAY_PRIVATE_RESPONSE';
+ for(const action of ['start','switch','control']){
+  for(const e of [{message:marker},{name:'NotAllowedError',message:marker},{status:403,message:marker},{status:429,message:marker},{status:500,message:marker}]){
+   assert.ok(hostActionHint(e,action).length>10);assert.ok(!hostActionHint(e,action).includes(marker));
+  }
+ }
+ assert.match(hostActionHint({name:'NotAllowedError'},'start'),/권한/);
+ assert.match(hostActionHint({status:403}),/운영시간/);
+ assert.match(hostActionHint({status:429}),/반복 요청/);
+ const source=await readFile(new URL(area+'/src/lan.js',root),'utf8');assert.doesNotMatch(source,/say\(e\.message\)|\+e\.message/);
+}
+console.log('SHARE_R8_SAFE_ERROR_PASS');
+
 
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
 const server=http.createServer(async(req,res)=>{const p=req.url==='/'?'index.html':req.url.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
@@ -63,6 +78,18 @@ try{
  assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
  console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');
+ for(const area of ['pilot','preview']){
+  await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/lan.html'});
+  await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
+  assert.equal(await exec("return ['key','code'].every(id=>{const i=document.getElementById(id);return i.getAttribute('aria-describedby').split(' ').every(x=>!!document.getElementById(x))&&document.getElementById(id+'-feedback').hidden})"),true);
+  assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled&&document.documentElement.scrollWidth<=innerWidth"),true);
+  await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/connection-check.html'});
+  await until(()=>exec("return !document.getElementById('connection-retry').disabled&&document.getElementById('connection-items').children.length===4"));
+  assert.equal(await exec("return document.getElementById('connection-items').textContent.includes('발표 화면 선택')&&performance.getEntriesByType('resource').every(x=>new URL(x.name).origin===location.origin)"),true);
+  if(area==='preview')assert.match(await exec("return document.getElementById('connection-result').textContent"),/미리보기 전용/);
+ }
+ console.log('SHARE_R7_R8_BROWSER_PASS');
+
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
 
