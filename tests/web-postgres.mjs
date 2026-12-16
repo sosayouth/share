@@ -23,8 +23,8 @@ try{
  assert.equal(joined.filter(r=>r.status===200).length,3);assert.equal(joined.filter(r=>r.status===409).length,2);
  const viewers=await Promise.all(joined.filter(r=>r.status===200).map(r=>r.json()));
  const session=newSession(),signal=type=>encodeSignal({session,type,sdp:'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na='+ (type==='offer'?'sendonly':'recvonly')+'\r\n'});
- await send(a,{op:'offer',token:h.token,id:viewers[0].id,signal:signal('offer')});
- const offer=await send(b,{op:'viewer-poll',token:viewers[0].token});assert.equal(offer.offer,signal('offer').replace(/"created":\d+/, '"created":'+JSON.parse(offer.offer).created));
+ const expectedOffer=signal('offer');await send(a,{op:'offer',token:h.token,id:viewers[0].id,signal:expectedOffer});
+ const offer=await send(b,{op:'viewer-poll',token:viewers[0].token});assert.deepEqual(JSON.parse(offer.offer),JSON.parse(expectedOffer));
  await send(b,{op:'answer',token:viewers[0].token,signal:signal('answer')});
  const poll=await send(a,{op:'host-poll',token:h.token});assert.equal(JSON.parse(poll.slots.find(x=>x.id===viewers[0].id).answer).session,session);
  await send(a,{op:'ack',token:h.token,id:viewers[0].id});
