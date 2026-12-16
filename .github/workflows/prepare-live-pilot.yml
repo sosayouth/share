@@ -1,0 +1,122 @@
+name: Prepare separate SHARE pilot
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/prepare-live-pilot.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: share-live-pilot-preparation
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: github.repository == 'sosayouth/share' && github.ref == 'refs/heads/https-web-rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm actual hosted server remains disabled
+        run: node scripts/check-hosted-disabled.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: SHARE-web-pilot-candidate
+          run-id: 49745463931
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify pinned candidate and isolate operational pilot path
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,json,hashlib,re,base64
+          root=pathlib.Path('candidate')
+          m=json.loads((root/'manifest.json').read_text())
+          assert m['format']=='SHARE_WEB_PILOT_CANDIDATE_V1' and m['deploymentApproved'] is False and m['published'] is False
+          assert m['maxViewers']==3 and m['maxMinutes']==15 and m['relay'] is False
+          assert len(m['files'])==24
+          assert {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}=={e['path'] for e in m['files']}|{'manifest.json'}
+          for e in m['files']:
+              p=root/e['path']; assert p.resolve().is_relative_to(root.resolve()) and not p.is_symlink()
+              b=p.read_bytes(); assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          cfg=json.loads((root/'src/web-config.js').read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0])
+          assert set(cfg)=={'enabled','endpoint','publishableKey','anonJwt'} and cfg['enabled'] is True
+          assert cfg['endpoint']=='https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share-web-signal'
+          assert re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]+',cfg['publishableKey'])
+          part=cfg['anonJwt'].split('.')[1]; claims=json.loads(base64.urlsafe_b64decode(part+'='*(-len(part)%4)))
+          assert claims['role']=='anon' and claims['ref']=='yopweozdrvhfiiqohkwe'
+          for name in ['src/lan.js','src/lan-client.js','src/invite-qr.js','src/connection-check.js']:
+              p=root/name;s=p.read_text();assert '/share/' in s
+              p.write_text(s.replace('/share/lan.html','/share/pilot/lan.html').replace('/share/connection-check.html','/share/pilot/connection-check.html'))
+          (root/'index.html').write_text("""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://yopweozdrvhfiiqohkwe.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>SHARE 제한 운영 시험</title><link rel="stylesheet" href="./style.css"></head><body><header><span class="brand">SHARE</span><span>제한 운영 시험</span></header><main><h1>SHARE 실제 기기 시험</h1><p>발표자 1명, 수신자 최대 3명, 공유 최대 15분입니다. 승인된 기관 환경에서 비민감 자료만 사용하십시오.</p><p>서버 운영시간이 승인되고 접속 점검이 통과해야 공유할 수 있습니다. 준비 중에는 발표자 인증키를 입력하지 마십시오.</p><p><a href="./connection-check.html">1. 접속 환경 점검</a></p><p><a href="./lan.html">2. 화면 공유 및 참여</a></p><p><a href="../preview/">별도 미리보기</a> · <a href="../">기존 SHARE</a></p></main></body></html>""",encoding='utf-8')
+          for p in root.rglob('*'):
+              if p.is_file() and p.name!='manifest.json':
+                  body=p.read_text(encoding='utf-8')
+                  assert not re.search(r'postgres(?:ql)?://[^\s"\x27]+@|sb_secret_[A-Za-z0-9_-]{16,}|SCRAM-SHA-256\$4096:',body)
+                  if p.suffix=='.html': assert 'connect-src https://yopweozdrvhfiiqohkwe.supabase.co' in body
+          new=[{'path':p.relative_to(root).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(root.rglob('*')) if p.is_file() and p.name!='manifest.json']
+          (root/'manifest.json').write_text(json.dumps({'format':'SHARE_PILOT_READY_V1','sourceRun':110,'sourceArtifact':16973859656,'serverActivationRequired':True,'maxViewers':3,'maxMinutes':15,'files':new},indent=2)+'\n')
+          print('SHARE_PILOT_READY_VALIDATED',len(new))
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+          persist-credentials: true
+      - name: Preserve original website and preview; add isolated pilot
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "a5b7f45ea39925c7fd8a496b2e318d88dc3ae2c6"
+          test ! -e pages/docs/pilot
+          mkdir -p pages/docs/pilot
+          cp -R candidate/. pages/docs/pilot/
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('pages/tests/browser.mjs');s=p.read_text()
+          old="all.filter(p=>!p.startsWith('preview/'))"
+          assert old in s
+          s=s.replace(old,"all.filter(p=>!p.startsWith('preview/')&&!p.startsWith('pilot/'))")
+          anchor="console.log('SHARE_PREVIEW_INTEGRITY_PASS');"
+          assert anchor in s
+          addition="""const pilotRoot=new URL('pilot/',root);
+          const pilotManifest=JSON.parse(await readFile(new URL('manifest.json',pilotRoot),'utf8'));
+          assert.equal(pilotManifest.format,'SHARE_PILOT_READY_V1');assert.equal(pilotManifest.sourceRun,110);
+          assert.equal(pilotManifest.serverActivationRequired,true);
+          assert.deepEqual(pilotManifest.files.map(e=>e.path).sort(),[...previewPaths].sort());
+          assert.deepEqual((await list(pilotRoot)).sort(),[...previewPaths,'manifest.json'].sort());
+          for(const entry of pilotManifest.files){
+           const bytes=await readFile(new URL(entry.path,pilotRoot));
+           assert.equal(bytes.length,entry.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+           if(entry.path.endsWith('.html'))assert.match(bytes.toString('utf8'),/connect-src https:\\/\\/yopweozdrvhfiiqohkwe\\.supabase\\.co/);
+          }
+          const {WEB_CONFIG}=await import(new URL('src/web-config.js',pilotRoot));
+          assert.equal(WEB_CONFIG.enabled,true);assert.equal(JSON.parse(Buffer.from(WEB_CONFIG.anonJwt.split('.')[1],'base64url').toString()).role,'anon');
+          const {localInvite,readLocalInvite}=await import(new URL('src/lan-client.js',pilotRoot));
+          const {validateQrInvite}=await import(new URL('src/invite-qr.js',pilotRoot));
+          const pilotOrigin='https://sosayouth.github.io',code='a'.repeat(32),pilotLink=localInvite(pilotOrigin,code);
+          assert.equal(pilotLink,pilotOrigin+'/share/pilot/lan.html#room='+code);assert.equal(readLocalInvite(pilotLink,pilotOrigin),code);assert.equal(validateQrInvite(pilotLink,pilotOrigin),pilotLink);
+          assert.equal(readLocalInvite(pilotOrigin+'/share/preview/lan.html#room='+code,pilotOrigin),null);
+          paths.push(...previewPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
+          console.log('SHARE_PILOT_INTEGRITY_PASS');"""
+          s=s.replace(anchor,anchor+'\n'+addition)
+          anchor2=" console.log('SHARE_PREVIEW_DISABLED_BROWSER_PASS');"
+          assert anchor2 in s
+          s=s.replace(anchor2,anchor2+"""
+           await wd('POST','/session/'+session+'/url',{url:origin+'/pilot/lan.html'});
+           await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
+           assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
+           assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
+           console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');""")
+          p.write_text(s)
+          PY
+          git -C pages add -- docs/pilot tests/browser.mjs
+          test "$(git -C pages diff --cached --name-only | wc -l)" -eq 26
+          test -z "$(git -C pages diff --cached --name-only | grep -vE '^docs/pilot/|^tests/browser\.mjs$' || true)"
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Stage verified SHARE pilot path; server stays disabled"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          git -C pages rev-parse HEAD
+          echo SHARE_PILOT_PATH_COMMITTED
