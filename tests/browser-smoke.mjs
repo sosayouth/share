@@ -126,12 +126,19 @@ try{
  const pixelDark="const v=document.getElementById('video');if(!v.videoWidth)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return Array.from(p).every((n,i)=>i%4===3||n<=16)";
  await exec("document.getElementById('host-pause').click();return true");
  await wait(()=>exec("return !document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&!document.getElementById('host-pause-note').hidden&&document.getElementById('host-pause').getAttribute('aria-pressed')==='true'&&!document.getElementById('host-pause').disabled"),15000);
- for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec(pixelDark),12000);}
+ for(const [i,handle] of lanTabs.entries()){
+  await switchTo(handle);
+  await wait(()=>exec("return document.body.dataset.senderPaused==='true'&&!document.getElementById('sender-paused-note').hidden&&document.getElementById('freeze').disabled&&getComputedStyle(document.getElementById('video')).opacity==='0'"),12000);
+  try{await wait(()=>exec(pixelDark),15000);}catch(e){
+   console.log('SHARE_PAUSE_DECODE_DIAGNOSTIC '+JSON.stringify({receiver:i+1,...await exec("const v=document.getElementById('video');const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return {width:v.videoWidth,height:v.videoHeight,ready:v.readyState,mediaTime:v.currentTime,visibility:document.visibilityState,maxRgb:Math.max(...Array.from(p).filter((n,i)=>i%4!==3)),decodedFrames:v.getVideoPlaybackQuality?.().totalVideoFrames??null}")}));throw e;
+  }
+ }
+ console.log('SHARE_PAUSE_RECEIVER_CONCEAL_PASS');
  await switchTo(hostHandle);
  assert.equal(await exec("return document.getElementById('count').textContent.startsWith('3명')"),true);
  await exec("document.getElementById('host-pause').click();return true");
  await wait(()=>exec("return document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&document.getElementById('host-pause-note').hidden&&!document.getElementById('host-pause').disabled"),15000);
- for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec(pixelDark.replace("if(!v.videoWidth)return false","if(!v.videoWidth||v.readyState<2)return false").replace("return Array.from(p).every","return !Array.from(p).every")),12000);}
+ for(const handle of lanTabs){await switchTo(handle);await wait(()=>exec("return document.body.dataset.senderPaused==='false'&&document.getElementById('sender-paused-note').hidden&&getComputedStyle(document.getElementById('video')).opacity==='1'"),12000);await wait(()=>exec(pixelDark.replace("if(!v.videoWidth)return false","if(!v.videoWidth||v.readyState<2)return false").replace("return Array.from(p).every","return !Array.from(p).every")),12000);}
  await switchTo(hostHandle);
  console.log('SHARE_PRESENTER_PAUSE_RESUME_MEDIA_PASS');
  await exec("document.getElementById('lock-joins').click();return true");
