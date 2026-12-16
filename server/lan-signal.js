@@ -24,7 +24,17 @@ function boundedBroker({hostKey,now=Date.now,limit,storedState=null}={}){
  function authViewer(t){if(!room||!hex(t,64))fail(403,'수신자 권한 없음');for(const x of room.slots.values())if(matches(t,x.hash))return x;fail(403,'수신자 권한 없음');}
  function checkSignal(raw,type,session){try{return decodeSignal(raw,{type,session,now:now()});}catch{fail(400,'연결문 오류');}}
  function publicSlot(x){return {id:x.id,phase:x.phase,answer:x.answer};}
- return {clear,exportState,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
+ // Read-only credential classification for the hosted gateway. Invalid requests never
+ // consume the reserved authenticated-session operation budget.
+ function authorize(d){
+  refresh();
+  if(d?.op==='start'){if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');return 'start';}
+  if(d?.op==='join'){if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');return 'join';}
+  if(['host-poll','offer','ack','admission','rotate','remove','stop','pause'].includes(d?.op)){authHost(d.token);return 'host';}
+  if(['viewer-poll','answer','leave'].includes(d?.op)){authViewer(d.token);return 'viewer';}
+  fail(400,'지원하지 않는 요청');
+ }
+ return {clear,exportState,authorize,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
   case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');const t=token(),code=randomBytes(16).toString('hex');room={trialId:randomBytes(16).toString('hex'),host:digest(t),code:digest(code),expires:now()+TTL,lease:now()+LEASE,locked:false,paused:false,slots:new Map(),seq:0};return {token:t,code,trialId:room.trialId,expires:room.expires,limit,locked:false};}
   case 'join':{if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');if(room.locked)fail(403,'신규 참여가 잠겨 있습니다.');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=30)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),lease:now()+LEASE,offer:null,answer:null,session:null});return {token:t,id,trialId:room.trialId,expires:room.expires,paused:room.paused};}
   case 'host-poll':{const r=authHost(d.token);r.lease=now()+LEASE;return {expires:r.expires,locked:r.locked,limit,slots:[...r.slots.values()].map(publicSlot)};}
