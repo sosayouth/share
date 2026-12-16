@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process';
 import {createWebSignal,memoryWebStore} from '../server/web-signal.js';
 const approved='https://sosayouth.github.io',productionApi='https://yopweozdrvhfiiqohkwe.supabase.co',key='a'.repeat(64),store=memoryWebStore();
 const handler=createWebSignal({enabled:true,origin:approved,hostKey:key,store});
-let webOrigin='',apiOrigin='',enabled=false,calls=0;
+let webOrigin='',apiOrigin='',enabled=false,calls=0,stage='startup';
 const api=http.createServer(async(req,res)=>{
  try{
   if(req.headers.origin!==webOrigin||req.url!=='/functions/v1/share-web-signal'){res.writeHead(403);return res.end();}
@@ -35,34 +35,34 @@ web.listen(0,'127.0.0.1');await once(web,'listening');webOrigin='http://127.0.0.
 const driver=spawn('chromedriver',['--port=9516','--allowed-ips=127.0.0.1'],{stdio:'ignore'}),sessions=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9516'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,500));return j.value;}
-async function wait(fn,ms=25000){const start=Date.now();while(Date.now()-start<ms){const v=await fn();if(v)return v;await sleep(200);}throw Error('Web rebuild browser timeout');}
+async function wait(fn,ms=25000){const start=Date.now();while(Date.now()-start<ms){const v=await fn();if(v)return v;await sleep(200);}throw Error('Web rebuild browser timeout: '+stage);}
 async function browser(){const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio']}}}});sessions.push(s.sessionId);const base='/session/'+s.sessionId;return {nav:url=>wd('POST',base+'/url',{url}),exec:script=>wd('POST',base+'/execute/sync',{script,args:[]}),click:async id=>{const el=await wd('POST',base+'/element',{using:'css selector',value:'#'+id});const idValue=el?.['element-6066-11e4-a52e-4f735466cecf']??el?.ELEMENT;if(typeof idValue!=='string'||!idValue)throw Error('WebDriver returned no valid element reference: '+id);return wd('POST',base+'/element/'+encodeURIComponent(idValue)+'/click',{});}};}
 try{
  await wait(async()=>{try{return (await wd('GET','/status')).ready;}catch{return false;}},10000);
  const host=await browser();await host.nav(webOrigin+'/share/lan.html');await wait(()=>host.exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
  assert.equal(await host.exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);assert.equal(calls,0);
- enabled=true;await host.nav(webOrigin+'/share/lan.html');
+ stage='host startup';enabled=true;await host.nav(webOrigin+'/share/lan.html');
  await wait(()=>host.exec("return !document.getElementById('host').disabled"));
  await host.exec("const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let n=0;const draw=()=>{x.fillStyle='#124563';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.fillRect((n++*13)%500,20,80,80);};draw();window.__fixture=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(key)+";return true");
  await host.click('host');
  const link=await wait(()=>host.exec("return document.getElementById('invite').value||null"));
  assert.ok(link.startsWith(webOrigin+'/share/lan.html#room='));
  await wait(()=>host.exec("const c=document.getElementById('invite-qr');return !c.hidden&&c.width>0"));
- const viewer=await browser();await viewer.nav(link);
+ stage='viewer join';const viewer=await browser();await viewer.nav(link);
  await wait(()=>viewer.exec("return !document.getElementById('join').disabled&&document.getElementById('code').value.length===32"));await viewer.click('join');
  await wait(()=>viewer.exec("return document.getElementById('video').videoWidth>0&&document.getElementById('video').readyState>=2"),40000);
  if(await viewer.exec("return document.getElementById('video').paused"))await viewer.click('viewer-play');
  const initial=await viewer.exec("return document.getElementById('video').currentTime");
  await wait(()=>viewer.exec("return document.getElementById('video').currentTime>"+JSON.stringify(initial+0.4)));
  await wait(()=>host.exec("return document.getElementById('count').textContent.startsWith('1명')"));
- await host.click('lock-joins');await wait(()=>host.exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
- await host.click('host-pause');
+ stage='lock';await host.click('lock-joins');await wait(()=>host.exec("return document.getElementById('admission').textContent.startsWith('잠금')"));
+ stage='pause';await host.click('host-pause');
  await wait(()=>viewer.exec("return document.body.dataset.senderPaused==='true'&&getComputedStyle(document.getElementById('video')).opacity==='0'"));
  const pixels="const v=document.getElementById('video');if(!v.videoWidth||v.readyState<2)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return Array.from(p).every((n,i)=>i%4===3||n<=16)";
  await wait(()=>viewer.exec(pixels));
- await host.click('host-pause');
+ stage='resume';await host.click('host-pause');
  await wait(()=>viewer.exec("return document.body.dataset.senderPaused==='false'"));
  await wait(()=>viewer.exec(pixels.replace("return Array.from(p).every","return !Array.from(p).every")));
- await host.click('stop');await wait(()=>viewer.exec("return document.getElementById('video').srcObject===null"),40000);assert.equal(store.inspect().room,null);
+ stage='stop';await host.click('stop');await wait(()=>viewer.exec("return document.getElementById('video').srcObject===null"),40000);await wait(()=>store.inspect().room===null);
  console.log('SHARE_WEB_CROSS_ORIGIN_MEDIA_PASS '+JSON.stringify({browserSessions:2,requests:calls,realMedia:true,localFixture:true,productionConnected:false}));
-}finally{for(const id of sessions)await wd('DELETE','/session/'+id).catch(()=>{});driver.kill();web.close();api.close();}
+}catch(e){console.log('SHARE_WEB_BROWSER_FAILURE '+JSON.stringify({stage,calls,roomActive:!!store.inspect()?.room}));throw e;}finally{for(const id of sessions)await wd('DELETE','/session/'+id).catch(()=>{});driver.kill();web.close();api.close();}
