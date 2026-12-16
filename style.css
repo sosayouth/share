@@ -94,3 +94,7 @@ body.join-window{min-height:100vh;background:#102c42;color:#fff}
  .lan-page[data-role=viewer] #viewer-controls select{min-height:44px;width:100%;font-size:16px}
  .lan-page[data-role=viewer] #viewer-health{overflow-wrap:anywhere}
 }
+
+/* Conceal stale decoded or frozen content while the authenticated presenter pause is active. */
+.lan-page[data-role=viewer][data-sender-paused=true] #screen video,.lan-page[data-role=viewer][data-sender-paused=true] #screen canvas{opacity:0}
+.lan-page[data-role=viewer][data-sender-paused=true] #screen{background:#000}
