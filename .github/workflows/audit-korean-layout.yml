@@ -1,0 +1,151 @@
+name: Audit SHARE Korean text and responsive layout
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/audit-korean-layout.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.repository == 'sosayouth/share'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ensure Korean system font available for screenshots
+        shell: bash
+        run: |
+          if ! fc-list :lang=ko family | grep -qiE 'Noto Sans CJK|Noto Sans KR|Nanum|Malgun|UnDotum'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+          fc-match :lang=ko family
+      - name: Verify Korean glyphs and responsive layout in isolated browser
+        shell: bash
+        run: |
+          cat > design-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import http from 'node:http';
+          import {readFile,mkdir,writeFile} from 'node:fs/promises';
+          import {spawn} from 'node:child_process';
+          import {once} from 'node:events';
+          const root=new URL('./pages/docs/',import.meta.url);
+          let fixture=false,healthy=false,healthCalls=0;
+          const server=http.createServer(async(req,res)=>{
+           try{
+            const path=new URL(req.url,'http://localhost').pathname;
+            if(path==='/fixture-health'){healthCalls++;res.writeHead(healthy?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(healthy?{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:3,maxMinutes:15,relay:false}:{error:'disabled'}))}
+            if(!/^\/share\/(?:pilot|preview)\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes('..')){res.writeHead(404);return res.end()}
+            let body=await readFile(new URL(path.slice(7),root),'utf8');
+            if(fixture&&path==='/share/pilot/lan.html')body=body.replace("connect-src https://yopweozdrvhfiiqohkwe.supabase.co","connect-src 'self'");
+            if(fixture&&path==='/share/pilot/src/lan.js'){
+             body=body.replace("try{webTransport=createWebTransport(WEB_CONFIG);}catch{}","webTransport=async()=>fetch('/fixture-health');")
+             .replace("location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport","location.pathname==='/share/pilot/lan.html'&&!!webTransport");
+            }
+            res.writeHead(200,{'Content-Type':path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);
+           }catch{res.writeHead(404);res.end()}
+          });
+          server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+          const driver=spawn('chromedriver',['--port=9517','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9517'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value}
+          async function wait(fn){for(let i=0;i<50;i++){if(await fn())return;await sleep(150)}throw Error('UI state timeout')}
+          await mkdir('design-screens',{recursive:true});
+          try{
+           await wait(async()=>{try{return (await wd('GET','/status')).ready}catch{return false}});
+           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=1280,900']}}}})).sessionId;
+           console.log('SHARE_DESIGN_CHROME_READY');
+           const base='/session/'+session,exec=script=>wd('POST',base+'/execute/sync',{script,args:[]}),nav=path=>wd('POST',base+'/url',{url:origin+path});
+           const width=async(w,h)=>wd('POST',base+'/window/rect',{width:w,height:h});
+           const shot=async name=>writeFile('design-screens/'+name+'.png',Buffer.from(await wd('GET',base+'/screenshot'),'base64'));
+           const noOverflow=async()=>assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);
+           const status=state=>wait(()=>exec("return document.getElementById('network-mode-banner').dataset.state==="+JSON.stringify(state)));
+           await nav('/share/preview/index.html');await noOverflow();await shot('01-home-desktop');
+           await nav('/share/preview/lan.html');await status('disabled');await noOverflow();
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           await shot('02-workspace-desktop');console.log('SHARE_DESIGN_DESKTOP_PASS');
+           await width(390,844);await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
+           await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');
+           await wait(()=>exec("return document.body.dataset.invited==='true'&&document.getElementById('code').value.length===32"));
+           await noOverflow();assert.equal(await exec("return innerWidth===390&&getComputedStyle(document.getElementById('host-setup')).display==='none'"),true);
+           await shot('03-invite-mobile');console.log('SHARE_DESIGN_INVITE_PASS');
+           assert.equal(healthCalls,0);
+           fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');console.log('SHARE_DESIGN_UNAVAILABLE_PASS');
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           healthy=true;await exec("document.getElementById('check-ready').click();return true");await status('ready');
+           assert.equal(await exec("return !document.getElementById('join').disabled&&!document.getElementById('code').disabled"),true);
+           await noOverflow();await shot('04-ready-mobile-fixture');
+           assert.equal(healthCalls,2);
+           console.log('SHARE_USAGE_BROWSER_PASS desktop mobile invite disabled preflight recovery; fixture only');
+           // Layout-only role simulation. No room creation, capture or production traffic.
+           fixture=false;await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.clearDeviceMetricsOverride',params:{}});
+           await width(1280,900);await nav('/share/preview/lan.html');await status('disabled');
+           const simulate=async role=>exec("const r="+JSON.stringify(role)+";document.body.dataset.role=r;const e=id=>document.getElementById(id);e('host-setup').hidden=r!=='host';e('viewer-setup').hidden=r!=='viewer';e('host-invitation').hidden=r!=='host';e('host-controls').hidden=r!=='host';e('viewer-controls').hidden=r!=='viewer';e('role-grid').classList.add('single-role');e('screen-placeholder').hidden=true;e('screen').hidden=false;e('stop').disabled=false;e('full').disabled=false;e('focus-view').hidden=r!=='viewer';e('host-switch').hidden=r!=='host';e('host-pause').hidden=r!=='host';return true");
+           await simulate('host');await noOverflow();
+           assert.equal(await exec("const v=document.getElementById('lan-view-panel').getBoundingClientRect(),i=document.getElementById('role-grid').getBoundingClientRect();return v.right<=i.left&&v.width>i.width&&getComputedStyle(document.querySelector('.host-start-fields')).display==='none'"),true);
+           assert.equal(await exec("return document.getElementById('stop').getBoundingClientRect().top>=document.getElementById('screen').getBoundingClientRect().bottom"),true);
+           await shot('05-host-desktop-layout');
+           await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
+           await noOverflow();assert.equal(await exec("return document.getElementById('lan-view-panel').getBoundingClientRect().top<document.getElementById('role-grid').getBoundingClientRect().top"),true);
+           await shot('06-host-mobile-layout');
+           await simulate('viewer');await noOverflow();
+           assert.equal(await exec("return getComputedStyle(document.getElementById('role-grid')).display==='none'&&document.getElementById('stop').getBoundingClientRect().height>=44&&document.getElementById('zoom').getBoundingClientRect().width>0"),true);
+           await shot('07-viewer-mobile-layout');
+           await exec("document.body.classList.add('lan-focus');return true");await noOverflow();
+           assert.equal(await exec("return getComputedStyle(document.querySelector('header')).display==='none'&&document.getElementById('stop').getBoundingClientRect().height>=44&&document.getElementById('focus-view').getBoundingClientRect().height>=44"),true);
+           await shot('08-viewer-focus-layout');
+           console.log('SHARE_ACTIVE_WORKSPACE_LAYOUT_PASS desktop/mobile host/viewer/focus; simulated UI only');
+           // Check non-session navigation, diagnostics and evidence form without any production network.
+           await nav('/share/preview/connection-check.html');await wait(()=>exec("return !document.getElementById('connection-retry').disabled"));
+           assert.equal(await exec("return document.querySelector('.header-nav [aria-current=page]').getAttribute('href')==='./connection-check.html'&&document.querySelectorAll('#connection-items li').length===3"),true);
+           await noOverflow();await shot('09-connection-mobile');
+           await nav('/share/preview/field-review.html');await noOverflow();
+           assert.equal(await exec("return document.querySelector('.header-nav [aria-current=page]').getAttribute('href')==='./field-review.html'&&document.getElementById('host-file').getBoundingClientRect().width>0"),true);
+           await exec("document.querySelector('.review-help').open=true;return true");await noOverflow();await shot('10-record-mobile');
+           await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.clearDeviceMetricsOverride',params:{}});
+           await width(1280,900);await nav('/share/preview/field-review.html');await noOverflow();
+           assert.equal(await exec("const a=document.getElementById('host-file').getBoundingClientRect(),b=document.getElementById('viewer-files').getBoundingClientRect();return a.right<=b.left"),true);
+           await shot('11-record-desktop');
+           await nav('/share/preview/lan.html');await status('disabled');
+           assert.equal(await exec("return getComputedStyle(document.querySelector('.home-brand')).display!=='none'&&document.querySelector('.header-nav [aria-current=page]').getAttribute('href')==='./lan.html'"),true);
+           await simulate('host');assert.equal(await exec("return getComputedStyle(document.querySelector('.home-brand')).display==='none'&&getComputedStyle(document.querySelector('.session-brand')).display!=='none'"),true);
+           console.log('SHARE_UTILITY_LAYOUT_PASS navigation diagnostics records desktop/mobile; no production traffic');
+           // Verify actual Korean glyph rendering, not merely presence of text in DOM.
+           await nav('/share/preview/index.html');
+           const cdp=(cmd,params={})=>wd('POST',base+'/goog/cdp/execute',{cmd,params});
+           await cdp('DOM.enable');await cdp('CSS.enable');
+           const {root:doc}=await cdp('DOM.getDocument');
+           const {nodeId}=await cdp('DOM.querySelector',{nodeId:doc.nodeId,selector:'h1'});
+           const {fonts}=await cdp('CSS.getPlatformFontsForNode',{nodeId});
+           assert.ok(fonts.some(f=>/Noto Sans CJK|Noto Sans KR|Nanum|Malgun|UnDotum/i.test(f.familyName)&&f.glyphCount>0),'Korean glyph font not found: '+JSON.stringify(fonts));
+           console.log('SHARE_KOREAN_GLYPHS_PASS',JSON.stringify(fonts.map(f=>({family:f.familyName,glyphs:f.glyphCount}))));
+           await shot('12-home-korean-desktop');
+           for(const [w,h] of [[320,680],[360,800],[768,1024],[1024,768]]){
+            await cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<=768});
+            for(const page of ['index.html','lan.html','connection-check.html','field-review.html']){
+             await nav('/share/preview/'+page);if(page==='lan.html')await status('disabled');await noOverflow();
+             if(page==='lan.html')assert.equal(await exec("return ['host','join','key','code'].every(id=>document.getElementById(id).disabled)"),true);
+            }
+            console.log('SHARE_VIEWPORT_PASS',w,h);
+           }
+           assert.equal(healthCalls,2);
+          
+          
+          
+          }finally{if(session)await wd('DELETE','/session/'+session).catch(()=>{});driver.kill();server.closeAllConnections();server.close()}
+          JS
+          node design-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-korean-layout-audit
+          path: design-screens/
+          if-no-files-found: warn
+          retention-days: 7
