@@ -28,8 +28,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 12410,
-      "sha256": "481c3e91b1fe94e863a372a2964f2ca75208fa33bf186c544868c9d356b77a23"
+      "bytes": 12369,
+      "sha256": "a1f403e6ee9c36f6d67f5a5acb3afdccb02549fab66f2676de9dfcfdf1274d22"
     },
     {
       "path": "src/connection-check.js",
@@ -78,8 +78,8 @@
     },
     {
       "path": "src/lan.js",
-      "bytes": 39634,
-      "sha256": "5c15d543a30b9b02d023472f4ed2e6636288a1404406493b58c1a1b31bb53538"
+      "bytes": 40244,
+      "sha256": "ccbc196e0333312761480e55158d9188c10cad23e65bf12dfe30824b5fc3bf0d"
     },
     {
       "path": "src/peer-monitor.js",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "web-30x4h-presenter-pin-cache-r1",
+  "designRevision": "web-30x4h-presenter-pin-qr-handoff-r2",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }
