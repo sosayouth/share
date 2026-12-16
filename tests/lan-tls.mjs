@@ -38,17 +38,23 @@ try{
  await assert.rejects(prepareLan({...config,keyPath:join(privateDir,'ca.key')}),/do not match/);
  await assert.rejects(prepareLan({...config,certPath:join(privateDir,'ca.pem')}),/subject alternative name/);
  const ca=await readFile(join(privateDir,'ca.pem'));
- lanServer=makeLanServer({origin:ready.origin,hostKey:key,tls:ready.tls});
+ const launchToken=randomBytes(32).toString('hex');
+ assert.throws(()=>makeLanServer({origin:ready.origin,hostKey:key,tls:ready.tls,launchToken}),/explicitly configured/);
+ lanServer=makeLanServer({origin:ready.origin,hostKey:key,tls:ready.tls,launchToken,launchAddress:ready.bind});
  lanServer.listen({port:8788,host:ready.bind,exclusive:true});await once(lanServer,'listening');
  assert.equal(lanServer.address().address,network.address);
- async function request(path,body,trust=true){return new Promise((resolve,reject)=>{
+ async function request(path,body,trust=true,source=ready.bind){return new Promise((resolve,reject)=>{
   const data=body===undefined?null:JSON.stringify(body);
-  const r=https.request(ready.origin+path,{method:data?'POST':'GET',...(trust?{ca}:{}),headers:data?{Origin:ready.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{},timeout:5000},res=>{const chunks=[];res.on('data',b=>chunks.push(b));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString()}));});r.on('error',reject);r.on('timeout',()=>r.destroy(Error('LAN TLS timeout')));r.end(data);
+  const r=https.request(ready.origin+path,{agent:false,localAddress:source,method:data?'POST':'GET',...(trust?{ca}:{}),headers:data?{Origin:ready.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{},timeout:5000},res=>{const chunks=[];res.on('data',b=>chunks.push(b));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString()}));});r.on('error',reject);r.on('timeout',()=>r.destroy(Error('LAN TLS timeout')));r.end(data);
  });}
  await assert.rejects(request('/api/health',undefined,false));
  assert.equal((await request('/api/health')).status,200);
  assert.equal((await request('/lan.html')).status,200);
  assert.equal((await request('/api/launch-auth',{token:'a'.repeat(64)})).status,403);
+ assert.equal((await request('/api/launch-auth',{token:launchToken},true,'127.0.0.1')).status,403);
+ const auth=await request('/api/launch-auth',{token:launchToken});assert.equal(auth.status,200);assert.deepEqual(JSON.parse(auth.body),{format:'SHARE_LAUNCH_AUTH_V1',key});
+ assert.equal((await request('/api/launch-auth',{token:launchToken})).status,403);
+ console.log('SHARE_PRIVATE_LAN_LAUNCH_AUTH_PASS explicit source address, wrong secret and replay denied');
  const start=await request('/api/signal',{op:'start',key});assert.equal(start.status,200);const room=JSON.parse(start.body);
  const link=localInvite(ready.origin,room.code);assert.ok(link.startsWith(ready.origin+'/lan.html#room='));assert.equal(readLocalInvite(link,ready.origin),room.code);
  for(let i=0;i<3;i++)assert.equal((await request('/api/signal',{op:'join',code:readLocalInvite(link,ready.origin)})).status,200);
