@@ -45,13 +45,10 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
     const windowStart=sameWindow?record.windowStart:t;
     let calls=sameWindow?(record.calls??0):0,denied=sameWindow?(record.denied??0):0;
     if(data.op==='start'&&temporaryHostKeyHash&&t+trialMs<=temporaryHostKeyUntil&&typeof data.key==='string'&&/^[a-f0-9]{64}$/.test(data.key)&&timingSafeEqual(createHash('sha256').update(data.key).digest(),Buffer.from(temporaryHostKeyHash,'hex')))data.key=hostKey;
-    let pinFailures=Number.isInteger(record?.pinFailures)?Math.max(0,Math.min(5,record.pinFailures)):0,pinBlockedUntil=Number.isSafeInteger(record?.pinBlockedUntil)?record.pinBlockedUntil:0,pinWindowStart=Number.isSafeInteger(record?.pinWindowStart)?record.pinWindowStart:t;
-    if(t-pinWindowStart>=300000||t<pinWindowStart){pinFailures=0;pinWindowStart=t;}
     if(requirePresenterPin&&data.op==='start'){
-     if(t<pinBlockedUntil)return {record:record??{},result:{status:429,body:{error:'발표자 인증 일시 제한'}}};
      const ok=typeof data.key==='string'&&/^\d{6}$/.test(data.key)&&typeof verifyPresenter==='function'&&await verifyPresenter(data.key);
-     if(!ok){pinFailures++;if(pinFailures>=5)pinBlockedUntil=t+300000;return {record:{...(record??{}),pinFailures,pinBlockedUntil,pinWindowStart},result:{status:pinFailures>=5?429:403,body:{error:'발표자 인증 실패'}}};}
-     pinFailures=0;pinBlockedUntil=0;pinWindowStart=t;data.key=hostKey;
+     if(!ok)return {record:{windowStart,calls,denied,room:record?.room??null},result:{status:403,body:{error:'발표자 인증 실패'}}};
+     data.key=hostKey;
     }
     const broker=createHostedBroker({hostKey,now:()=>t,storedState:record?.room??null});
     let status=200,body,kind=null;
@@ -63,7 +60,7 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
      if(calls>=1200&&!teardown){status=429;body={error:'시험 호출 한도 초과'};}
      else{calls=Math.min(calls+1,1201);try{body=broker.handle(data);}catch(e){if(!(e instanceof SignalError))throw e;status=e.status;body={error:e.message};}}
     }
-    return {record:{windowStart,calls,denied,pinFailures,pinBlockedUntil,pinWindowStart,room:broker.exportState()},result:{status,body}};
+    return {record:{windowStart,calls,denied,room:broker.exportState()},result:{status,body}};
    });
    return send(result.status,result.body);
   }catch{return send(503,{error:'신호 서버 연결 오류'});}
