@@ -18,12 +18,12 @@ create policy share_web_read on share_web_private.state for select to share_web_
 create policy share_web_update on share_web_private.state for update to share_web_executor using(id=1) with check(id=1);
 -- Owner-only cleanup, never callable by a public or web executor role.
 create function share_web_private.expire_state() returns void
-language sql security invoker set search_path=pg_catalog as $
+language sql security invoker set search_path=pg_catalog as $expiry$
  update share_web_private.state
  set payload=jsonb_set(payload,'{room}','null'::jsonb,true)
  where id=1 and jsonb_typeof(payload->'room')='object'
  and (coalesce((payload->'room'->>'expires')::bigint,0)<=floor(extract(epoch from clock_timestamp())*1000)::bigint
    or coalesce((payload->'room'->>'lease')::bigint,0)<=floor(extract(epoch from clock_timestamp())*1000)::bigint);
-$;
+$expiry$;
 revoke all on function share_web_private.expire_state() from public,anon,authenticated,share_web_executor;
 commit;
