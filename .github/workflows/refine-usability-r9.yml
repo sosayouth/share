@@ -1,0 +1,164 @@
+name: SHARE R7 R8 R9 usability and security regression
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/refine-usability-r9.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.repository == 'sosayouth/share'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply R7 R8 changes without changing transport or authorization
+        working-directory: pages
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "9497d5c0f8b0772284c0c2651c4cd13fe71a4f85"
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          def rep(s,a,b):
+              assert s.count(a)==1, a
+              return s.replace(a,b,1)
+          def update(p,fn):
+              old=p.read_text();new=fn(old);assert new!=old,p
+              if p.suffix=='.html':
+                  assert re.findall(r'content="default-src[^"]+"',old)==re.findall(r'content="default-src[^"]+"',new)
+                  assert re.findall(r'<script[^>]*>[^<]*</script>',old)==re.findall(r'<script[^>]*>[^<]*</script>',new)
+                  ids=re.findall(r'\bid="([^"]+)"',new)
+                  assert set(re.findall(r'\bid="([^"]+)"',old))<=set(ids)
+                  assert len(ids)==len(set(ids))
+              p.write_text(new)
+          for area in ('pilot','preview'):
+              root=Path('docs')/area
+              def html(s):
+                  s=rep(s,'placeholder="발표자 키 입력">','placeholder="발표자 키 입력" aria-describedby="key-help key-feedback"><p id="key-help" class="fine">운영 담당자가 비공개로 전달한 발표자 전용 키입니다. 참여 코드와 다릅니다.</p><p id="key-feedback" class="field-feedback" role="status" hidden></p>')
+                  s=rep(s,'spellcheck="false"><button id="join"','spellcheck="false" aria-describedby="code-help code-feedback"><p id="code-help" class="fine">발표자가 전달한 최신 참여 링크 전체 또는 32자리 참여 코드를 입력하세요.</p><p id="code-feedback" class="field-feedback" role="status" hidden></p><button id="join"')
+                  s=rep(s,'<p class="fine">화면 선택 없이 서버 응답','<p class="fine">공유 시작 버튼이 비활성화되면 위의 다시 점검을 누르세요. 수신은 가능해도 이 기기에서 발표 화면 선택이 지원되지 않을 수 있습니다. 인증서 경고가 있으면 시험을 중단하세요.</p><p class="fine">화면 선택 없이 서버 응답')
+                  return s
+              update(root/'lan.html',html)
+              def client(s):
+                  marker='const validTrialId='
+                  helper="""// Fixed public-facing error messages: no server response bodies, URLs, tokens or key material.
+          export function hostActionHint(error,action='start'){
+           const name=error?.name,status=error?.status;
+           if(status===401||status===403)return '발표자 권한 또는 운영시간을 확인하세요. 운영 담당자에게 문의하세요.';
+           if(status===429)return '요청이 너무 많습니다. 반복 요청하지 말고 운영 담당자에게 확인하세요.';
+           if(status===409)return '공유 상태가 변경되었습니다. 현재 공유 상태를 확인하세요.';
+           if(action==='start'||action==='switch'){
+            if(name==='NotAllowedError'||name==='AbortError')return action==='switch'?'화면 변경 취소 또는 권한 거부 · 기존 공유 상태를 확인하세요.':'화면 선택이 취소되었거나 권한이 거부되었습니다. 허용된 창을 선택해 다시 시작하세요.';
+            if(name==='NotReadableError')return '화면을 읽을 수 없습니다. 다른 창을 선택하거나 기기 화면 공유 권한을 확인하세요.';
+            if(name==='NotFoundError'||name==='NotSupportedError')return '공유할 화면을 찾을 수 없거나 브라우저가 지원하지 않습니다. 지원되는 PC 브라우저를 사용하세요.';
+           }
+           if(name==='TimeoutError'||name==='TypeError'||(Number.isInteger(status)&&status>=500))return '서버 응답 또는 연결을 확인할 수 없습니다. 접속 점검 후 운영 담당자에게 확인하세요.';
+           return action==='start'?'공유 준비 실패 · 접속 점검 후 발표자 키와 운영시간을 확인하세요.':action==='switch'?'화면 변경 실패 · 현재 공유 상태를 확인하세요.':'요청 처리 실패 · 현재 공유 상태를 확인한 후 운영 담당자에게 문의하세요.';
+          }
+          """
+                  return rep(s,marker,helper+marker)
+              update(root/'src/lan-client.js',client)
+              def lan(s):
+                  s=rep(s,'createLanViewer,viewerJoinHint}', 'createLanViewer,viewerJoinHint,hostActionHint}')
+                  s=rep(s,"const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;","""const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
+          function fieldFeedback(id,message='',focus=false){
+           const input=$(id),out=$(id+'-feedback');
+           out.textContent=message;out.hidden=!message;
+           if(message){input.setAttribute('aria-invalid','true');if(focus&&!input.disabled)input.focus();}
+           else input.removeAttribute('aria-invalid');
+          }
+          for(const id of ['key','code'])$(id).addEventListener('input',()=>fieldFeedback(id));
+          """)
+                  s=rep(s,"say('발표자 전용 키를 확인하세요.');return;","fieldFeedback('key','발표자 전용 키(64자리)를 다시 확인하세요.',true);say('발표자 전용 키를 확인하세요.');return;")
+                  s=rep(s,"say('참여 링크를 확인하세요.');return;","fieldFeedback('code','최신 참여 링크 또는 32자리 코드를 확인하세요.',true);say('참여 링크를 확인하세요.');return;")
+                  s=rep(s,"function reset(){playbackAttempt=null;","function reset(){fieldFeedback('key');fieldFeedback('code');playbackAttempt=null;")
+                  s=rep(s,"function lock(r){for","function lock(r){fieldFeedback('key');fieldFeedback('code');for")
+                  s=rep(s,"say('공유 준비 실패: '+e.message);","say(hostActionHint(e,'start'));")
+                  s=rep(s,"say(e?.name==='NotAllowedError'?'화면 변경 취소 · 기존 공유 유지':'화면 변경 실패: '+e.message);","say(hostActionHint(e,'switch'));")
+                  assert s.count('say(e.message)')==2
+                  s=s.replace('say(e.message)',"say(hostActionHint(e,'control'))")
+                  s=rep(s,"unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'","unavailable:'서버 미응답, 브라우저 미지원 또는 운영시간 외 · 접속 점검 내용을 확인하세요.'")
+                  return s
+              update(root/'src/lan.js',lan)
+              def conn(s):
+                  s=rep(s,"add('영상 연결 기능(WebRTC)',r.webRTC);","add('영상 연결 기능(WebRTC)',r.webRTC);add('발표 화면 선택(발표자 전용)',r.screenCapture);")
+                  s=rep(s,"'웹 신호 서버 미확인 또는 비활성 · 발표자에게 확인하세요.'","!WEB_CONFIG.enabled?'미리보기 전용 · 실제 송출·참여 비활성':!r.secure?'보안 연결 미확인 · 인증서 경고를 무시하지 마세요.':!r.webRTC?'영상 연결 기능 미확인 · 지원되는 브라우저에서 다시 점검하세요.':'웹 신호 서버 미확인 또는 비활성 · 운영시간 및 기관 네트워크를 담당자에게 확인하세요.'")
+                  return s
+              update(root/'src/connection-check.js',conn)
+              p=root/'style.css'
+              p.write_text(p.read_text()+'\n/* R7 keyboard and field guidance */\n.field-feedback{font-size:13px;color:#9a3412;margin:4px 0 10px;overflow-wrap:anywhere}.field-feedback[hidden]{display:none}input[aria-invalid=true]{border-color:#9a3412;outline-offset:2px}.lan-page #host,.lan-page #join{min-height:44px}#key-help,#code-help{margin:0 0 10px;overflow-wrap:anywhere}\n')
+              p=root/'manifest.json';m=json.loads(p.read_text())
+              for e in m['files']:
+                  b=(root/e['path']).read_bytes()
+                  e.update(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+              m['designRevision']='plain-workspace-r9'
+              p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+          p=Path('tests/browser.mjs');s=p.read_text()
+          marker="console.log('SHARE_PILOT_INTEGRITY_PASS');"
+          s=rep(s,marker,marker+"""
+          for(const area of ['pilot','preview']){
+           const {hostActionHint}=await import(new URL(area+'/src/lan-client.js',root));
+           const marker='DO_NOT_DISPLAY_PRIVATE_RESPONSE';
+           for(const action of ['start','switch','control']){
+            for(const e of [{message:marker},{name:'NotAllowedError',message:marker},{status:403,message:marker},{status:429,message:marker},{status:500,message:marker}]){
+             assert.ok(hostActionHint(e,action).length>10);assert.ok(!hostActionHint(e,action).includes(marker));
+            }
+           }
+           assert.match(hostActionHint({name:'NotAllowedError'},'start'),/권한/);
+           assert.match(hostActionHint({status:403}),/운영시간/);
+           assert.match(hostActionHint({status:429}),/반복 요청/);
+           const source=await readFile(new URL(area+'/src/lan.js',root),'utf8');assert.doesNotMatch(source,/say\\(e\\.message\\)|\\+e\\.message/);
+          }
+          console.log('SHARE_R8_SAFE_ERROR_PASS');
+          """)
+          marker="console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');"
+          s=rep(s,marker,marker+"""
+           for(const area of ['pilot','preview']){
+            await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/lan.html'});
+            await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
+            assert.equal(await exec("return ['key','code'].every(id=>{const i=document.getElementById(id);return i.getAttribute('aria-describedby').split(' ').every(x=>!!document.getElementById(x))&&document.getElementById(id+'-feedback').hidden})"),true);
+            assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled&&document.documentElement.scrollWidth<=innerWidth"),true);
+            await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/connection-check.html'});
+            await until(()=>exec("return !document.getElementById('connection-retry').disabled&&document.getElementById('connection-items').children.length===4"));
+            assert.equal(await exec("return document.getElementById('connection-items').textContent.includes('발표 화면 선택')&&performance.getEntriesByType('resource').every(x=>new URL(x.name).origin===location.origin)"),true);
+            if(area==='preview')assert.match(await exec("return document.getElementById('connection-result').textContent"),/미리보기 전용/);
+           }
+           console.log('SHARE_R7_R8_BROWSER_PASS');
+          """)
+          p.write_text(s)
+          PY
+          git diff --check
+      - name: R9 verify exact change scope and run regression
+        working-directory: pages
+        shell: bash
+        run: |
+          test -z "$(git diff --name-only | grep -vE '^(docs/(pilot|preview)/(lan\.html|style\.css|manifest\.json|src/(lan|lan-client|connection-check)\.js)|tests/browser\.mjs)$' || true)"
+          for area in pilot preview; do
+            git diff --exit-code -- "docs/$area/src/web-config.js" "docs/$area/src/web-transport.js" "docs/$area/src/direct-protocol.js" "docs/$area/src/direct-group.js" "docs/$area/src/readiness.js"
+            for file in lan lan-client connection-check; do node --check "docs/$area/src/$file.js"; done
+          done
+          npm run check
+          npm test
+          node tests/browser.mjs
+          echo SHARE_R9_REGRESSION_PASS
+      - name: Publish verified candidate with branch race protection
+        working-directory: pages
+        shell: bash
+        run: |
+          test "$(git ls-remote origin refs/heads/web-pilot | cut -f1)" = "9497d5c0f8b0772284c0c2651c4cd13fe71a4f85"
+          git add -- docs/pilot docs/preview tests/browser.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "SHARE R7-R9 improve role guidance and safe errors with regression gate"
+          git push origin HEAD:refs/heads/web-pilot
+          echo SHARE_R9_CANDIDATE_COMMITTED
