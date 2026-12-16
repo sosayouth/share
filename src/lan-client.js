@@ -20,7 +20,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const enqueue=job=>{const task=flight.catch(()=>{}).then(()=>{check();return job();});flight=task;return task;};
  function view(s=group?.snapshot()){
   const local=new Map((s?.slots??[]).map(x=>[x.id,x]));
-  return {closed:stopped||!!s?.closed,deadline:expires??s?.deadline??null,locked,count:remote.size,slots:[...remote].map(([id,phase])=>{const x=local.get(slots.get(id));return {id,phase,state:x?.state??'waiting',cap:x?.cap??null,metrics:x?.metrics??null,metricsAt:x?.metricsAt??null,adjustments:x?.adjustments??0};})};
+  return {closed:stopped||!!s?.closed,deadline:expires??s?.deadline??null,locked,paused:s?.paused===true,count:remote.size,slots:[...remote].map(([id,phase])=>{const x=local.get(slots.get(id));return {id,phase,state:x?.state??'waiting',cap:x?.cap??null,metrics:x?.metrics??null,metricsAt:x?.metricsAt??null,adjustments:x?.adjustments??0};})};
  }
  const emit=s=>{if(!stopped)onState(view(s));};
  function stop(reason='공유 종료'){
@@ -53,7 +53,8 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const setAdmission=value=>enqueue(async()=>{if(!token||typeof value!=='boolean')throw Error('발표자 권한 없음');const d=await api('admission',{token,locked:value});check();locked=d.locked===true;emit();return locked;});
  const rotateInvite=()=>enqueue(async()=>{if(!token)throw Error('발표자 권한 없음');const d=await api('rotate',{token});check();return d.code;});
  const kick=id=>enqueue(async()=>{if(!token||!remote.has(id))throw Error('수신자 없음');await api('remove',{token,id});check();forget(id);emit();});
- return {start,stop,setAdmission,rotateInvite,kick,report};
+ const setPaused=value=>{check();if(!token||!group)throw Error('공유 준비 중');return group.setPaused(value);};
+ return {start,stop,setAdmission,rotateInvite,kick,report,setPaused};
 }
 export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000}={}){
  let token=null,pc=null,stopped=false,timer=null,monitor=null,flight=null,closing=null,answered=false,deadline=0,previous=null,sampling=false,metricEpoch=0,lastState='new',trialId=null,admissionSlot=null;
