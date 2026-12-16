@@ -1,0 +1,181 @@
+name: Refine SHARE usage and responsive layout
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/refine-share-usage.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  usage:
+    if: github.repository == 'sosayouth/share'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Improve status and mobile invitation flow
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "5044dea19c82b3c21ed71a1f5d3af709124c02f5"
+          cat > /tmp/share-usage.css <<'CSS'
+          /* Connection status is visible, with one retry action. */
+          .connection-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #d9dde3;border-radius:4px;padding:9px 12px;margin:12px 0}
+          .lan-page .connection-strip .network-mode-banner{border:0;background:transparent;padding:0;margin:0;flex:1;min-width:0;font-weight:500}
+          .connection-strip .network-mode-banner::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#929ba6;margin-right:8px;vertical-align:1px}
+          .connection-strip .network-mode-banner[data-state=ready]::before{background:#268052}
+          .connection-strip .network-mode-banner[data-state=unavailable]::before{background:#aa722b}
+          .connection-strip #check-ready{font-size:13px;white-space:nowrap;min-height:36px}
+          .lan-page .grid{margin:16px 0}.lan-page #environment-details{padding:8px 16px}.lan-page #environment-details summary{min-height:36px}
+          .lan-page input:disabled{background:#f0f2f4;color:#677281}
+          .lan-page[data-role=idle] #lan-view-panel .actions{display:none}
+          .lan-page[data-role=idle] #lan-view-panel #count,.lan-page[data-role=idle] #lan-view-panel #status,.lan-page[data-role=idle] #lan-view-panel .lan-session-guide{display:none}
+          .lan-page.lan-focus .connection-strip{display:none}
+          @media(max-width:720px){
+           .lan-page[data-invited=true][data-role=idle] #host-setup{display:none}
+           .lan-page[data-invited=true][data-role=idle] #viewer-setup{order:-1}
+           .lan-page[data-invited=true][data-role=idle] #lan-view-panel{display:none}
+           .lan-page[data-invited=true][data-role=idle] #report-details{display:none}
+           .lan-page[data-invited=true][data-role=idle] .workspace-meta{display:none}
+           .lan-page .connection-strip{gap:8px;padding:9px 10px}
+           .lan-page .connection-strip #check-ready{padding:8px 10px;min-height:44px}
+           .lan-page[data-role=viewer] #viewer-controls .actions button{min-height:44px}
+          }
+          CSS
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          root=Path('pages/docs')
+          def edit(p,fn):
+              s=p.read_text();n=fn(s)
+              assert n!=s,p
+              p.write_text(n)
+          def update(s,a,b):
+              assert s.count(a)==1,a[:100]
+              return s.replace(a,b,1)
+          for area in ('pilot','preview'):
+              base=root/area
+              m=json.loads((base/'manifest.json').read_text())
+              for e in m['files']:
+                  b=(base/e['path']).read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+              def html(s):
+                  s=update(s,'<p id="network-mode-banner" class="network-mode-banner" role="status">접속 환경 확인 중</p>','<div class="connection-strip"><p id="network-mode-banner" class="network-mode-banner" role="status" aria-live="polite">접속 환경 확인 중</p><button id="check-ready" class="secondary" type="button">다시 점검</button></div>')
+                  s=update(s,'<button id="check-ready" class="secondary">접속 환경 점검</button>','')
+                  s=update(s,'<input class="wide" id="key" type="password"','<input class="wide" id="key" disabled type="password"')
+                  s=update(s,'<input class="wide" id="code" placeholder=','<input class="wide" id="code" disabled placeholder=')
+                  s=update(s,'<h2 id="view-heading">연결 상태</h2>','<h2 id="view-heading">공유 화면</h2>')
+                  return s
+              edit(base/'lan.html',html)
+              def js(s):
+                  s=update(s,'let webTransport=null,webReady=false;','let webTransport=null,webReady=false,webCheckState="idle";')
+                  anchor="function refresh(){\n renderSessionGuide();"
+                  s=update(s,anchor,'''function updateConnectionStatus(){
+           const e=$('network-mode-banner'),available=local();
+           const state=!available?'disabled':webCheckState;
+           e.dataset.state=state;
+           const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:'접속 점검 완료 · 화면 공유 또는 참여 가능',unavailable:'서버 미응답 또는 운영시간 외 · 다시 점검하세요.'};
+           if(e.textContent!==text[state])e.textContent=text[state];
+           $('check-ready').disabled=busy||state==='checking';
+           const usable=available&&webReady&&secure()&&!busy&&!launchPending;
+           $('key').disabled=!usable||!navigator.mediaDevices?.getDisplayMedia;
+           $('code').disabled=!usable;
+          }
+          function refresh(){
+           renderSessionGuide();
+           updateConnectionStatus();''')
+                  s=update(s,"$('check-ready').onclick=async()=>{const b=$('check-ready');b.disabled=true;webReady=false;refresh();","$('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();")
+                  s=update(s,"webReady=r.server==='ok'&&r.mode==='https';refresh();","webReady=r.server==='ok'&&r.mode==='https';webCheckState=webReady&&r.viewerReady?'ready':'unavailable';refresh();")
+                  s=update(s,"$('save-ready').disabled=false;}finally{b.disabled=false;}};","$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();}};")
+                  return s
+              edit(base/'src/lan.js',js)
+              css=Path('/tmp/share-usage.css').read_text()
+              edit(base/'style.css',lambda s:s+'\n'+css)
+              for e in m['files']:
+                  b=(base/e['path']).read_bytes();e['bytes']=len(b);e['sha256']=hashlib.sha256(b).hexdigest()
+              m['designRevision']='plain-workspace-v2'
+              (base/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+              print('SHARE_USAGE_MANIFEST_PASS',area,len(m['files']))
+          PY
+          node --check pages/docs/pilot/src/lan.js
+          node --check pages/docs/preview/src/lan.js
+          git -C pages diff --check
+      - name: Verify desktop and mobile layouts using isolated fixture
+        shell: bash
+        run: |
+          cat > design-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import http from 'node:http';
+          import {readFile,mkdir,writeFile} from 'node:fs/promises';
+          import {spawn} from 'node:child_process';
+          import {once} from 'node:events';
+          const root=new URL('./pages/docs/',import.meta.url);
+          let fixture=false,healthy=false,healthCalls=0;
+          const server=http.createServer(async(req,res)=>{
+           try{
+            const path=new URL(req.url,'http://localhost').pathname;
+            if(path==='/fixture-health'){healthCalls++;res.writeHead(healthy?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(healthy?{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:3,maxMinutes:15,relay:false}:{error:'disabled'}))}
+            if(!/^\/share\/(?:pilot|preview)\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes('..')){res.writeHead(404);return res.end()}
+            let body=await readFile(new URL(path.slice(7),root),'utf8');
+            if(fixture&&path==='/share/pilot/src/lan.js'){
+             body=body.replace("try{webTransport=createWebTransport(WEB_CONFIG);}catch{}","webTransport=async()=>fetch('/fixture-health');")
+             .replace("location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport","location.pathname==='/share/pilot/lan.html'&&!!webTransport");
+            }
+            res.writeHead(200,{'Content-Type':path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);
+           }catch{res.writeHead(404);res.end()}
+          });
+          server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+          const driver=spawn('chromedriver',['--port=9517','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9517'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value}
+          async function wait(fn){for(let i=0;i<50;i++){if(await fn())return;await sleep(150)}throw Error('UI state timeout')}
+          await mkdir('design-screens',{recursive:true});
+          try{
+           await wait(async()=>{try{return (await wd('GET','/status')).ready}catch{return false}});
+           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--window-size=1280,900']}}}})).sessionId;
+           const base='/session/'+session,exec=script=>wd('POST',base+'/execute/sync',{script,args:[]}),nav=path=>wd('POST',base+'/url',{url:origin+path});
+           const width=async(w,h)=>wd('POST',base+'/window/rect',{width:w,height:h});
+           const shot=async name=>writeFile('design-screens/'+name+'.png',Buffer.from(await wd('GET',base+'/screenshot'),'base64'));
+           const noOverflow=async()=>assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);
+           const status=state=>wait(()=>exec("return document.getElementById('network-mode-banner').dataset.state==="+JSON.stringify(state)));
+           await nav('/share/preview/index.html');await noOverflow();await shot('01-home-desktop');
+           await nav('/share/preview/lan.html');await status('disabled');await noOverflow();
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           await shot('02-workspace-desktop');
+           await width(390,844);await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');await noOverflow();
+           assert.equal(await exec("return getComputedStyle(document.getElementById('host-setup')).display==='none'&&document.getElementById('code').value.length===32"),true);
+           await shot('03-invite-mobile');
+           assert.equal(healthCalls,0);
+           fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           healthy=true;await exec("document.getElementById('check-ready').click();return true");await status('ready');
+           assert.equal(await exec("return !document.getElementById('join').disabled&&!document.getElementById('code').disabled"),true);
+           await noOverflow();await shot('04-ready-mobile-fixture');
+           assert.equal(healthCalls,2);
+           console.log('SHARE_USAGE_BROWSER_PASS desktop mobile invite disabled preflight recovery; fixture only');
+          }finally{if(session)await wd('DELETE','/session/'+session).catch(()=>{});driver.kill();server.closeAllConnections();server.close()}
+          JS
+          node design-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHARE-design-screens-v2
+          path: design-screens/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Commit only verified interface changes
+        shell: bash
+        run: |
+          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(pilot|preview)/(lan\.html|src/lan\.js|style\.css|manifest\.json)$' || true)"
+          git -C pages add -- docs/pilot docs/preview
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Improve SHARE connection status and invitation-first mobile layout"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          echo SHARE_USAGE_DESIGN_COMMITTED
