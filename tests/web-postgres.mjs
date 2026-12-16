@@ -19,8 +19,11 @@ try{
  assert.equal(await a.probe(),true);assert.equal(await b.probe(),true);
  await assert.rejects(createWebStateStore(admin).probe(),/Scoped role/);
  const h=await send(a,{op:'start',key});
+ const [started]=await admin`select jsonb_typeof(payload) as kind, payload from share_web_private.state where id=1`;
+ assert.equal(started.kind,'object');assert.equal(started.payload.room.trialId,h.trialId);
+ await assert.rejects(admin`update share_web_private.state set payload='"invalid"'::jsonb where id=1`,e=>e.code==='23514');
  const joined=await Promise.all([a,b,a,b,b].map(store=>request(store,{op:'join',code:h.code})));
- assert.equal(joined.filter(r=>r.status===200).length,3);assert.equal(joined.filter(r=>r.status===409).length,2);
+ assert.equal(joined.filter(r=>r.status===200).length,3,'concurrent join statuses: '+joined.map(r=>r.status).join(','));assert.equal(joined.filter(r=>r.status===409).length,2);
  const viewers=await Promise.all(joined.filter(r=>r.status===200).map(r=>r.json()));
  const session=newSession(),signal=type=>encodeSignal({session,type,sdp:'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na='+ (type==='offer'?'sendonly':'recvonly')+'\r\n'});
  const expectedOffer=signal('offer');await send(a,{op:'offer',token:h.token,id:viewers[0].id,signal:expectedOffer});
