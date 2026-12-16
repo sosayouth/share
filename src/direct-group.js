@@ -7,11 +7,11 @@ function blankVideo(source){
  // Small black frames are deliberate: no captured screen content is used.
  c.width=Math.max(2,Math.min(320,settings.width||320));c.height=Math.max(2,Math.min(180,settings.height||180));
  const ctx=c.getContext('2d');if(!ctx)throw Error('검은 영상 생성 불가');
- const paint=()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);};
+ let frame=0;const paint=()=>{ctx.fillStyle=(frame++%2===0?'#000000':'#080808');ctx.fillRect(0,0,c.width,c.height);};
  paint();const stream=c.captureStream(5),track=stream.getVideoTracks()[0];
  if(!track){stream.getTracks().forEach(t=>t.stop());throw Error('검은 영상 트랙 생성 불가');}
- const timer=setInterval(()=>{paint();track.requestFrame?.();},200);
- paint();track.requestFrame?.();
+ const timer=setInterval(()=>{track.requestFrame?.();paint();},200);
+ track.requestFrame?.();paint();
  return {track,close(){clearInterval(timer);stream.getTracks().forEach(t=>t.stop());c.width=c.height=0;}};
 }
 function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,makePeer=()=>new RTCPeerConnection(directConfig()),gather=gatherIce,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onChange=()=>{},onEnd=()=>{},makeBlank=blankVideo}={}){
