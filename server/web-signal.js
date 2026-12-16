@@ -26,8 +26,9 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
   try{
    const result=await store.run(async record=>{
     const t=now();
-    const windowStart=Number.isFinite(record?.windowStart)&&t-record.windowStart<60000&&t>=record.windowStart?record.windowStart:t;
-    const calls=windowStart===t?1:(record.calls??0)+1;
+    const sameWindow=Number.isFinite(record?.windowStart)&&t-record.windowStart<60000&&t>=record.windowStart;
+    const windowStart=sameWindow?record.windowStart:t;
+    const calls=sameWindow?(record.calls??0)+1:1;
     const broker=createLanBroker({hostKey,now,storedState:record?.room??null});
     let status=200,body;
     if(calls>240){status=429;body={error:'시험 호출 한도 초과'};}
