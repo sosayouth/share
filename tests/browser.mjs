@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';import {readFile,readdir} from 'node:fs/promises';import {spawn} from 'node:child_process';import {once} from 'node:events';
-const root=new URL('../docs/',import.meta.url),paths=['index.html','technical.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
+const root=new URL('../docs/',import.meta.url),paths=['index.html','technical.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll','favicon.ico','favicon-32.png','favicon.svg'];
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
-// Preserve the exact original root allowlist and verify the isolated preview separately.
+// Preserve the exact root allowlist, including approved favicon assets, and verify the isolated preview separately.
 const all=(await list(root)).sort();
 assert.deepEqual(all.filter(p=>!p.startsWith('preview/')&&!p.startsWith('pilot/')),[...paths].sort());
+// All active SHARE pages must use only local approved browser icons.
+for(const p of ['index.html','technical.html','trial.html','review.html','pilot/index.html','pilot/lan.html','pilot/join-display.html','pilot/connection-check.html','pilot/field-review.html']){
+ const html=await readFile(new URL(p,root),'utf8'),prefix=p.startsWith('pilot/')?'../':'./';
+ for(const icon of ['favicon.ico','favicon-32.png','favicon.svg'])assert.ok(html.includes('href="'+prefix+icon+'"'),p+' missing '+icon);
+}
+const ico=await readFile(new URL('favicon.ico',root)),png=await readFile(new URL('favicon-32.png',root)),svg=await readFile(new URL('favicon.svg',root),'utf8');
+assert.equal(ico.readUInt16LE(2),1);assert.equal(ico.readUInt16LE(4),3);
+assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),32);assert.equal(png.readUInt32BE(20),32);
+assert.match(svg,/<svg[\s>]/);assert.match(svg,/#C2410C/);assert.match(svg,/data:image\/png;base64,/);
+console.log('SHARE_FAVICON_ASSETS_PASS');
 const previewRoot=new URL('preview/',root);
 const previewPaths=['index.html','connection-check.html','field-review.html','join-display.html','lan.html','style.css','src/connection-check.js','src/direct-group.js','src/direct-protocol.js','src/field-diagnostics.js','src/field-review-ui.js','src/field-review.js','src/invite-qr.js','src/join-display-window.js','src/lan-client.js','src/lan.js','src/peer-monitor.js','src/poll-recovery.js','src/quality.js','src/readiness.js','src/web-config.js','src/web-transport.js','vendor/QRCODE-LICENSE.txt','vendor/qrcode.mjs'];
 const manifest=JSON.parse(await readFile(new URL('manifest.json',previewRoot),'utf8'));
@@ -59,7 +69,7 @@ console.log('SHARE_R8_SAFE_ERROR_PASS');
 
 const liveHtml=await readFile(new URL('index.html',root),'utf8');assert.match(liveHtml,/id="participation-code"/);assert.match(liveHtml,/발표자 이용 절차/);assert.match(liveHtml,/수신자 이용 절차/);assert.equal(readLocalInvite('012345',pilotOrigin),'012345');assert.equal(readLocalInvite(pilotOrigin+'/share/pilot/lan.html#room='+code,pilotOrigin),code);
 const html=await readFile(new URL('technical.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
-const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://127.0.0.1').pathname;const p=pathname==='/'?'index.html':pathname.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
+const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://127.0.0.1').pathname;const p=pathname==='/'?'index.html':pathname.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':p.endsWith('.ico')?'image/x-icon':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
 const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
