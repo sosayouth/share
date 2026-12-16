@@ -38,6 +38,13 @@ const runExe=arg=>spawnSync(exe,[arg],{cwd:system,env,encoding:'utf8',timeout:30
 assert.equal(runExe('--unknown').status,2);
 const exeCheck=runExe('--check');assert.equal(exeCheck.status,0,exeCheck.stdout+'\n'+exeCheck.stderr);assert.match(exeCheck.stdout,/SHARE package verified/);
 assert.equal(runExe('--ready').status,0);
+const networkCheck=runExe('--lan-check');assert.equal(networkCheck.status,0,networkCheck.stdout+'\n'+networkCheck.stderr);
+const networkList=JSON.parse(networkCheck.stdout.match(/SHARE_LAN_CANDIDATES (.*)/)[1]);assert.ok(Array.isArray(networkList));
+const cancel=spawnSync(exe,['--lan'],{cwd:system,env,encoding:'utf8',input:'\n',timeout:30000});
+assert.equal(cancel.status,1);assert.doesNotMatch(cancel.stdout,/SHARE_PORTABLE_READY/);
+assert.equal(runExe('--ready').status,0);
+console.log('SHARE_LAN_SETUP_EXE_PASS');
+
 try{await appendFile(node,Buffer.from('CI EXE integrity test'));const bad=runExe('--check');assert.equal(bad.status,1);assert.match(bad.stderr,/Bundled runtime integrity check failed/);}finally{await truncate(node,size);}
 assert.equal(runExe('--check').status,0);
 const native=spawn(exe,['--no-browser'],{cwd:system,env,stdio:['ignore','pipe','pipe']});
