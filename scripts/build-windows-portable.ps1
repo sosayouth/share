@@ -27,6 +27,7 @@ Write-Host 'SHARE_EXE_BUILD_PASS'
 
 Copy-Item (Join-Path $root 'launch/PORTABLE_README.txt') $target
 Copy-Item (Join-Path $root 'launch/START_LAN.cmd') $target
+Copy-Item (Join-Path $root 'launch/LAN_PROFILE.example.json') $target
 foreach ($f in @('portable-start.mjs','network-setup.mjs')) { Copy-Item (Join-Path $root ('launch/'+$f)) (Join-Path $target 'app') }
 $manifestPath = Join-Path $target 'app/MANIFEST.json'
 $m = Get-Content -Raw $manifestPath | ConvertFrom-Json
