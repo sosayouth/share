@@ -2,7 +2,26 @@ import assert from 'node:assert/strict';
 import http from 'node:http';import {readFile,readdir} from 'node:fs/promises';import {spawn} from 'node:child_process';import {once} from 'node:events';
 const root=new URL('../docs/',import.meta.url),paths=['index.html','trial.html','review.html','src/trial-review.js','src/review-ui.js','style.css','src/remote-trial.js','src/trial-gate.js','src/pilot-ui.js','src/pilot-core.js','src/capacity-plan.js','src/browser-selftest.js','src/direct-group.js','src/direct-protocol.js','src/quality.js','src/peer-monitor.js','src/field-diagnostics.js','.nojekyll'];
 async function list(dir,prefix=''){const all=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.isDirectory())all.push(...await list(new URL(e.name+'/',dir),prefix+e.name+'/'));else all.push(prefix+e.name);}return all;}
-assert.deepEqual((await list(root)).sort(),[...paths].sort());
+// Preserve the exact original root allowlist and verify the isolated preview separately.
+const all=(await list(root)).sort();
+assert.deepEqual(all.filter(p=>!p.startsWith('preview/')),[...paths].sort());
+const previewRoot=new URL('preview/',root);
+const previewPaths=['index.html','connection-check.html','field-review.html','join-display.html','lan.html','style.css','src/connection-check.js','src/direct-group.js','src/direct-protocol.js','src/field-diagnostics.js','src/field-review-ui.js','src/field-review.js','src/invite-qr.js','src/join-display-window.js','src/lan-client.js','src/lan.js','src/peer-monitor.js','src/poll-recovery.js','src/quality.js','src/readiness.js','src/web-config.js','src/web-transport.js','vendor/QRCODE-LICENSE.txt','vendor/qrcode.mjs'];
+const manifest=JSON.parse(await readFile(new URL('manifest.json',previewRoot),'utf8'));
+assert.equal(manifest.format,'SHARE_DISABLED_PREVIEW_V1');assert.equal(manifest.sourceRun,107);
+assert.equal(manifest.enabled,false);assert.equal(manifest.networkAllowed,false);
+assert.deepEqual(manifest.files.map(e=>e.path).sort(),[...previewPaths].sort());
+assert.deepEqual((await list(previewRoot)).sort(),[...previewPaths,'manifest.json','.nojekyll'].sort());
+const {createHash}=await import('node:crypto');
+for(const entry of manifest.files){
+ const bytes=await readFile(new URL(entry.path,previewRoot));
+ assert.equal(bytes.length,entry.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+ if(entry.path.endsWith('.html'))assert.match(bytes.toString('utf8'),/connect-src 'none'/);
+}
+assert.equal(await readFile(new URL('src/web-config.js',previewRoot),'utf8'),"export const WEB_CONFIG=Object.freeze({enabled:false,endpoint:'',publishableKey:'',anonJwt:''});\n");
+paths.push(...previewPaths.map(p=>'preview/'+p),'preview/manifest.json','preview/.nojekyll');
+console.log('SHARE_PREVIEW_INTEGRITY_PASS');
+
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
 const server=http.createServer(async(req,res)=>{const p=req.url==='/'?'index.html':req.url.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
@@ -14,6 +33,11 @@ try{
  const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio','--window-size=390,844']}}}});session=s.sessionId;
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  const until=async(fn,ms=5000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await fn();if(v)return v;await sleep(200);}throw Error('UI test timeout');};
+ await wd('POST','/session/'+session+'/url',{url:origin+'/preview/lan.html'});
+ await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
+ assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
+ assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
+ console.log('SHARE_PREVIEW_DISABLED_BROWSER_PASS');
  await wd('POST','/session/'+session+'/url',{url:origin+'/'});
  await until(()=>exec("return !document.getElementById('start').disabled"));
  assert.match(await exec("return document.body.innerText"),/600[.]938[/]600[.]711[/]600[.]971[/]600[.]732초/);assert.match(await exec("return document.body.innerText"),/8회 통과/);assert.match(await exec("return document.body.innerText"),/4회 연속 통과/);assert.match(await exec("return document.body.innerText"),/1802[.]052초 통과/);assert.match(await exec("return document.body.innerText"),/120[.]146초 통과/);assert.match(await exec("return document.body.innerText"),/현장 소규모/);assert.match(await exec("return document.body.innerText"),/정규 운영: 30명·4시간 및 기관 승인/);
