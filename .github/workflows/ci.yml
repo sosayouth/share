@@ -268,7 +268,10 @@ jobs:
         env:
           SHARE_CI_PG_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node tests/web-postgres.mjs
-      - run: node tests/web-browser.mjs
+      - name: Verify independent browsers using scoped persistent signaling
+        env:
+          SHARE_CI_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node tests/web-browser.mjs
       - run: node scripts/build-web-edge.mjs
       - uses: actions/upload-artifact@v4
         with:
