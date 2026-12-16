@@ -54,7 +54,8 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const rotateInvite=()=>enqueue(async()=>{if(!token)throw Error('발표자 권한 없음');const d=await api('rotate',{token});check();return d.code;});
  const kick=id=>enqueue(async()=>{if(!token||!remote.has(id))throw Error('수신자 없음');await api('remove',{token,id});check();forget(id);emit();});
  const setPaused=value=>enqueue(async()=>{if(!token||!group||typeof value!=='boolean')throw Error('공유 준비 중');try{if(value){const r=await api('pause',{token,paused:true});check();if(r.paused!==true)throw Error('송출 상태 확인 실패');}const paused=await group.setPaused(value);check();if(!value){const r=await api('pause',{token,paused:false});check();if(r.paused!==false)throw Error('송출 상태 확인 실패');}return paused;}catch(e){void stop('송출 상태 변경 실패 · 안전 종료');throw e;}});
- return {start,stop,setAdmission,rotateInvite,kick,report,setPaused};
+ const replaceSource=next=>enqueue(async()=>{if(!token||!group)throw Error('공유 준비 중');const ok=await group.replaceSource(next);check();return ok;}).catch(e=>{next?.getTracks?.().forEach(t=>t.stop());throw e;});
+ return {start,stop,setAdmission,rotateInvite,kick,report,setPaused,replaceSource};
 }
 export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000}={}){
  let token=null,pc=null,stopped=false,timer=null,monitor=null,flight=null,closing=null,answered=false,deadline=0,previous=null,sampling=false,metricEpoch=0,lastState='new',trialId=null,admissionSlot=null;
