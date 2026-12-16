@@ -8,9 +8,12 @@ export function createWebStateStore(sql){
  return {probe(){return sql.begin(async tx=>{await checkRole(tx);const [row]=await tx`select id from share_web_private.state where id=1`;return row?.id===1;});},run(fn){return sql.begin(async tx=>{
   await checkRole(tx);
   const [row]=await tx`select payload from share_web_private.state where id=1 for update`;
-  if(!row)throw Error('State missing');
+  if(!row||!row.payload||typeof row.payload!=='object'||Array.isArray(row.payload))throw Error('Invalid stored state');
   const x=await fn(row.payload);
-  await tx`update share_web_private.state set payload=${JSON.stringify(x.record)}::jsonb where id=1`;
+  if(!x?.record||typeof x.record!=='object'||Array.isArray(x.record))throw Error('Invalid next state');
+  // postgres.js serializes JSON parameters itself; pre-stringifying can persist a JSON string.
+  const [saved]=await tx`update share_web_private.state set payload=${tx.json(x.record)} where id=1 returning jsonb_typeof(payload) as kind`;
+  if(saved?.kind!=='object')throw Error('Invalid persisted state');
   return x.result;
  });}};
 }
