@@ -237,6 +237,8 @@ jobs:
     services:
       postgres:
         image: postgres:17
+        ports:
+          - 5432/tcp
         env:
           POSTGRES_PASSWORD: ci-only-password
         options: >-
@@ -250,7 +252,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/web-signal.test.js
-      - run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4
+      - run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund qrcode-generator@2.0.4 postgres@3.4.7
       - run: node scripts/prepare-qr.mjs
       - run: node scripts/build-web-rebuild.mjs
       - run: node --check dist/web/src/lan.js && node tests/web-build.mjs
@@ -261,6 +263,11 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/bootstrap.sql
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/drafts/share_web_state.sql
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/sql/web-state-test.sql
+          docker exec "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -c "alter role share_web_executor login password 'ci-web-executor-only';"
+      - name: Verify persistent signaling with scoped PostgreSQL login
+        env:
+          SHARE_CI_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node tests/web-postgres.mjs
       - run: node tests/web-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
