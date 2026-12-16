@@ -1,0 +1,230 @@
+name: Refine SHARE active workspace
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/refine-active-workspace.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.repository == 'sosayouth/share'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: web-pilot
+          path: pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply video-first workspace
+        shell: bash
+        run: |
+          test "$(git -C pages rev-parse HEAD)" = "dd3e991bc50beb6989dbf801d2dd344357c191f8"
+          cat > /tmp/share-active.css <<'CSS'
+          /* Active workspace: video first, controls grouped, no decorative panels. */
+          .lan-page[data-role=host] .header-nav,.lan-page[data-role=viewer] .header-nav{display:none}
+          .lan-page[data-role=host] .connection-strip,.lan-page[data-role=viewer] .connection-strip,.lan-page[data-role=host] #environment-details,.lan-page[data-role=viewer] #environment-details{display:none}
+          .lan-page[data-role=host] .workspace-title + .connection-strip + .fine,.lan-page[data-role=viewer] .workspace-title + .connection-strip + .fine{display:none}
+          .lan-page[data-role=host] #host-setup .host-start-fields{display:none}
+          .lan-page[data-role=host] #host-invitation{border:0;margin:0;padding:0}
+          .lan-page[data-role=host] #role-grid{margin:0}
+          .lan-page[data-role=host] #host-setup h2{font-size:16px}
+          .lan-page[data-role=host] #host-setup .role-intro{display:none}
+          .lan-page[data-role=host] #host-invitation .qr-wrap canvas{max-width:min(180px,100%)}
+          .lan-page[data-role=host] #host-invitation .actions button{flex:1 1 120px}
+          .lan-page[data-role=host] #host-controls .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+          .lan-page[data-role=host] #host-controls .metrics div{padding:8px 6px}
+          .lan-page[data-role=host] #host-controls .metrics strong{font-size:14px}
+          .lan-page[data-role=host] #host-controls .metrics span{font-size:11px}
+          .lan-page[data-role=host] #host-controls .actions button{flex:1 1 110px}
+          .lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=viewer] #lan-view-panel{padding:12px}
+          .lan-page[data-role=host] #lan-view-panel .lan-session-guide,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide{background:transparent;border:0;padding:0;margin:4px 0}
+          .lan-page[data-role=host] #lan-view-panel .lan-session-guide p,.lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{margin:2px 0}
+          .lan-page #lan-view-panel .session-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0;padding:9px 0 0}
+          .lan-page #lan-view-panel .session-toolbar button{min-height:44px}
+          .lan-page[data-role=idle] #lan-view-panel #status{display:block;font-size:13px;margin:0 0 8px}
+          .lan-page[data-role=idle] #lan-view-panel .session-toolbar{display:none}
+          .lan-page[data-role=viewer] #viewer-controls{margin-top:8px;border-top:1px solid #d9dde3;padding-top:8px}
+          .lan-page[data-role=viewer] #viewer-controls .viewer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+          .lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions{margin:0;flex:1 1 auto}
+          .lan-page[data-role=viewer] #viewer-controls .zoom-tools{display:flex;align-items:center;gap:8px;flex:0 1 auto}
+          .lan-page[data-role=viewer] #viewer-controls .zoom-tools select{margin:0;width:auto;min-height:44px}
+          .lan-page[data-role=viewer] #viewer-controls #viewer-health{margin:10px 0 0;background:#f6f7f9;padding:6px 9px;font-size:12px}
+          .lan-page[data-role=viewer] #viewer-technical{margin:7px 0 0}
+          .lan-page #recovery-status:empty{display:none}
+          .lan-page[data-role=host] #count,.lan-page[data-role=viewer] #count{font-size:13px;color:#626c79}
+          .lan-page[data-role=host] #screen,.lan-page[data-role=viewer] #screen{background:#161a20}
+          .lan-page[data-role=host] #screen:not([hidden]),.lan-page[data-role=viewer] #screen:not([hidden]){min-width:0}
+          .lan-page[data-role=viewer] main{max-width:1400px}
+          .lan-page[data-role=viewer] #lan-view-panel .screen{max-height:76vh}
+          .lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:76vh}
+          .lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen{max-height:none}
+          .lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
+          @media(min-width:960px){
+           .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage" "report report";gap:12px;max-width:1440px;align-items:start}
+           .lan-page[data-role=host] .workspace-title{grid-area:title}
+           .lan-page[data-role=host] #lan-view-panel{grid-area:video;min-width:0}
+           .lan-page[data-role=host] #role-grid{grid-area:invite;min-width:0}
+           .lan-page[data-role=host] #host-controls{grid-area:manage;min-width:0}
+           .lan-page[data-role=host] #report-details{grid-area:report}
+           .lan-page[data-role=host] #lan-view-panel,.lan-page[data-role=host] #host-controls{margin:0}
+          }
+          @media(max-width:959px){
+           .lan-page[data-role=host] main{display:flex;flex-direction:column;gap:10px}
+           .lan-page[data-role=host] main> *{width:100%;min-width:0}
+           .lan-page[data-role=host] .workspace-title{order:-2}
+           .lan-page[data-role=host] #lan-view-panel{order:-1;margin-bottom:0}
+           .lan-page[data-role=host] #host-controls{margin:0}
+          }
+          @media(max-width:600px){
+           .lan-page[data-role=viewer] #lan-view-panel{padding:9px}
+           .lan-page[data-role=viewer] #viewer-controls .viewer-tools .actions button{flex:1 1 98px}
+           .lan-page[data-role=viewer] #viewer-controls .zoom-tools{flex:1 1 100%}
+           .lan-page[data-role=viewer] #viewer-controls .zoom-tools select{flex:1 1 auto}
+           .lan-page[data-role=viewer] #lan-view-panel .session-toolbar button{flex:1 1 100px}
+           .lan-page[data-role=viewer] #lan-view-panel .lan-session-guide p{font-size:12px}
+          }
+          CSS
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          root=Path('pages/docs')
+          for area in ('pilot','preview'):
+              base=root/area
+              m=json.loads((base/'manifest.json').read_text())
+              assert m['designRevision']=='plain-workspace-v2'
+              for e in m['files']:
+                  b=(base/e['path']).read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+              p=base/'lan.html';old=p.read_text();s=old
+              def replace(a,b):
+                  global s
+                  assert s.count(a)==1,a[:80]
+                  s=s.replace(a,b,1)
+              replace('<a class="brand" href="./index.html">SHARE</a>','<span class="brand">SHARE</span>')
+              replace('<p id="launch-auth-status"','<div class="host-start-fields"><p id="launch-auth-status"')
+              replace('<div id="host-invitation" hidden>','</div><div id="host-invitation" hidden>')
+              start=s.index('<div class="actions"><button id="stop"')
+              end=s.index('</div>',start)+6
+              toolbar=s[start:end].replace('class="actions"','class="actions session-toolbar" role="group" aria-label="화면 공유 조작"')
+              s=s[:start]+s[end:]
+              replace('<div id="viewer-controls" hidden>',toolbar+'<div id="viewer-controls" hidden>')
+              replace('<div class="actions"><button id="viewer-play"','<div class="viewer-tools"><div class="actions"><button id="viewer-play"')
+              replace('<label for="zoom">화면 확대</label>','<div class="zoom-tools"><label for="zoom">화면 확대</label>')
+              replace('</select><p id="viewer-health"','</select></div></div><p id="viewer-health"')
+              assert sorted(re.findall(r'\bid="([^"]+)"',s))==sorted(re.findall(r'\bid="([^"]+)"',old))
+              assert re.search(r'content="default-src[^"]+"',s).group()==re.search(r'content="default-src[^"]+"',old).group()
+              p.write_text(s)
+              p=base/'style.css';p.write_text(p.read_text()+'\n'+Path('/tmp/share-active.css').read_text())
+              # No runtime or signaling changes; original script bytes remain intact.
+              for e in m['files']:
+                  b=(base/e['path']).read_bytes()
+                  if e['path'] not in ('lan.html','style.css'):
+                      assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+                  e['bytes']=len(b);e['sha256']=hashlib.sha256(b).hexdigest()
+              m['designRevision']='plain-workspace-v3'
+              (base/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+              print('SHARE_ACTIVE_MANIFEST_PASS',area,len(m['files']))
+          PY
+          git -C pages diff --check
+      - name: Verify existing and active desktop and mobile layout
+        shell: bash
+        run: |
+          cat > design-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import http from 'node:http';
+          import {readFile,mkdir,writeFile} from 'node:fs/promises';
+          import {spawn} from 'node:child_process';
+          import {once} from 'node:events';
+          const root=new URL('./pages/docs/',import.meta.url);
+          let fixture=false,healthy=false,healthCalls=0;
+          const server=http.createServer(async(req,res)=>{
+           try{
+            const path=new URL(req.url,'http://localhost').pathname;
+            if(path==='/fixture-health'){healthCalls++;res.writeHead(healthy?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(healthy?{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:3,maxMinutes:15,relay:false}:{error:'disabled'}))}
+            if(!/^\/share\/(?:pilot|preview)\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes('..')){res.writeHead(404);return res.end()}
+            let body=await readFile(new URL(path.slice(7),root),'utf8');
+            if(fixture&&path==='/share/pilot/lan.html')body=body.replace("connect-src https://yopweozdrvhfiiqohkwe.supabase.co","connect-src 'self'");
+            if(fixture&&path==='/share/pilot/src/lan.js'){
+             body=body.replace("try{webTransport=createWebTransport(WEB_CONFIG);}catch{}","webTransport=async()=>fetch('/fixture-health');")
+             .replace("location.origin==='https://sosayouth.github.io'&&location.pathname==='/share/pilot/lan.html'&&!!webTransport","location.pathname==='/share/pilot/lan.html'&&!!webTransport");
+            }
+            res.writeHead(200,{'Content-Type':path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(body);
+           }catch{res.writeHead(404);res.end()}
+          });
+          server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+          const driver=spawn('chromedriver',['--port=9517','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function wd(method,path,body){const r=await fetch('http://127.0.0.1:9517'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value}
+          async function wait(fn){for(let i=0;i<50;i++){if(await fn())return;await sleep(150)}throw Error('UI state timeout')}
+          await mkdir('design-screens',{recursive:true});
+          try{
+           await wait(async()=>{try{return (await wd('GET','/status')).ready}catch{return false}});
+           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=1280,900']}}}})).sessionId;
+           console.log('SHARE_DESIGN_CHROME_READY');
+           const base='/session/'+session,exec=script=>wd('POST',base+'/execute/sync',{script,args:[]}),nav=path=>wd('POST',base+'/url',{url:origin+path});
+           const width=async(w,h)=>wd('POST',base+'/window/rect',{width:w,height:h});
+           const shot=async name=>writeFile('design-screens/'+name+'.png',Buffer.from(await wd('GET',base+'/screenshot'),'base64'));
+           const noOverflow=async()=>assert.equal(await exec("return document.documentElement.scrollWidth<=innerWidth"),true);
+           const status=state=>wait(()=>exec("return document.getElementById('network-mode-banner').dataset.state==="+JSON.stringify(state)));
+           await nav('/share/preview/index.html');await noOverflow();await shot('01-home-desktop');
+           await nav('/share/preview/lan.html');await status('disabled');await noOverflow();
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           await shot('02-workspace-desktop');console.log('SHARE_DESIGN_DESKTOP_PASS');
+           await width(390,844);await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
+           await nav('/share/preview/lan.html#room='+'a'.repeat(32));await status('disabled');
+           await wait(()=>exec("return document.body.dataset.invited==='true'&&document.getElementById('code').value.length===32"));
+           await noOverflow();assert.equal(await exec("return innerWidth===390&&getComputedStyle(document.getElementById('host-setup')).display==='none'"),true);
+           await shot('03-invite-mobile');console.log('SHARE_DESIGN_INVITE_PASS');
+           assert.equal(healthCalls,0);
+           fixture=true;await nav('/share/pilot/lan.html');await status('unavailable');console.log('SHARE_DESIGN_UNAVAILABLE_PASS');
+           assert.equal(await exec("return ['key','code','host','join'].every(id=>document.getElementById(id).disabled)"),true);
+           healthy=true;await exec("document.getElementById('check-ready').click();return true");await status('ready');
+           assert.equal(await exec("return !document.getElementById('join').disabled&&!document.getElementById('code').disabled"),true);
+           await noOverflow();await shot('04-ready-mobile-fixture');
+           assert.equal(healthCalls,2);
+           console.log('SHARE_USAGE_BROWSER_PASS desktop mobile invite disabled preflight recovery; fixture only');
+           // Layout-only role simulation. No room creation, capture or production traffic.
+           fixture=false;await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.clearDeviceMetricsOverride',params:{}});
+           await width(1280,900);await nav('/share/preview/lan.html');await status('disabled');
+           const simulate=async role=>exec("const r="+JSON.stringify(role)+";document.body.dataset.role=r;const e=id=>document.getElementById(id);e('host-setup').hidden=r!=='host';e('viewer-setup').hidden=r!=='viewer';e('host-invitation').hidden=r!=='host';e('host-controls').hidden=r!=='host';e('viewer-controls').hidden=r!=='viewer';e('role-grid').classList.add('single-role');e('screen-placeholder').hidden=true;e('screen').hidden=false;e('stop').disabled=false;e('full').disabled=false;e('focus-view').hidden=r!=='viewer';e('host-switch').hidden=r!=='host';e('host-pause').hidden=r!=='host';return true");
+           await simulate('host');await noOverflow();
+           assert.equal(await exec("const v=document.getElementById('lan-view-panel').getBoundingClientRect(),i=document.getElementById('role-grid').getBoundingClientRect();return v.right<=i.left&&v.width>i.width&&getComputedStyle(document.querySelector('.host-start-fields')).display==='none'"),true);
+           assert.equal(await exec("return document.getElementById('stop').getBoundingClientRect().top>=document.getElementById('screen').getBoundingClientRect().bottom"),true);
+           await shot('05-host-desktop-layout');
+           await wd('POST',base+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width:390,height:844,deviceScaleFactor:1,mobile:true}});
+           await noOverflow();assert.equal(await exec("return document.getElementById('lan-view-panel').getBoundingClientRect().top<document.getElementById('role-grid').getBoundingClientRect().top"),true);
+           await shot('06-host-mobile-layout');
+           await simulate('viewer');await noOverflow();
+           assert.equal(await exec("return getComputedStyle(document.getElementById('role-grid')).display==='none'&&document.getElementById('stop').getBoundingClientRect().height>=44&&document.getElementById('zoom').getBoundingClientRect().width>0"),true);
+           await shot('07-viewer-mobile-layout');
+           await exec("document.body.classList.add('lan-focus');return true");await noOverflow();
+           assert.equal(await exec("return getComputedStyle(document.querySelector('header')).display==='none'&&document.getElementById('stop').getBoundingClientRect().height>=44&&document.getElementById('focus-view').getBoundingClientRect().height>=44"),true);
+           await shot('08-viewer-focus-layout');
+           console.log('SHARE_ACTIVE_WORKSPACE_LAYOUT_PASS desktop/mobile host/viewer/focus; simulated UI only');
+          
+          }finally{if(session)await wd('DELETE','/session/'+session).catch(()=>{});driver.kill();server.closeAllConnections();server.close()}
+          JS
+          node design-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-design-screens-v3
+          path: design-screens/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Commit only verified layout
+        shell: bash
+        run: |
+          test -z "$(git -C pages diff --name-only | grep -vE '^docs/(pilot|preview)/(lan\.html|style\.css|manifest\.json)$' || true)"
+          git -C pages add -- docs/pilot docs/preview
+          git -C pages config user.name "github-actions[bot]"
+          git -C pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages commit -m "Prioritize shared video and compact session controls"
+          git -C pages push origin HEAD:refs/heads/web-pilot
+          echo SHARE_ACTIVE_WORKSPACE_COMMITTED
