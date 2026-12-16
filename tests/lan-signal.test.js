@@ -12,3 +12,17 @@ test('heartbeat reclaims abandoned viewer and host without extending absolute du
 test('noncredential evidence identifier is stable across link rotation, distinct between rooms',()=>{const b=createLanBroker({hostKey:key}),h=b.handle({op:'start',key});assert.match(h.trialId,/^[a-f0-9]{32}$/);assert.notEqual(h.trialId,h.code);const v=b.handle({op:'join',code:h.code});assert.equal(v.trialId,h.trialId);const next=b.handle({op:'rotate',token:h.token});assert.equal(b.handle({op:'join',code:next.code}).trialId,h.trialId);assert.throws(()=>b.handle({op:'join',code:h.trialId}),e=>e.status===404);assert.throws(()=>b.handle({op:'host-poll',token:h.trialId}),e=>e.status===403);b.handle({op:'stop',token:h.token});assert.notEqual(b.handle({op:'start',key}).trialId,h.trialId);});
 
 test('local invite rejects credentials, duplicate or additional fragment fields and oversized values',()=>{const origin='https://share.example.org',code='a'.repeat(32);for(const raw of [origin+'/lan.html#room='+code+'&room='+code,origin+'/lan.html#room='+code+'&extra=1',origin+'/lan.html?x=1#room='+code,'https://user:pass@share.example.org/lan.html#room='+code,origin+'/lan.html#%72oom='+code,'x'.repeat(513),null])assert.equal(readLocalInvite(raw,origin),null);assert.equal(readLocalInvite('/lan.html#room='+code,origin),code);});
+
+test('only host may pause; existing and new viewers receive the state without extending expiry',()=>{
+ const b=createLanBroker({hostKey:key}),h=b.handle({op:'start',key}),v=b.handle({op:'join',code:h.code});
+ assert.equal(v.paused,false);
+ assert.throws(()=>b.handle({op:'pause',token:v.token,paused:true}),e=>e.status===403);
+ assert.throws(()=>b.handle({op:'pause',token:h.token,paused:'true'}),e=>e.status===400);
+ assert.deepEqual(b.handle({op:'pause',token:h.token,paused:true}),{paused:true});
+ assert.equal(b.handle({op:'viewer-poll',token:v.token}).paused,true);
+ const w=b.handle({op:'join',code:h.code});assert.equal(w.paused,true);assert.equal(w.expires,h.expires);
+ assert.deepEqual(b.handle({op:'pause',token:h.token,paused:false}),{paused:false});
+ assert.equal(b.handle({op:'viewer-poll',token:v.token}).paused,false);
+ assert.equal(b.handle({op:'viewer-poll',token:w.token}).expires,h.expires);
+ b.handle({op:'stop',token:h.token});assert.equal(b.handle({op:'join',code:b.handle({op:'start',key}).code}).paused,false);
+});
