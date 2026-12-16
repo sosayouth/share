@@ -31,7 +31,7 @@ export function createWebSignal({enabled=false,origin,hostKey,store,now=Date.now
   if(data.op==='health'){
    try{if(await store.probe()!==true)throw Error('State unavailable');}
    catch{return send(503,{error:'신호 저장소 연결 미확인'});}
-   return send(200,{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:30,maxMinutes:240,relay:false,presenterAuth:requirePresenterPin?'pin6':'key64'});
+   return send(200,{format:'SHARE_HEALTH_V1',version:'0.4.0',mode:'https',maxViewers:30,maxMinutes:240,relay:false,presenterAuth:requirePresenterPin?'pin6':'key64',customParticipationCode:true});
   }
   if(!operations.has(data.op))return send(400,{error:'Invalid operation'});
   if(data.op==='start'&&!canStart(now()))return send(503,{error:'시험 운영시간 종료 임박'});

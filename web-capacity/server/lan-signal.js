@@ -1,5 +1,5 @@
 // In-memory, single-room LAN signaling. No media relay or external dependency.
-import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
+import {randomBytes,timingSafeEqual,createHash,createHmac} from 'node:crypto';
 import {Buffer} from 'node:buffer';
 import {decodeSignal} from '../src/direct-protocol.js';
 const token=()=>randomBytes(32).toString('hex'), digest=s=>createHash('sha256').update(s).digest();
@@ -7,9 +7,11 @@ const matches=(s,h)=>typeof s==='string'&&s.length<=256&&Buffer.isBuffer(h)&&tim
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 export class SignalError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(s,m)=>{throw new SignalError(s,m)};
-function boundedBroker({hostKey,now=Date.now,limit,roomMs=900000,admissionLimit=30,storedState=null}={}){
+function boundedBroker({hostKey,now=Date.now,limit,roomMs=900000,admissionLimit=30,storedState=null,allowShortCode=false}={}){
  if(!hex(hostKey,64)||!Number.isInteger(limit)||limit<1||limit>30||![900000,14400000].includes(roomMs)||![30,120].includes(admissionLimit))throw Error('Invalid local server configuration');
- const hostHash=digest(hostKey);let room=null;const TTL=roomMs,SLOT_TTL=300000,LEASE=120000;
+ const hostHash=digest(hostKey);const shortDigest=code=>createHmac('sha256',hostKey).update('share-join:'+code).digest('hex');
+ const isShort=code=>typeof code==='string'&&/^\d{6}$/.test(code);
+ const validJoin=code=>!!room&&((hex(code,32)&&matches(code,room.code))||(allowShortCode&&isShort(code)&&hex(room.shortCodeHash,64)&&timingSafeEqual(Buffer.from(shortDigest(code),'hex'),Buffer.from(room.shortCodeHash,'hex'))));let room=null;const TTL=roomMs,SLOT_TTL=300000,LEASE=120000;
  // Only an authenticated server-side durable store may supply storedState.
  if(storedState!==null){
   if(storedState.format!=='SHARE_ROOM_STATE_V1'||!Array.isArray(storedState.slots)||storedState.slots.length>limit)throw Error('Invalid durable room state');
@@ -29,14 +31,14 @@ function boundedBroker({hostKey,now=Date.now,limit,roomMs=900000,admissionLimit=
  function authorize(d){
   refresh();
   if(d?.op==='start'){if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');return 'start';}
-  if(d?.op==='join'){if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');return 'join';}
+  if(d?.op==='join'){if(!validJoin(d.code))fail(404,'참여할 공유방 없음');return 'join';}
   if(['host-poll','offer','ack','admission','rotate','remove','stop','pause'].includes(d?.op)){authHost(d.token);return 'host';}
   if(['viewer-poll','answer','leave'].includes(d?.op)){authViewer(d.token);return 'viewer';}
   fail(400,'지원하지 않는 요청');
  }
  return {clear,exportState,authorize,handle(d){refresh();if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'요청 오류');switch(d.op){
-  case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');const t=token(),code=randomBytes(16).toString('hex');room={trialId:randomBytes(16).toString('hex'),host:digest(t),code:digest(code),expires:now()+TTL,lease:now()+LEASE,locked:false,paused:false,slots:new Map(),seq:0};return {token:t,code,trialId:room.trialId,expires:room.expires,limit,locked:false};}
-  case 'join':{if(!room||!hex(d.code,32)||!matches(d.code,room.code))fail(404,'참여할 공유방 없음');if(room.locked)fail(403,'신규 참여가 잠겨 있습니다.');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=admissionLimit)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),lease:now()+LEASE,offer:null,answer:null,session:null});return {token:t,id,trialId:room.trialId,expires:room.expires,paused:room.paused};}
+  case 'start':{if(!matches(d.key,hostHash))fail(403,'발표자 인증 실패');if(room)fail(409,'이미 공유 중');if(d.participationCode!==undefined&&(!allowShortCode||!isShort(d.participationCode)))fail(400,'참여 코드는 숫자 6자리입니다.');const t=token(),code=randomBytes(16).toString('hex');room={trialId:randomBytes(16).toString('hex'),host:digest(t),code:digest(code),...(allowShortCode&&isShort(d.participationCode)?{shortCodeHash:shortDigest(d.participationCode)}:{}),expires:now()+TTL,lease:now()+LEASE,locked:false,paused:false,slots:new Map(),seq:0};return {token:t,code,trialId:room.trialId,expires:room.expires,limit,locked:false};}
+  case 'join':{if(!validJoin(d.code))fail(404,'참여할 공유방 없음');if(room.locked)fail(403,'신규 참여가 잠겨 있습니다.');if(room.slots.size>=limit)fail(409,'수신 정원 초과');if(room.seq>=admissionLimit)fail(429,'시험 참여 횟수 초과');const t=token(),id=++room.seq;room.slots.set(id,{id,hash:digest(t),phase:'pending',expires:Math.min(room.expires,now()+SLOT_TTL),lease:now()+LEASE,offer:null,answer:null,session:null});return {token:t,id,trialId:room.trialId,expires:room.expires,paused:room.paused};}
   case 'host-poll':{const r=authHost(d.token);r.lease=now()+LEASE;return {expires:r.expires,locked:r.locked,limit,slots:[...r.slots.values()].map(publicSlot)};}
   case 'offer':{const r=authHost(d.token),x=r.slots.get(d.id);if(!x||x.phase!=='pending')fail(409,'슬롯 상태 오류');const m=checkSignal(d.signal,'offer');x.offer=JSON.stringify(m);x.session=m.session;x.phase='offered';return {ok:true};}
   case 'viewer-poll':{const x=authViewer(d.token);x.lease=now()+LEASE;return {phase:x.phase,offer:x.phase==='offered'?x.offer:null,expires:room.expires,paused:room.paused};}
@@ -57,4 +59,4 @@ export function createLanBroker(options={}){const limit=options.limit??3;if(!Num
 export function createSyntheticBroker(options={}){if(![5,10,20].includes(options.limit))throw Error('Invalid synthetic trial configuration');return boundedBroker(options);}
 
 // Hosted operational capacity; local and synthetic limits remain unchanged.
-export function createHostedBroker(options={}){return boundedBroker({...options,limit:30,roomMs:14400000,admissionLimit:120});}
+export function createHostedBroker(options={}){return boundedBroker({...options,limit:30,roomMs:14400000,admissionLimit:120,allowShortCode:true});}
