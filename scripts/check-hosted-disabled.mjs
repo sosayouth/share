@@ -19,12 +19,3 @@ const mixed=await request({apikey:publishable,Authorization:'Bearer '+anon});
 assert.equal(mixed.status,503,'Browser header combination gateway/runtime mismatch');
 assert.equal((await mixed.json()).error,'SHARE web mode disabled');
 console.log('SHARE_HOSTED_STAGING_CHECK '+JSON.stringify({gatewayDenied:true,legacyRuntimeDisabled:true,mixedRuntimeDisabled:true,actualMediaVerified:false}));
-
-if(Date.now()<Date.parse('2026-12-16T06:49:00Z')){
- const r=await request({apikey:publishable,Authorization:'Bearer '+anon,'X-SHARE-Staging-Probe':'repair-v1'});
- const b=await r.json();
- const stages=['mode','host-config','missing','invalid-uri','db-config','password-format','driver','pool-auth','tls','network','connect','role','state','pass'];
- const stage=b?.format==='SHARE_REPAIR_V1'&&stages.includes(b.stage)?b.stage:'probe-not-served';
- console.log('SHARE_REPAIR_V1 '+JSON.stringify({status:r.status,stage}));
- assert.equal(stage,'pass','Repaired DB scoped read verification');
-}
