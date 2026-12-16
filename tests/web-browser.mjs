@@ -5,7 +5,21 @@ import {readFile} from 'node:fs/promises';
 import {once} from 'node:events';
 import {spawn} from 'node:child_process';
 import {createWebSignal,memoryWebStore} from '../server/web-signal.js';
-const approved='https://sosayouth.github.io',productionApi='https://yopweozdrvhfiiqohkwe.supabase.co',key='a'.repeat(64),store=memoryWebStore();
+import {createWebStateStore} from '../server/web-state-adapter.js';
+const approved='https://sosayouth.github.io',productionApi='https://yopweozdrvhfiiqohkwe.supabase.co',key='a'.repeat(64);
+const port=Number(process.env.SHARE_CI_PG_PORT);
+let sql=null,admin=null,store=memoryWebStore();
+let inspect=async()=>store.inspect();
+if(process.env.SHARE_CI_PG_PORT){
+ if(process.env.CI!=='true'||!Number.isInteger(port)||port<1||port>65535)throw Error('Isolated CI database required');
+ const {default:postgres}=await import('postgres');
+ const config={host:'127.0.0.1',port,database:'postgres',max:2,prepare:false,connect_timeout:5,idle_timeout:5};
+ sql=postgres({...config,username:'share_web_executor',password:'ci-web-executor-only'});
+ admin=postgres({...config,username:'postgres',password:'ci-only-password'});
+ await admin`update share_web_private.state set payload='{}'::jsonb where id=1`;
+ store=createWebStateStore(sql);
+ inspect=async()=>{const [r]=await admin`select payload from share_web_private.state where id=1`;return r.payload;};
+}
 const handler=createWebSignal({enabled:true,origin:approved,hostKey:key,store});
 let webOrigin='',apiOrigin='',enabled=false,calls=0,stage='startup';
 const api=http.createServer(async(req,res)=>{
@@ -45,7 +59,7 @@ try{
  await wait(()=>host.exec("return document.getElementById('connection-result').textContent.includes('비활성')"));assert.equal(calls,0);
  stage='preflight enabled';enabled=true;await host.nav(webOrigin+'/share/connection-check.html');
  await wait(()=>host.exec("return document.getElementById('connection-result').textContent.includes('사전점검 통과')"));
- assert.equal(store.inspect(),null);console.log('SHARE_WEB_PREFLIGHT_PASS');
+ assert.equal((await inspect())?.room??null,null);console.log('SHARE_WEB_PREFLIGHT_PASS');
  stage='host startup';await host.nav(webOrigin+'/share/lan.html');
  await wait(()=>host.exec("return !document.getElementById('host').disabled"));
  await host.exec("const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let n=0;const draw=()=>{x.fillStyle='#124563';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.fillRect((n++*13)%500,20,80,80);};draw();window.__fixture=setInterval(draw,100);Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>c.captureStream(10)});document.getElementById('key').value="+JSON.stringify(key)+";return true");
@@ -68,6 +82,6 @@ try{
  stage='resume';await host.click('host-pause');
  await wait(()=>viewer.exec("return document.body.dataset.senderPaused==='false'"));
  await wait(()=>viewer.exec(pixels.replace("return Array.from(p).every","return !Array.from(p).every")));
- stage='stop';await host.click('stop');await wait(()=>viewer.exec("return document.getElementById('video').srcObject===null"),40000);await wait(()=>store.inspect().room===null);
- console.log('SHARE_WEB_CROSS_ORIGIN_MEDIA_PASS '+JSON.stringify({browserSessions:2,requests:calls,realMedia:true,localFixture:true,productionConnected:false}));
-}catch(e){console.log('SHARE_WEB_BROWSER_FAILURE '+JSON.stringify({stage,calls,roomActive:!!store.inspect()?.room}));throw e;}finally{for(const id of sessions)await wd('DELETE','/session/'+id).catch(()=>{});driver.kill();web.close();api.close();}
+ stage='stop';await host.click('stop');await wait(()=>viewer.exec("return document.getElementById('video').srcObject===null"),40000);await wait(async()=> (await inspect())?.room===null);
+ console.log('SHARE_WEB_CROSS_ORIGIN_MEDIA_PASS '+JSON.stringify({browserSessions:2,requests:calls,realMedia:true,localFixture:true,persistentPostgres:!!sql,productionConnected:false}));
+}catch(e){console.log('SHARE_WEB_BROWSER_FAILURE '+JSON.stringify({stage,calls,roomActive:!!(await inspect().catch(()=>null))?.room}));throw e;}finally{for(const id of sessions)await wd('DELETE','/session/'+id).catch(()=>{});driver.kill();web.close();api.close();await Promise.allSettled([sql?.end({timeout:2}),admin?.end({timeout:2})]);}
