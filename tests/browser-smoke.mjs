@@ -65,6 +65,10 @@ try{
  console.log('SHARE_CROSS_TAB_UI_PASS '+JSON.stringify(dimensions));
 
  // Separate LAN server, automatic offer/answer exchange in actual Chrome tabs.
+ await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/connection-check.html'});
+ await wait(()=>exec("return document.getElementById('connection-result')?.textContent.includes('한 PC 시험 모드')"),10000);
+ assert.equal(await exec("return document.getElementById('connection-items').children.length===3&&!document.querySelector('input')&&!location.hash"),true);
+ console.log('SHARE_RECEIVER_PREFLIGHT_UI_PASS');
  await wd('POST','/session/'+session+'/url',{url:lanOrigin+'/lan.html#launch='+launchToken});
  await wait(()=>exec("return document.getElementById('launch-auth-status')?.textContent.includes('준비 완료')"),10000);
  assert.equal(await exec("return !location.hash&&document.getElementById('manual-key').hidden&&document.getElementById('key').value===''"),true);console.log('SHARE_LAUNCH_AUTH_UI_PASS');
