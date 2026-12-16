@@ -26,10 +26,13 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $exe)) { throw 'SHARE.exe c
 Write-Host 'SHARE_EXE_BUILD_PASS'
 
 Copy-Item (Join-Path $root 'launch/PORTABLE_README.txt') $target
-Copy-Item (Join-Path $root 'launch/portable-start.mjs') (Join-Path $target 'app')
+Copy-Item (Join-Path $root 'launch/START_LAN.cmd') $target
+foreach ($f in @('portable-start.mjs','network-setup.mjs')) { Copy-Item (Join-Path $root ('launch/'+$f)) (Join-Path $target 'app') }
 $manifestPath = Join-Path $target 'app/MANIFEST.json'
 $m = Get-Content -Raw $manifestPath | ConvertFrom-Json
-$p = Join-Path $target 'app/portable-start.mjs'
-$m.files += @{path='portable-start.mjs';bytes=(Get-Item $p).Length;sha256=(Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant()}
+foreach ($f in @('portable-start.mjs','network-setup.mjs')) {
+  $p = Join-Path $target ('app/'+$f)
+  $m.files += @{path=$f;bytes=(Get-Item $p).Length;sha256=(Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant()}
+}
 $m | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8NoBOM $manifestPath
 Write-Host 'SHARE_PORTABLE_BUILD_PASS node=22.24.0 win-x64 official-sha256=matched'
