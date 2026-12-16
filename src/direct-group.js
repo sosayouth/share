@@ -9,7 +9,7 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
  const hintApplied=setCaptureHint(track,quality);
  const slots=new Map(),history=[];let closed=false,sequence=0,sampling=false,endedAt=null,peak=0;
  const started=now(),deadline=started+GROUP_MS;
- const snapshot=()=>({closed,deadline,quality,hintApplied,count:slots.size,slots:[...slots.values()].map(x=>({id:x.id,state:x.state,offer:x.offer,expires:x.expires,cap:x.policy.cap,metrics:x.metrics,metricsAt:x.metricsAt,adjustments:x.adjustments,resolutionPreference:x.resolutionPreference,codecPreference:x.codecPreference}))});
+ const snapshot=()=>({closed,deadline,quality,hintApplied,paused:!closed&&track.enabled===false,count:slots.size,slots:[...slots.values()].map(x=>({id:x.id,state:x.state,offer:x.offer,expires:x.expires,cap:x.policy.cap,metrics:x.metrics,metricsAt:x.metricsAt,adjustments:x.adjustments,resolutionPreference:x.resolutionPreference,codecPreference:x.codecPreference}))});
  const changed=()=>{peak=Math.max(peak,[...slots.values()].filter(x=>x.state==='connected').length);onChange(snapshot());};
  const record=x=>({slot:x.id,connected:x.connected,adjustments:x.adjustments,finalCapKbps:x.policy.cap/1000,metrics:x.metrics,resolutionPreference:x.resolutionPreference,codecPreference:x.codecPreference});
  const report=()=>({format:'SHARE_GROUP_V1',quality,hintApplied,adaptive:!!adaptive,durationMs:Math.max(0,(endedAt??now())-started),peakConnected:peak,totalSlots:sequence,ended:closed,receivers:[...history,...[...slots.values()].map(record)].map(x=>structuredClone(x))});
@@ -44,7 +44,11 @@ function createBoundedGroup(capacity,{stream,quality='standard',adaptive=true,ma
    }catch{if(epoch===x.metricEpoch){x.metricsAt=null;x.policy.reset();}}
   }));if(!closed)changed();return snapshot();}finally{sampling=false;}
  }
- return {add,answer,remove,end,snapshot,sample,report};
+ function setPaused(value){
+  if(closed||now()>=deadline||track.readyState==='ended'||typeof value!=='boolean')throw Error('송출 상태 변경 불가');
+  track.enabled=!value;changed();return track.enabled===false;
+ }
+ return {add,answer,remove,end,snapshot,sample,report,setPaused};
 }
 
 // The production entry always retains the three-viewer cap.
