@@ -1,0 +1,156 @@
+name: Verify and preserve SHARE design release
+on:
+  push:
+    branches: [https-web-rebuild]
+    paths: ['.github/workflows/verify-design-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: share-design-refinement
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    if: github.repository == 'sosayouth/share'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: https-web-rebuild
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: '76aa710f7aef02c634c40a94af8e3e02386283d3'
+          fetch-depth: 0
+          path: pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify actual deployed bytes and disabled hosted gate
+        shell: bash
+        run: |
+          cat > public-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const base='https://sosayouth.github.io/share/';
+          for(const area of ['pilot','preview']){
+           const expected=JSON.parse(await readFile('pages/docs/'+area+'/manifest.json','utf8'));
+           const remote=await fetch(base+area+'/manifest.json?verify='+expected.designRevision,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+           assert.equal(remote.status,200);
+           const manifest=await remote.json();assert.deepEqual(manifest,expected);
+           for(const e of expected.files){
+            const r=await fetch(base+area+'/'+e.path+'?verify='+expected.designRevision,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+            assert.equal(r.status,200,e.path);const bytes=Buffer.from(await r.arrayBuffer());
+            assert.equal(bytes.length,e.bytes,e.path);assert.equal(createHash('sha256').update(bytes).digest('hex'),e.sha256,e.path);
+           }
+           console.log('SHARE_PUBLIC_BYTES_PASS',area,expected.designRevision,expected.files.length)
+          }
+          JS
+          node public-check.mjs
+          node source/scripts/check-hosted-disabled.mjs
+      - name: Verify actual public pages in desktop and mobile browser
+        shell: bash
+        run: |
+          cat > public-browser.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {spawn} from 'node:child_process';
+          import {mkdir,writeFile} from 'node:fs/promises';
+          const baseUrl='https://sosayouth.github.io/share/';
+          const driver=spawn('chromedriver',['--port=9518','--allowed-ips=127.0.0.1'],{stdio:'ignore'});
+          let session;
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function wd(method,path,body){
+           const r=await fetch('http://127.0.0.1:9518'+path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(60000)});
+           const j=await r.json();if(!r.ok||j.value?.error)throw Error('WebDriver '+JSON.stringify(j.value).slice(0,200));return j.value;
+          }
+          async function until(fn,label){for(let i=0;i<80;i++){if(await fn())return;await sleep(150)}throw Error('UI timeout: '+label);}
+          await mkdir('release-screens',{recursive:true});
+          try{
+           await until(async()=>{try{return (await wd('GET','/status')).ready}catch{return false}},'driver');
+           session=(await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--mute-audio','--window-size=1280,900']}}}})).sessionId;
+           const b='/session/'+session,exec=script=>wd('POST',b+'/execute/sync',{script,args:[]}),nav=path=>wd('POST',b+'/url',{url:baseUrl+path}),cdp=(cmd,params={})=>wd('POST',b+'/goog/cdp/execute',{cmd,params});
+           await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"window.__shareCaptureCalls=0;if(navigator.mediaDevices){Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{window.__shareCaptureCalls++;throw new Error('capture forbidden in public UI verification')}})}"});
+           const checkLayout=async()=>{const v=await exec("return {width:innerWidth,scroll:document.documentElement.scrollWidth,capture:window.__shareCaptureCalls}");assert.ok(v.scroll<=v.width+1,JSON.stringify(v));assert.equal(v.capture,0)};
+           const shot=async name=>writeFile('release-screens/'+name+'.png',Buffer.from(await wd('GET',b+'/screenshot'),'base64'));
+           const noNetwork=async()=>assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
+           const state=want=>until(()=>exec("return document.getElementById('network-mode-banner')?.dataset.state==="+JSON.stringify(want)),want);
+           const locked=()=>exec("return ['host','join','key','code'].every(id=>document.getElementById(id).disabled)");
+           await nav('preview/index.html');await checkLayout();await noNetwork();await shot('01-home-desktop');
+           await nav('preview/lan.html');await state('disabled');assert.equal(await locked(),true);await checkLayout();await noNetwork();await shot('02-workspace-desktop');
+           assert.equal(await exec("return document.querySelector('.header-nav [aria-current=page]').getAttribute('href')==='./lan.html'&&!!document.querySelector('.home-brand')"),true);
+           for(const width of [390,320]){
+            await cdp('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+            await nav('preview/index.html');await checkLayout();await noNetwork();await shot('03-home-'+width);
+            await nav('preview/lan.html#room='+'a'.repeat(32));await state('disabled');
+            await until(()=>exec("return document.body.dataset.invited==='true'&&document.getElementById('code').value==='a'.repeat(32)"),'invitation');
+            assert.equal(await exec("return getComputedStyle(document.getElementById('host-setup')).display==='none'&&!location.hash"),true);
+            assert.equal(await locked(),true);await checkLayout();await noNetwork();await shot('04-invitation-'+width);
+            await nav('preview/connection-check.html');await until(()=>exec("return !document.getElementById('connection-retry').disabled"),'diagnostics');
+            assert.equal(await exec("return document.querySelectorAll('#connection-items li').length===3"),true);await checkLayout();await noNetwork();await shot('05-connection-'+width);
+            await nav('preview/field-review.html');await checkLayout();await noNetwork();
+            assert.equal(await exec("return document.getElementById('host-file').getBoundingClientRect().width>0&&document.getElementById('viewer-files').getBoundingClientRect().width>0"),true);
+            await shot('06-review-'+width);
+           }
+           await cdp('Emulation.clearDeviceMetricsOverride');
+           await wd('POST',b+'/window/rect',{width:1280,height:900});
+           await nav('preview/join-display.html');await checkLayout();await noNetwork();
+           assert.equal(await exec("return document.getElementById('projector-content').hidden&&document.getElementById('projector-url').textContent===''"),true);
+           await shot('07-projector-waiting');
+           // Real public pilot calls only its already-disabled health endpoint.
+           await nav('pilot/lan.html');await state('unavailable');assert.equal(await locked(),true);
+           assert.equal(await exec("return document.querySelector('#ready-output').textContent.includes('응답 미확인')"),true);
+           await checkLayout();await shot('08-pilot-disabled-desktop');
+           console.log('SHARE_PUBLIC_DESIGN_PASS desktop 1280, mobile 390/320, invitation, navigation, evidence form, projector waiting, pilot disabled; no capture or room creation');
+          }finally{if(session)await wd('DELETE','/session/'+session).catch(()=>{});driver.kill()}
+          JS
+          node public-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHARE-design-release-public-screens
+          path: release-screens/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve and replay pinned Pages design delta
+        shell: bash
+        run: |
+          BASE=2bbf6dd3464d12eb693e7c3415a2b4e52ebcdc34
+          FINAL=76aa710f7aef02c634c40a94af8e3e02386283d3
+          test "$(git -C pages rev-parse HEAD)" = "$FINAL"
+          mkdir -p source/design
+          git -C pages diff --binary "$BASE" "$FINAL" -- docs/pilot docs/preview docs/index.html > source/design/web-pages-v4.patch
+          test -s source/design/web-pages-v4.patch
+          test -z "$(git -C pages diff --name-only "$BASE" "$FINAL" | grep -vE '^docs/(index\.html|(pilot|preview)/)' || true)"
+          test -z "$(git -C pages diff --name-only "$BASE" "$FINAL" | grep -E 'web-config\.js|web-transport\.js|lan-client\.js|direct-protocol\.js' || true)"
+          git -C pages worktree add --detach "$RUNNER_TEMP/share-design-replay" "$BASE"
+          PATCH="$PWD/source/design/web-pages-v4.patch"
+          git -C "$RUNNER_TEMP/share-design-replay" apply --check "$PATCH"
+          git -C "$RUNNER_TEMP/share-design-replay" apply --index "$PATCH"
+          test "$(git -C "$RUNNER_TEMP/share-design-replay" write-tree)" = "$(git -C pages rev-parse "$FINAL^{tree}")"
+          git -C pages worktree remove --force "$RUNNER_TEMP/share-design-replay"
+          echo SHARE_DESIGN_REPLAY_PASS
+          cat > source/design/WEB_DESIGN_RELEASE.md <<'MD'
+          # SHARE 웹 디자인 릴리스 보존 기록
+          
+          - 디자인 기준: plain-workspace-v4
+          - 공개 페이지 브랜치: web-pilot
+          - 배포 기준 커밋: 76aa710f7aef02c634c40a94af8e3e02386283d3
+          - 디자인 이전 기준: 2bbf6dd3464d12eb693e7c3415a2b4e52ebcdc34
+          - 검증 대상: docs/pilot, docs/preview, docs/index.html
+          - 보존 파일: design/web-pages-v4.patch
+          
+          ## 복원 및 후속 개발
+          이 패치는 **해당 Pages 기준 커밋에만** 재현 가능하도록 보존한 디자인 변경분이다. 새로운 소스 빌드에 무조건 적용하지 않는다. 먼저 기준 소스와 변경분을 대조한 뒤, 경로별 CSP·서버 활성화 조건·공개 키 제한·참여 링크 경로를 유지하고 매니페스트를 재생성한다. 원본 Windows 및 LAN 배포 빌드에는 이번 디자인을 자동 반영하지 않았다.
+          
+          검증 절차: 위 기준 커밋의 별도 작업 트리에서 git apply --check, git apply --index, 최종 디자인 커밋과 경로별 git diff --exit-code 검증. 공개 홈페이지에서 두 매니페스트 각각 24개 파일의 실제 바이트 검증, 브라우저 1280/390/320px 검사, 실제 비활성 서버 health 확인.
+          
+          ## 실증시험 전 제한
+          이 디자인 검증은 실제 기관망 영상 송수신을 증명하지 않는다. 기관 승인, 실증시험 준비, 서버 운영시간 제한, 비민감 자료, 최대 수신자 3명 및 15분의 기존 기준은 유지한다. 서버·DB·Secrets 변경 없음.
+          MD
+          git -C source add -- design/web-pages-v4.patch design/WEB_DESIGN_RELEASE.md
+          git -C source config user.name "github-actions[bot]"
+          git -C source config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C source commit -m "Preserve verified v4 web design delta and release reference"
+          git -C source push origin HEAD:refs/heads/https-web-rebuild
+          echo SHARE_DESIGN_RELEASE_PRESERVED
