@@ -17,7 +17,7 @@ try{
  let ready=false;
  for(let i=0;i<40;i++){try{await wd('GET','/status');ready=true;break;}catch{await sleep(250);}}
  assert.ok(ready,'ChromeDriver not ready');
- const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio']}}}});
+ const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--disable-dev-shm-usage','--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']}}}});
  session=s.sessionId;assert.ok(session);
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  const navigate=async path=>wd('POST','/session/'+session+'/url',{url:base+'/'+path});
@@ -123,7 +123,14 @@ try{
  await switchTo(hostHandle);await wait(()=>exec("return document.getElementById('count').textContent.startsWith('3명')"),15000);
  await wait(()=>exec("return document.querySelectorAll('#slots .kick').length===3&&document.querySelector('#slots p')?.textContent.includes('RTT')"),15000);assert.equal(await exec("return document.getElementById('host-connected').textContent"),'3명');await wait(()=>exec("return document.getElementById('host-measured').textContent==='3/3명'"),15000);assert.match(await exec("return document.getElementById('host-bandwidth').textContent"),/Mbps/);assert.match(await exec("return document.getElementById('host-controls').textContent"),/6초 이내/);assert.match(await exec("return document.getElementById('host-remaining').textContent"),/^[0-9]{1,2}:[0-5][0-9]$/);await exec("window.__keptKick=document.querySelector('#slots .kick');return true");await sleep(3500);assert.equal(await exec("return window.__keptKick===document.querySelector('#slots .kick')"),true);console.log('SHARE_STABLE_HOST_CONTROLS_PASS');
  // Sender mute must reach the actual decoded video, not just hide the presenter preview.
- const pixelDark="const v=document.getElementById('video');if(!v.videoWidth)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return Array.from(p).every((n,i)=>i%4===3||n<=16)";
+ // Verify the synthetic source actually advances before testing a pause.
+ for(const [i,handle] of lanTabs.entries()){
+  await switchTo(handle);
+  const first=await exec("return document.getElementById('video').currentTime");
+  try{await wait(()=>exec("return document.getElementById('video').currentTime>"+JSON.stringify(first+0.4)),15000);}catch(e){console.log('SHARE_BASELINE_MEDIA_STALL '+JSON.stringify({receiver:i+1,first,...await exec("const v=document.getElementById('video');return {time:v.currentTime,frames:v.getVideoPlaybackQuality?.().totalVideoFrames,paused:v.paused,visibility:document.visibilityState}")}));throw e;}
+ }
+ await switchTo(hostHandle);
+ const pixelDark="const v=document.getElementById('video');if(!v.videoWidth||v.readyState<2)return false;const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);const p=x.getImageData(0,0,8,8).data;return Array.from(p).every((n,i)=>i%4===3||n<=16)";
  await exec("document.getElementById('host-pause').click();return true");
  await wait(()=>exec("return !document.getElementById('video').srcObject.getVideoTracks()[0].enabled&&!document.getElementById('host-pause-note').hidden&&document.getElementById('host-pause').getAttribute('aria-pressed')==='true'&&!document.getElementById('host-pause').disabled"),15000);
  for(const [i,handle] of lanTabs.entries()){
