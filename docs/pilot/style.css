@@ -304,3 +304,6 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
  .lan-page[data-role=viewer] main{padding:7px}.lan-page[data-role=viewer] #lan-view-panel{padding:8px;border-radius:12px;margin:0}.lan-page[data-role=viewer] #lan-view-panel .session-toolbar{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:2}
  .lan-page[data-role=viewer] #screen{max-height:70dvh}.lan-page[data-role=viewer] #viewer-controls{font-size:13px}.lan-page[data-role=viewer] #viewer-play:not([hidden]){background:var(--teal);color:white}
 }
+
+/* Keep errors and final status visible even in the simplified idle workspace. */
+.lan-page[data-role=idle] #lan-view-panel:has(#status[data-message=true]){display:block;padding:12px 16px;box-shadow:none;border-radius:10px}.lan-page[data-role=idle] #lan-view-panel #view-heading,.lan-page[data-role=idle] #lan-view-panel #screen-placeholder{display:none}.lan-page[data-role=idle] #lan-view-panel #status{margin:0;color:#425875;overflow-wrap:anywhere}

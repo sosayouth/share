@@ -6,7 +6,7 @@ import {qrInvite,qrMatrix,drawQr} from './invite-qr.js?v=27';
 import {checkReadiness} from './readiness.js?v=26';
 import {retainEndedReport} from './field-review.js?v=25r1';
 import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeconds,viewerDiagnostic,hostDiagnostic} from './peer-monitor.js?v=25r1';
-const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
+const $=id=>document.getElementById(id),say=v=>{const e=$('status');e.textContent=v;e.dataset.message='true';};
 function viewerNotice(message=''){const e=$('viewer-notice');e.textContent=message;e.hidden=!message;}
 $('code').addEventListener('input',()=>viewerNotice());
 function fieldFeedback(id,message='',focus=false){

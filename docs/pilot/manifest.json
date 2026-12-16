@@ -78,8 +78,8 @@
     },
     {
       "path": "src/lan.js",
-      "bytes": 41704,
-      "sha256": "2f4c74233391c448d9b93ed74231373097ca66c8000e7c3e00e573d1d9a55efc"
+      "bytes": 41742,
+      "sha256": "2d51f9c3af8a5b65a4c9e9d21e4196bbf6df6fca666a945be2297fd780bbda0e"
     },
     {
       "path": "src/peer-monitor.js",
@@ -113,8 +113,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 37548,
-      "sha256": "b0a73b2e82edff8a3e04bda940687f5fb96082817a49c016804c62b3d2efeee7"
+      "bytes": 38000,
+      "sha256": "29d0afa07f109d1c96dacbde2d379f8e27ebf36e9081997cc2eaecaf238e6130"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
