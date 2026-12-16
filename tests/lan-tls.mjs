@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';import https from 'node:https';import {execFileSync} from 'node:child_process';import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {once} from 'node:events';import {randomBytes} from 'node:crypto';import {makeLanServer} from '../server/lan.js';
+import {candidates,prepareLan} from '../launch/network-setup.mjs';
+import {localInvite,readLocalInvite} from '../src/lan-client.js';
 const dir=await mkdtemp(join(tmpdir(),'share-tls-ci-')),key=randomBytes(32).toString('hex'),origin='https://127.0.0.1:18793';let server;
 const openssl=args=>execFileSync('openssl',args,{cwd:dir,stdio:'ignore'});
 try{
@@ -20,3 +22,37 @@ try{
  assert.equal((await request('/api/signal',{method:'POST',headers:{Origin:origin},body:{op:'stop',token:d.token}})).status,200);
  console.log('SHARE_TLS_CHAIN_PASS trusted chain, hostname mismatch/untrusted CA rejected, origin check, default limit 3, synthetic routes denied');
 }finally{if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}await rm(dir,{recursive:true,force:true});}
+
+const network=candidates()[0];
+assert.ok(network,'Private IPv4 runner interface required for LAN integration check');
+const privateDir=await mkdtemp(join(tmpdir(),'share-private-lan-ci-'));let lanServer;
+try{
+ const run=args=>execFileSync('openssl',args,{cwd:privateDir,stdio:'ignore'});
+ run(['req','-x509','-newkey','rsa:2048','-nodes','-keyout','ca.key','-out','ca.pem','-days','1','-subj','/CN=SHARE CI Private Root','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign']);
+ run(['req','-new','-newkey','rsa:2048','-nodes','-keyout','server.key','-out','server.csr','-subj','/CN=SHARE CI Private Server']);
+ await writeFile(join(privateDir,'leaf.cnf'),'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:'+network.address+'\n');
+ run(['x509','-req','-in','server.csr','-CA','ca.pem','-CAkey','ca.key','-CAcreateserial','-out','server.pem','-days','1','-sha256','-extfile','leaf.cnf']);
+ const config={approved:true,bind:network.address,certPath:join(privateDir,'server.pem'),keyPath:join(privateDir,'server.key')};
+ const ready=await prepareLan(config);
+ assert.equal(ready.origin,'https://'+network.address+':8788');
+ await assert.rejects(prepareLan({...config,keyPath:join(privateDir,'ca.key')}),/do not match/);
+ await assert.rejects(prepareLan({...config,certPath:join(privateDir,'ca.pem')}),/subject alternative name/);
+ const ca=await readFile(join(privateDir,'ca.pem'));
+ lanServer=makeLanServer({origin:ready.origin,hostKey:key,tls:ready.tls});
+ lanServer.listen({port:8788,host:ready.bind,exclusive:true});await once(lanServer,'listening');
+ assert.equal(lanServer.address().address,network.address);
+ async function request(path,body,trust=true){return new Promise((resolve,reject)=>{
+  const data=body===undefined?null:JSON.stringify(body);
+  const r=https.request(ready.origin+path,{method:data?'POST':'GET',...(trust?{ca}:{}),headers:data?{Origin:ready.origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{},timeout:5000},res=>{const chunks=[];res.on('data',b=>chunks.push(b));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString()}));});r.on('error',reject);r.on('timeout',()=>r.destroy(Error('LAN TLS timeout')));r.end(data);
+ });}
+ await assert.rejects(request('/api/health',undefined,false));
+ assert.equal((await request('/api/health')).status,200);
+ assert.equal((await request('/lan.html')).status,200);
+ assert.equal((await request('/api/launch-auth',{token:'a'.repeat(64)})).status,403);
+ const start=await request('/api/signal',{op:'start',key});assert.equal(start.status,200);const room=JSON.parse(start.body);
+ const link=localInvite(ready.origin,room.code);assert.ok(link.startsWith(ready.origin+'/lan.html#room='));assert.equal(readLocalInvite(link,ready.origin),room.code);
+ for(let i=0;i<3;i++)assert.equal((await request('/api/signal',{op:'join',code:readLocalInvite(link,ready.origin)})).status,200);
+ assert.equal((await request('/api/signal',{op:'join',code:room.code})).status,409);
+ assert.equal((await request('/api/signal',{op:'stop',token:room.token})).status,200);
+ console.log('SHARE_PRIVATE_LAN_TLS_PASS address-specific binding, trusted TLS, invite, 3 admissions and fourth denied');
+}finally{if(lanServer){lanServer.closeAllConnections();await new Promise(r=>lanServer.close(r));}await rm(privateDir,{recursive:true,force:true});}
