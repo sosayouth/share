@@ -58,7 +58,7 @@ console.log('SHARE_R8_SAFE_ERROR_PASS');
 
 
 const html=await readFile(new URL('index.html',root),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/https?:\/\//);assert.doesNotMatch(html,/id="(host|join|secret)"/);
-const server=http.createServer(async(req,res)=>{const p=req.url==='/'?'index.html':req.url.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
+const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://127.0.0.1').pathname;const p=pathname==='/'?'index.html':pathname.slice(1);if(req.method!=='GET'||!paths.includes(p)){res.writeHead(404);res.end();return;}const b=await readFile(new URL(p,root));res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(b);});
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
 const driver=spawn('chromedriver',['--port=9515','--allowed-ips=127.0.0.1'],{stdio:'ignore'});let session;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

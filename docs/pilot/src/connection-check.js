@@ -1,6 +1,6 @@
-import {WEB_CONFIG} from './web-config.js';
-import {createWebTransport} from './web-transport.js';
-import {checkReadiness} from './readiness.js';
+import {WEB_CONFIG} from './web-config.js?v=25r1';
+import {createWebTransport} from './web-transport.js?v=25r1';
+import {checkReadiness} from './readiness.js?v=25r1';
 const $=id=>document.getElementById(id);
 async function run(){
  const button=$('connection-retry');button.disabled=true;$('connection-result').textContent='점검 중';$('connection-items').replaceChildren();

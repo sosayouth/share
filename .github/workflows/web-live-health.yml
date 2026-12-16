@@ -1,0 +1,27 @@
+name: SHARE live read-only health
+on:
+  push:
+    branches: [web-pilot]
+    paths: ['docs/pilot/**', '.github/workflows/web-live-health.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import {WEB_CONFIG as c} from './docs/pilot/src/web-config.js';
+          const r=await fetch(c.endpoint,{method:'POST',headers:{Origin:'https://sosayouth.github.io',apikey:c.publishableKey,Authorization:'Bearer '+c.anonJwt,'Content-Type':'application/json'},body:JSON.stringify({op:'health'}),signal:AbortSignal.timeout(12000)});
+          console.log('HEALTH_HTTP',r.status);
+          if(!r.ok)throw Error('Health endpoint failed');
+          const h=await r.json();
+          console.log('HEALTH_POLICY',h.format,h.mode,h.maxViewers,h.maxMinutes,h.presenterAuth);
+          if(h.format!=='SHARE_HEALTH_V1'||h.maxViewers!==30||h.maxMinutes!==240||h.presenterAuth!=='pin6')throw Error('Unexpected live policy');
+          JS

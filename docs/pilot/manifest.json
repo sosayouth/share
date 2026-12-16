@@ -8,8 +8,8 @@
   "files": [
     {
       "path": "connection-check.html",
-      "bytes": 1826,
-      "sha256": "02c981a1deb96eb974d67d0884f97226af10f432f8054f9cea4960fbdb8de28a"
+      "bytes": 1833,
+      "sha256": "5479356f376a89b5e2542dde9ef3bb39ab8bc0387bbaba506cb7e786aad33487"
     },
     {
       "path": "field-review.html",
@@ -28,18 +28,18 @@
     },
     {
       "path": "lan.html",
-      "bytes": 12403,
-      "sha256": "8b41d75ad20563740dd15f9a35bffc7a83cdf667ca69fec9efd2a18627ed4303"
+      "bytes": 12410,
+      "sha256": "481c3e91b1fe94e863a372a2964f2ca75208fa33bf186c544868c9d356b77a23"
     },
     {
       "path": "src/connection-check.js",
-      "bytes": 1806,
-      "sha256": "6fc0079afe9d5b87f3f9ba9cfa441c89c493cba1dea5682c06d3fd196eddd42e"
+      "bytes": 1827,
+      "sha256": "122423c73b5ba77ae65981944665d7288fad666e95f6c666eff09486db316178"
     },
     {
       "path": "src/direct-group.js",
-      "bytes": 10082,
-      "sha256": "501b028d37c3d370d69aa53eba91798776e665b1877a0ace7cd1d607f170f435"
+      "bytes": 10103,
+      "sha256": "5d675a84b75fafc9b928cda3666c6f968eb4b846037191fa947cf636e0f588e1"
     },
     {
       "path": "src/direct-protocol.js",
@@ -73,13 +73,13 @@
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 12627,
-      "sha256": "2bac3d3487037b97c914a4918933c74c4ba2ef826c84739bb2bc474f506c8baf"
+      "bytes": 12655,
+      "sha256": "f1135a75ace5b3bb1562b28cdaad8f19af9c5198884c1a205d9345846c8171f3"
     },
     {
       "path": "src/lan.js",
-      "bytes": 39564,
-      "sha256": "d388fb5b5e643f1dd8b6536785de66e4423e9d4b041e603104102a102fadefab"
+      "bytes": 39634,
+      "sha256": "5c15d543a30b9b02d023472f4ed2e6636288a1404406493b58c1a1b31bb53538"
     },
     {
       "path": "src/peer-monitor.js",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "web-30x4h-presenter-pin",
+  "designRevision": "web-30x4h-presenter-pin-cache-r1",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }

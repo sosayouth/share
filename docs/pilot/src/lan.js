@@ -1,11 +1,11 @@
-import {WEB_CONFIG} from './web-config.js';
-import {createWebTransport} from './web-transport.js';
-import {makeLanApi,localInvite,readLocalInvite,createLanHost,createLanViewer,viewerJoinHint,hostActionHint} from './lan-client.js';
-import {captureOptions,qualityText} from './quality.js';
-import {qrMatrix,drawQr} from './invite-qr.js';
-import {checkReadiness} from './readiness.js';
-import {retainEndedReport} from './field-review.js';
-import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeconds,viewerDiagnostic,hostDiagnostic} from './peer-monitor.js';
+import {WEB_CONFIG} from './web-config.js?v=25r1';
+import {createWebTransport} from './web-transport.js?v=25r1';
+import {makeLanApi,localInvite,readLocalInvite,createLanHost,createLanViewer,viewerJoinHint,hostActionHint} from './lan-client.js?v=25r1';
+import {captureOptions,qualityText} from './quality.js?v=25r1';
+import {qrMatrix,drawQr} from './invite-qr.js?v=25r1';
+import {checkReadiness} from './readiness.js?v=25r1';
+import {retainEndedReport} from './field-review.js?v=25r1';
+import {summarizeHostSlots,freshHostMetrics,viewerFrameStatus,remainingTrialSeconds,viewerDiagnostic,hostDiagnostic} from './peer-monitor.js?v=25r1';
 const $=id=>document.getElementById(id),say=v=>$('status').textContent=v;
 function fieldFeedback(id,message='',focus=false){
  const input=$(id),out=$(id+'-feedback');
@@ -112,7 +112,7 @@ function renderJoinDisplay(){renderProjector();
  if(!wantsQr){joinDisplayRevision++;joinQrLink=null;joinQrFailed=false;const c=$('join-display-qr');c.width=c.height=0;c.hidden=true;return;}
  if(joinQrLink===link){if(joinQrFailed)$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';return;}
  joinQrLink=link;joinQrFailed=false;const rev=++joinDisplayRevision,c=$('join-display-qr');c.width=c.height=0;c.hidden=true;
- void import('../vendor/qrcode.mjs').then(m=>{if(rev!==joinDisplayRevision||!d.open||role!=='host'||$('invite').value!==link||joinMode==='url')return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(rev===joinDisplayRevision&&d.open){joinQrFailed=true;$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';}});
+ void import('../vendor/qrcode.mjs?v=25r1').then(m=>{if(rev!==joinDisplayRevision||!d.open||role!=='host'||$('invite').value!==link||joinMode==='url')return;drawQr(c,qrMatrix(m.default,link,location.origin));c.hidden=false;}).catch(()=>{if(rev===joinDisplayRevision&&d.open){joinQrFailed=true;$('join-display-state').textContent='QR 준비 불가 · 주소만 표시를 선택하세요.';}});
 }
 function setJoinMode(mode){joinMode=mode;for(const x of ['both','url','qr'])$('join-mode-'+x).setAttribute('aria-pressed',String(x===mode));renderJoinDisplay();}
 $('join-display-open').onclick=()=>{if($('join-display-open').disabled)return;const d=$('join-display');if(!d.open){d.showModal();setJoinMode('both');}};
@@ -123,7 +123,7 @@ $('join-display').addEventListener('close',()=>{if(!$('join-display').open)clear
 $('join-display-full').onclick=async()=>{const d=$('join-display');try{if(document.fullscreenElement===d)await document.exitFullscreen();else await d.requestFullscreen();}catch{$('join-display-note').textContent='전체 화면 기능이 지원되지 않습니다. 현재 큰 안내 화면을 사용하세요.';}};
 document.addEventListener('fullscreenchange',()=>{$('join-display-full').textContent=document.fullscreenElement===$('join-display')?'전체 화면 해제':'전체 화면';});
 function hideQr(){qrRevision++;const c=$('invite-qr');c.width=c.height=0;c.hidden=true;$('qr-status').textContent='';}
-async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
+async function showQr(){const link=$('invite').value,current=run;hideQr();const rev=qrRevision;if(!link||role!=='host'||!qrVisible)return;try{const m=await import('../vendor/qrcode.mjs?v=25r1');const matrix=qrMatrix(m.default,link,location.origin);if(current!==run||rev!==qrRevision||link!==$('invite').value||role!=='host'||!qrVisible)return;drawQr($('invite-qr'),matrix);$('invite-qr').hidden=false;$('qr-status').textContent=['127.0.0.1','localhost'].includes(location.hostname)?'로컬 시험용 QR · 다른 기기에서는 접속할 수 없습니다.':'승인된 기관망 참여자에게만 보여 주세요.';}catch{if(current===run&&rev===qrRevision&&qrVisible&&link===$('invite').value)$('qr-status').textContent='QR 준비 불가 · 참여 링크 복사를 사용하세요.';}}
 function recovery(v){signalRecovering=!!v;$('recovery-status').textContent=v?'신호 서버 응답 지연 · 제한된 재확인 중. 직접 영상이 유지될 수 있습니다.':' ';renderDiagnostics();renderJoinDisplay();}
 function renderSenderPause(value){if(senderPaused===value)return;senderPaused=value;document.body.dataset.senderPaused=String(value);$('sender-paused-note').hidden=!value;if(value)clearFreeze();renderViewerHealth();viewerControls();}
 function reset(){fieldFeedback('key');fieldFeedback('code');playbackAttempt=null;renderSenderPause(false);sourceBusy=false;pauseBusy=false;mobileFocusPending=false;delete document.body.dataset.invited;closeProjector();closeJoinDisplay();for(const id of ['quality-details','environment-details','viewer-technical','host-technical','report-details'])$(id).open=false;diagnosticMetrics=null;closingUi=false;recovery(false);hideQr();qrVisible=true;viewerStatsAt=viewerAdvancedAt=viewerFrames=null;viewerConnected=false;renderSummary([]);$('host-remaining').textContent='—';busy=false;session=null;role=null;hostState=null;controlBusy=false;$('video').srcObject=null;$('invite').value=$('key').value=$('code').value='';$('count').textContent='0명';$('stop').disabled=true;$('slots').replaceChildren();$('admission').textContent='대기';$('expires').textContent='대기';$('viewer-stats').textContent='측정 대기';clearFreeze();zoom();refresh();}

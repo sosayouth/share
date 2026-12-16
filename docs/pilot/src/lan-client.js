@@ -1,7 +1,7 @@
-import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js';
-import {createDirectGroup} from './direct-group.js';
-import {createTrial,videoSample} from './field-diagnostics.js';
-import {pollWithRecovery} from './poll-recovery.js';
+import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js?v=25r1';
+import {createDirectGroup} from './direct-group.js?v=25r1';
+import {createTrial,videoSample} from './field-diagnostics.js?v=25r1';
+import {pollWithRecovery} from './poll-recovery.js?v=25r1';
 export function makeLanApi({transport=fetch}={}){
  return async (op,fields={})=>{const r=await transport('./api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...fields}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok){let d;try{d=await r.json();}catch{}const e=Error(typeof d?.error==='string'?d.error:'신호 서버 오류');e.status=r.status;throw e;}return r.json();};
 }

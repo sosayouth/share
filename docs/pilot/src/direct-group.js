@@ -1,6 +1,6 @@
-import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce} from './direct-protocol.js';
-import {qualityProfile,sendOptions,setCaptureHint,preferDetailResolution,preferDetailCodec} from './quality.js';
-import {peerMetrics,createRatePolicy,applyRateCap} from './peer-monitor.js';
+import {newSession,directConfig,encodeSignal,decodeSignal,gatherIce} from './direct-protocol.js?v=25r1';
+import {qualityProfile,sendOptions,setCaptureHint,preferDetailResolution,preferDetailCodec} from './quality.js?v=25r1';
+import {peerMetrics,createRatePolicy,applyRateCap} from './peer-monitor.js?v=25r1';
 export const GROUP_LIMIT=3, GROUP_MS=15*60*1000, OFFER_MS=5*60*1000;
 function blankVideo(source){
  const c=document.createElement('canvas'),settings=source.getSettings?.()??{};
