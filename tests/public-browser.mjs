@@ -6,7 +6,7 @@ try{
  for(let i=0;i<40;i++){try{await wd('GET','/status');break}catch{await sleep(250)}}
  const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--window-size=390,844'],mobileEmulation:{deviceMetrics:{width:390,height:844,pixelRatio:3},userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'}},'goog:loggingPrefs':{browser:'ALL'}}}});session=s.sessionId;
  const url='https://sosayouth.github.io/share/?v=29';
- let deployed=false;for(let i=0;i<18;i++){try{const page=await fetch(url+'&verify='+i,{cache:'no-store',signal:AbortSignal.timeout(7000)});if(page.ok&&(await page.text()).includes('lan.js?v=28')){deployed=true;break;}}catch{}await sleep(4000);}if(!deployed)throw Error('SHARE R10 HTML has not yet propagated');
+ let deployed=false;for(let i=0;i<18;i++){try{const page=await fetch(url+'&verify='+i,{cache:'no-store',signal:AbortSignal.timeout(7000)});if(page.ok&&(await page.text()).includes('lan.js?v=29')){deployed=true;break;}}catch{}await sleep(4000);}if(!deployed)throw Error('SHARE R10 HTML has not yet propagated');
  await wd('POST','/session/'+session+'/url',{url});
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  await sleep(12000);
