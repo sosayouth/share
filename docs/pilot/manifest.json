@@ -28,8 +28,13 @@
     },
     {
       "path": "lan.html",
-      "bytes": 15542,
-      "sha256": "0a21424be90d976697b070f563375a6b5bfbff629e99a0970f75040f8928549a"
+      "bytes": 16290,
+      "sha256": "0a4727f3859b07cf21e403dc5f1a8aba90155b6a5cab5f6ebea90f5200a018ca"
+    },
+    {
+      "path": "src/attendance.js",
+      "bytes": 7884,
+      "sha256": "0aecdb8b54a282e866fbea4dd2bddb2f3b65e71c4063590d125166e92aa1a1ef"
     },
     {
       "path": "src/connection-check.js",
@@ -73,13 +78,13 @@
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 13706,
-      "sha256": "bcbdb0f7e4e07287cb0e27463eceb2e83f7a7c0c554dfe70c3d678abaca55450"
+      "bytes": 14004,
+      "sha256": "54167c9b0bc41ae882508bc1ae71c806a6f3aa033f7fc6c77ff8eefd3460dd74"
     },
     {
       "path": "src/lan.js",
-      "bytes": 41874,
-      "sha256": "fecfe0a483ef2e6d6db581d72704cb4dfefadb872b8088d3b14160c90112df0f"
+      "bytes": 43523,
+      "sha256": "e468efb89b937fb076738d8c93e899f87e63eb6f5eda614e0bdf868964339e9e"
     },
     {
       "path": "src/peer-monitor.js",
@@ -127,7 +132,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "share-r9-named-viewers-detail-frame-v28",
+  "designRevision": "share-r10-host-attendance-xlsx-v29",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }

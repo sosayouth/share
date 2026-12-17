@@ -31,12 +31,12 @@ for(const entry of manifest.files){
 assert.equal(await readFile(new URL('src/web-config.js',previewRoot),'utf8'),"export const WEB_CONFIG=Object.freeze({enabled:false,endpoint:'',publishableKey:'',anonJwt:''});\n");
 paths.push(...previewPaths.map(p=>'preview/'+p),'preview/manifest.json','preview/.nojekyll');
 console.log('SHARE_PREVIEW_INTEGRITY_PASS');
-const pilotRoot=new URL('pilot/',root);
+const pilotRoot=new URL('pilot/',root),pilotPaths=[...previewPaths,'src/attendance.js'];
 const pilotManifest=JSON.parse(await readFile(new URL('manifest.json',pilotRoot),'utf8'));
 assert.equal(pilotManifest.format,'SHARE_PILOT_READY_V1');assert.equal(pilotManifest.sourceRun,110);
 assert.equal(pilotManifest.serverActivationRequired,true);
-assert.deepEqual(pilotManifest.files.map(e=>e.path).sort(),[...previewPaths].sort());
-assert.deepEqual((await list(pilotRoot)).sort(),[...previewPaths,'manifest.json'].sort());
+assert.deepEqual(pilotManifest.files.map(e=>e.path).sort(),[...pilotPaths].sort());
+assert.deepEqual((await list(pilotRoot)).sort(),[...pilotPaths,'manifest.json'].sort());
 for(const entry of pilotManifest.files){
  const bytes=await readFile(new URL(entry.path,pilotRoot));
  assert.equal(bytes.length,entry.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
@@ -49,7 +49,7 @@ const {validateQrInvite}=await import(new URL('src/invite-qr.js',pilotRoot));
 const pilotOrigin='https://sosayouth.github.io',code='a'.repeat(32),pilotLink=localInvite(pilotOrigin,code);
 assert.equal(pilotLink,pilotOrigin+'/share/#room='+code);assert.equal(readLocalInvite(pilotLink,pilotOrigin),code);assert.equal(validateQrInvite(pilotLink,pilotOrigin),pilotLink);
 assert.equal(readLocalInvite(pilotOrigin+'/share/preview/lan.html#room='+code,pilotOrigin),null);
-paths.push(...previewPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
+paths.push(...pilotPaths.map(p=>'pilot/'+p),'pilot/manifest.json');
 console.log('SHARE_PILOT_INTEGRITY_PASS');
 for(const area of ['pilot','preview']){
  const {hostActionHint}=await import(new URL(area+'/src/lan-client.js',root));
@@ -90,6 +90,7 @@ try{
  assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
  assert.equal(await exec("return document.getElementById('quality').value==='detail'&&!!document.getElementById('viewer-name')&&document.getElementById('viewer-name').disabled&&document.getElementById('sharing-indicator').hidden"),true);
  assert.equal(await exec("document.body.dataset.role='host';document.getElementById('screen').hidden=false;return getComputedStyle(document.getElementById('screen')).borderTopWidth==='6px'"),true);
+ assert.equal(await exec("return !!document.getElementById('attendance-download')&&document.getElementById('attendance-download').disabled"),true);
  console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');
  for(const area of ['pilot','preview']){
   await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/lan.html'});

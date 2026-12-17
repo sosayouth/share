@@ -1,6 +1,7 @@
 import {directConfig,decodeSignal,encodeSignal,gatherIce,selectedRoute} from './direct-protocol.js?v=25r1';
 import {createDirectGroup} from './direct-group.js?v=25r1';
 import {createTrial,videoSample} from './field-diagnostics.js?v=25r1';
+import {createAttendance} from './attendance.js?v=29';
 import {pollWithRecovery} from './poll-recovery.js?v=25r1';
 export function makeLanApi({transport=fetch}={}){
  return async (op,fields={})=>{const r=await transport('./api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...fields}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok){let d;try{d=await r.json();}catch{}const e=Error(typeof d?.error==='string'?d.error:'신호 서버 오류');e.status=r.status;throw e;}return r.json();};
@@ -23,7 +24,7 @@ export function hostActionHint(error,action='start'){
  if(name==='TimeoutError'||name==='TypeError'||(Number.isInteger(status)&&status>=500))return '서버 응답 또는 연결을 확인할 수 없습니다. 접속 점검 후 운영 담당자에게 확인하세요.';
  return action==='start'?'공유 준비 실패 · 접속 점검 후 발표자 비밀번호와 운영시간을 확인하세요.':action==='switch'?'화면 변경 실패 · 현재 공유 상태를 확인하세요.':'요청 처리 실패 · 현재 공유 상태를 확인한 후 운영 담당자에게 문의하세요.';
 }
-// Display name only: not identity or authorization. No name is added to exports.
+// Display name only: not identity or authorization. Names are excluded from technical JSON reports; attendance export is separate.
 export function normalizeViewerName(raw){
  if(typeof raw!=='string'||raw.length>60||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw))return null;
  const name=raw.normalize('NFC').trim();return name&&[...name].length<=30?name:null;
@@ -38,16 +39,16 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const evidenceSlots=new Map(),abort=new AbortController();
  const recover=v=>{if(!stopped)onRecovery(v);};
  const report=()=>{const r=group?.report();return r?{...r,trialId,receivers:r.receivers.map(x=>({...x,admissionSlot:evidenceSlots.get(x.slot)??null}))}:null;};
- const slots=new Map(),remote=new Map(),names=new Map();
+ const slots=new Map(),remote=new Map(),names=new Map(),attendance=createAttendance();
  const check=()=>{if(stopped)throw Error('공유 종료');};
  const enqueue=job=>{const task=flight.catch(()=>{}).then(()=>{check();return job();});flight=task;return task;};
  function view(s=group?.snapshot()){
   const local=new Map((s?.slots??[]).map(x=>[x.id,x]));
   return {closed:stopped||!!s?.closed,deadline:expires??s?.deadline??null,locked,paused:s?.paused===true,count:remote.size,slots:[...remote].map(([id,phase])=>{const x=local.get(slots.get(id));return {id,phase,name:names.get(id)??null,state:x?.state??'waiting',cap:x?.cap??null,metrics:x?.metrics??null,metricsAt:x?.metricsAt??null,adjustments:x?.adjustments??0};})};
  }
- const emit=s=>{if(!stopped)onState(view(s));};
+ const emit=s=>{if(!stopped){const v=view(s);if(!v.closed)attendance.observe(v.slots);onState(v);}};
  function stop(reason='공유 종료'){
-  if(closing)return closing;stopped=true;abort.abort();clearTimeout(timer);clearInterval(monitor);group?.end();stream?.getTracks().forEach(t=>t.stop());
+  if(closing)return closing;attendance.finish(reason);stopped=true;abort.abort();clearTimeout(timer);clearInterval(monitor);group?.end();stream?.getTracks().forEach(t=>t.stop());
   closing=(async()=>{try{await flight;}catch{}if(token)try{await api('stop',{token});}catch{}token=null;slots.clear();remote.clear();names.clear();onEnd(reason,report());})();return closing;
  }
  function forget(id){const local=slots.get(id);slots.delete(id);remote.delete(id);names.delete(id);if(local)group.remove(local);}
@@ -56,11 +57,12 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
   const ids=new Set(d.slots.map(x=>x.id));
   for(const id of [...remote.keys()])if(!ids.has(id))forget(id);
   for(const x of d.slots)remote.set(x.id,x.phase);
+  emit();
   for(const x of d.slots){
    check();
    try{
     if(x.phase==='pending'&&!slots.has(x.id)){const a=await group.add();check();slots.set(x.id,a.id);evidenceSlots.set(a.id,x.id);await api('offer',{token,id:x.id,signal:a.offer});}
-    else if(x.phase==='answered'){const id=slots.get(x.id);if(!id)throw Error('슬롯 없음');await group.answer(id,x.answer);check();const name=readAnswerName(x.answer);if(name)names.set(x.id,name);await api('ack',{token,id:x.id});remote.set(x.id,'active');}
+    else if(x.phase==='answered'){const id=slots.get(x.id);if(!id)throw Error('슬롯 없음');const name=readAnswerName(x.answer);if(name)names.set(x.id,name);emit();await group.answer(id,x.answer);check();emit();await api('ack',{token,id:x.id});remote.set(x.id,'active');}
     else if(slots.has(x.id)&&!group.snapshot().slots.some(y=>y.id===slots.get(x.id))){forget(x.id);await api('remove',{token,id:x.id});}
    }catch(e){if(stopped)throw e;forget(x.id);await api('remove',{token,id:x.id});}
   }
@@ -68,9 +70,9 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  }
  function schedule(){if(stopped)return;const steady=locked&&[...remote.values()].every(v=>v==='active');timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),()=>{void stop('신호 연결 종료');});},steady?steadyInterval:interval);}
  async function start(key,participationCode){
-  try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,maxViewers,maxMinutes,onChange:emit,onEnd:()=>{if(!stopped)void stop();}});
+  try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,maxViewers,maxMinutes,onChange:emit,onEnd:reason=>{if(!stopped)void stop(reason);}});
    const d=await enqueue(async()=>{const v=await api('start',{key,...(participationCode===undefined?{}:{participationCode})});token=v.token;if(v.limit!==maxViewers||!Number.isFinite(v.expires))throw Error('공유 정책이 변경되었습니다. 다시 점검하세요.');if(!validTrialId(v.trialId))throw Error('시험 번호 확인 실패');trialId=v.trialId;expires=v.expires;locked=v.locked===true;check();return v;});
-   schedule();monitor=setInterval(()=>{if(!stopped)void group.sample();},3000);emit();return d;
+   attendance.start();schedule();monitor=setInterval(()=>{if(!stopped)void group.sample();},3000);emit();return d;
   }catch(e){await stop();throw e;}
  }
  const setAdmission=value=>enqueue(async()=>{if(!token||typeof value!=='boolean')throw Error('발표자 권한 없음');const d=await api('admission',{token,locked:value});check();locked=d.locked===true;emit();return locked;});
@@ -78,7 +80,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const kick=id=>enqueue(async()=>{if(!token||!remote.has(id))throw Error('수신자 없음');await api('remove',{token,id});check();forget(id);emit();});
  const setPaused=value=>enqueue(async()=>{if(!token||!group||typeof value!=='boolean')throw Error('공유 준비 중');try{if(value){const r=await api('pause',{token,paused:true});check();if(r.paused!==true)throw Error('송출 상태 확인 실패');}const paused=await group.setPaused(value);check();if(!value){const r=await api('pause',{token,paused:false});check();if(r.paused!==false)throw Error('송출 상태 확인 실패');}return paused;}catch(e){void stop('송출 상태 변경 실패 · 안전 종료');throw e;}});
  const replaceSource=next=>enqueue(async()=>{if(!token||!group)throw Error('공유 준비 중');const ok=await group.replaceSource(next);check();return ok;}).catch(e=>{next?.getTracks?.().forEach(t=>t.stop());throw e;});
- return {start,stop,setAdmission,rotateInvite,kick,report,setPaused,replaceSource};
+ return {start,stop,setAdmission,rotateInvite,kick,report,setPaused,replaceSource,attendance:attendance.snapshot};
 }
 export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval}={}){
  let token=null,pc=null,stopped=false,timer=null,monitor=null,flight=null,closing=null,answered=false,deadline=0,previous=null,sampling=false,metricEpoch=0,lastState='new',trialId=null,admissionSlot=null,viewerName=null;
