@@ -88,6 +88,8 @@ try{
  await until(()=>exec("return document.getElementById('network-mode-banner').textContent.includes('아직 활성화되지')"));
  assert.equal(await exec("return document.getElementById('host').disabled&&document.getElementById('join').disabled"),true);
  assert.equal(await exec("return performance.getEntriesByType('resource').filter(x=>new URL(x.name).origin!==location.origin).length"),0);
+ assert.equal(await exec("return document.getElementById('quality').value==='detail'&&!!document.getElementById('viewer-name')&&document.getElementById('viewer-name').disabled&&document.getElementById('sharing-indicator').hidden"),true);
+ assert.equal(await exec("document.body.dataset.role='host';document.getElementById('screen').hidden=false;return getComputedStyle(document.getElementById('screen')).borderTopWidth==='6px'"),true);
  console.log('SHARE_PILOT_UNAPPROVED_ORIGIN_PASS');
  for(const area of ['pilot','preview']){
   await wd('POST','/session/'+session+'/url',{url:origin+'/'+area+'/lan.html'});

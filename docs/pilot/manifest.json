@@ -28,8 +28,8 @@
     },
     {
       "path": "lan.html",
-      "bytes": 14964,
-      "sha256": "e1741f6e137ca0d5dab240995d8dcf6e2168e24df85d9e2012fbe341eba0cf5c"
+      "bytes": 15542,
+      "sha256": "0a21424be90d976697b070f563375a6b5bfbff629e99a0970f75040f8928549a"
     },
     {
       "path": "src/connection-check.js",
@@ -73,13 +73,13 @@
     },
     {
       "path": "src/lan-client.js",
-      "bytes": 12875,
-      "sha256": "e5a04856f5714c959e58adff8d8960c80b98abbfdb231a06408536f035b24397"
+      "bytes": 13706,
+      "sha256": "bcbdb0f7e4e07287cb0e27463eceb2e83f7a7c0c554dfe70c3d678abaca55450"
     },
     {
       "path": "src/lan.js",
-      "bytes": 41742,
-      "sha256": "2d51f9c3af8a5b65a4c9e9d21e4196bbf6df6fca666a945be2297fd780bbda0e"
+      "bytes": 41874,
+      "sha256": "fecfe0a483ef2e6d6db581d72704cb4dfefadb872b8088d3b14160c90112df0f"
     },
     {
       "path": "src/peer-monitor.js",
@@ -113,8 +113,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 38000,
-      "sha256": "29d0afa07f109d1c96dacbde2d379f8e27ebf36e9081997cc2eaecaf238e6130"
+      "bytes": 38774,
+      "sha256": "d67570097d1fc5b61b35e318e8e84e30b46fbe31d4ba9898269110abd93ca678"
     },
     {
       "path": "vendor/QRCODE-LICENSE.txt",
@@ -127,7 +127,7 @@
       "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
     }
   ],
-  "designRevision": "share-r8-operational-ux-qr-v27",
+  "designRevision": "share-r9-named-viewers-detail-frame-v28",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240
 }
