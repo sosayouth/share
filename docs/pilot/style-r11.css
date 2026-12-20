@@ -335,3 +335,33 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 @media(max-width:600px){.lan-page #admin-panel{padding:14px}.lan-page .channel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lan-page .channel-card{padding:8px 6px;font-size:12px}.lan-page .channel-card span{font-size:11px}}
 
 .lan-page #admin-panel #report-details:not([hidden]),.lan-page #admin-panel #environment-details:not([hidden]){display:block}
+
+/* R15: bright youth-oriented palette, while retaining explicit connection status and accessible contrast. */
+.lan-page{--navy:#232546;--blue:#2859bf;--teal:#7040b2;--muted:#535b77;--line:#dcdfee;background:linear-gradient(145deg,#f4f7ff 0%,#fff5ed 46%,#f6efff 100%);background-attachment:fixed}
+.lan-page header{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#376de2 0%,#6c45ca 38%,#ef8d52 72%,#f6c74b 100%) border-box;border-bottom:4px solid transparent;box-shadow:0 3px 14px #2429530a}
+.lan-page header .brand{color:#3155b1}
+.lan-page header .brand-sub{color:#535b77}
+.lan-page[data-role=idle] .workspace-title{background:linear-gradient(112deg,#e3edff 0%,#eee3ff 57%,#ffe3ba 100%);border:1px solid #dcdbef;box-shadow:0 6px 22px #45438d0d;border-radius:20px}
+.lan-page .hero-kicker{color:#434a90}.lan-page .hero-description{color:#4a4e70}.lan-page .workspace-meta{background:#fffdfb;border-color:#ddd6eb;color:#4b4080}
+.lan-page .panel{border-radius:19px;border-color:#e0dfee;box-shadow:0 5px 20px #41446e0c}
+.lan-page .connection-strip{border-color:#e0dfee;background:#fff}
+.lan-page .channel-card{--ch:#2859bf;--ch-bg:#e6efff;--ch-border:#c5d7fb;background:var(--ch-bg);border:1px solid var(--ch-border);border-top:4px solid var(--ch);border-radius:14px;color:#232546;padding:14px;gap:7px}
+.lan-page .channel-card:nth-child(2){--ch:#a94b16;--ch-bg:#fff0d9;--ch-border:#f1cb9f}
+.lan-page .channel-card:nth-child(3){--ch:#7040b2;--ch-bg:#f0e5ff;--ch-border:#dcc8f5}
+.lan-page .channel-card strong{color:var(--ch);font-size:17px;letter-spacing:-.025em}
+.lan-page .channel-card span{font-size:12px;font-weight:650;line-height:1.45;color:#39415a}
+.lan-page .channel-card[data-active=true]{border:1px solid #d9a29a;border-top:4px solid #bc5142;background:#fff0ec}
+.lan-page .channel-card[data-active=true] strong,.lan-page .channel-card[data-active=true] span{color:#92392c}
+.lan-page[data-role=idle] #role-grid #host-setup{border-top:5px solid #376de2;background:linear-gradient(180deg,#f0f5ff 0px,#fff 120px);border-radius:19px}
+.lan-page[data-role=idle] #role-grid #viewer-setup{border-top:5px solid #8a55d5;background:linear-gradient(180deg,#f6efff 0px,#fff 120px);border-radius:19px}
+.lan-page #host-setup .role-mark{background:linear-gradient(145deg,#3367d5,#244eae);color:#fff;box-shadow:0 4px 10px #2859bf26}
+.lan-page #viewer-setup .role-mark{background:linear-gradient(145deg,#8b57d5,#6a3caf);color:#fff;box-shadow:0 4px 10px #7040b226}
+.lan-page #host-setup .role-guide{background:#edf3ff}.lan-page #viewer-setup .role-guide{background:#f4edff}
+.lan-page #host-setup .role-guide summary{color:#2853ad}.lan-page #viewer-setup .role-guide summary{color:#6535a5}
+.lan-page #host:not(:disabled){background:linear-gradient(110deg,#2859bf,#315fce);box-shadow:0 4px 12px #315fce28}
+.lan-page #join:not(:disabled){background:linear-gradient(110deg,#703bb5,#8146c0);box-shadow:0 4px 12px #703bb528}
+.lan-page #host:disabled,.lan-page #join:disabled{background:#e9eaf0;color:#687184;box-shadow:none}
+.lan-page #viewer-setup input.wide:focus-visible,.lan-page #viewer-setup select:focus-visible{outline-color:#9f74d8}
+.lan-page #host-controls .metrics div{background:#f0f4ff}.lan-page #active-code-wrap{background:#e4edff;border:1px solid #cbdafe}
+.lan-page .footer-admin{color:#515c7b}
+@media(max-width:600px){.lan-page .channel-card{padding:9px 7px;gap:4px}.lan-page .channel-card strong{font-size:13px}.lan-page .channel-card span{font-size:11px}.lan-page[data-role=idle] #role-grid #host-setup,.lan-page[data-role=idle] #role-grid #viewer-setup{border-radius:16px}}
