@@ -386,3 +386,8 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page #host:not(:disabled):hover{background:linear-gradient(110deg,#365d11,#426e18)}
 .lan-page #host-setup input.wide:focus-visible,.lan-page #host-setup select:focus-visible{outline-color:#91b84e}
 .lan-page #active-code-wrap{background:#edf5dc;border-color:#d0e2a5}.lan-page #active-participation-code{color:#426a1d}
+
+/* R16: larger scan target and high-contrast quiet zone. */
+.lan-page[data-role=host] #host-invitation .qr-wrap canvas{width:min(260px,100%);max-width:100%;height:auto;border-radius:0;margin:auto;background:white;image-rendering:pixelated}
+#join-display-qr-wrap{width:min(360px,80vw)}.join-window #projector-qr-wrap{width:min(380px,80vw)}
+#viewer-browser-help:not([hidden]){margin:10px 0;padding:10px;background:#fff0f5;border-radius:10px}#viewer-copy-invite{min-height:44px}
