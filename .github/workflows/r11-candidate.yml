@@ -1,7 +1,7 @@
 name: SHARE R11 candidate checks
 on:
   push:
-    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color]
+    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color, r15-2-role-colors]
   workflow_dispatch:
 permissions:
   contents: read
