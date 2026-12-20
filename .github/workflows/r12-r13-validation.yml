@@ -1,0 +1,35 @@
+name: SHARE R12 R13 isolated verification
+on:
+  push:
+    branches: [r12-r13-validation]
+    paths: ['.github/workflows/r12-r13-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: share-r12-r13-isolated
+  cancel-in-progress: false
+jobs:
+  signaling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node r11-edge/tests/r12-capacity.mjs
+      - run: node --test r11-edge/tests/r13-recovery.mjs
+  video-soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node r11-edge/tests/r12-browser-soak.mjs
+        env:
+          SHARE_SOAK_MINUTES: '120'
