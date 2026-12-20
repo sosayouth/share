@@ -18,15 +18,16 @@ await context.route('https://sosayouth.github.io/share/**',async route=>{
 await context.route('https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share-web-signal-r11',async route=>{
  const req=route.request(),headers={...req.headers(),Origin:'https://sosayouth.github.io','Content-Type':'application/json'};const result=await handler(new Request(req.url(),{method:req.method(),headers,...(req.method()==='POST'?{body:req.postData()}: {})}));await route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
 });
-async function page(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('https://sosayouth.github.io/share/');await p.locator('#host').waitFor();await p.waitForFunction(()=>!document.querySelector('#host').disabled,{},{timeout:15000});return p;}
+async function until(fn,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,200));}throw Error('Timed out waiting for browser state: '+fn.toString());}
+async function page(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('https://sosayouth.github.io/share/');await p.locator('#host').waitFor();await until(()=>p.locator('#host').isEnabled(),15000);return p;}
 try{
  const hosts=[];
  for(let i=1;i<=3;i++){
- const p=await page();hosts.push(p);await p.selectOption('#organization','sosa');await p.fill('#presenter-name','테스트 발표자 '+i);await p.fill('#room-title','테스트 공유방 '+i);await p.selectOption('#host-channel',String(i));await p.fill('#key','111111');await p.fill('#participation-code',String(123450+i));await p.click('#host');await p.waitForFunction(()=>!!document.querySelector('#invite').value,{},{timeout:20000});console.log('host',i,'started');
+ const p=await page();hosts.push(p);await p.selectOption('#organization','sosa');await p.fill('#presenter-name','테스트 발표자 '+i);await p.fill('#room-title','테스트 공유방 '+i);await p.selectOption('#host-channel',String(i));await p.fill('#key','111111');await p.fill('#participation-code',String(123450+i));await p.click('#host');await until(async()=>!!await p.locator('#invite').inputValue());console.log('host',i,'started');
  }
- const v=await page();await v.fill('#code','123452');await v.click('#lookup-room');await v.waitForFunction(()=>document.querySelector('#room-info').textContent.includes('테스트 공유방 2'));await v.fill('#viewer-name','수신자 시험');await v.click('#join');await v.waitForFunction(()=>document.querySelector('#video').videoWidth>0,{},{timeout:25000});
+ const v=await page();await v.fill('#code','123452');await v.click('#lookup-room');await until(async()=>(await v.locator('#room-info').textContent()).includes('테스트 공유방 2'));await v.fill('#viewer-name','수신자 시험');await v.click('#join');await until(()=>v.locator('#video').evaluate(el=>el.videoWidth>0),25000);
  console.log('actual local synthetic WebRTC video channel 2',await v.locator('#video').evaluate(x=>x.videoWidth));
- await hosts[0].click('#stop');await hosts[0].waitForFunction(()=>document.querySelector('#status').textContent.includes('종료'));
+ await hosts[0].click('#stop');await until(async()=>(await hosts[0].locator('#status').textContent()).includes('종료'));
  const state=store.inspect();if(!state.channels[2].room||!state.channels[3].room||state.channels[1].room)throw Error('stop leaks channels');
  if(errors.length)throw Error(errors.join(';'));
  console.log('PASS: three host browser setup; viewer lookup, frame and independent termination');
