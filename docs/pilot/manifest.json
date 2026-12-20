@@ -29,7 +29,7 @@
     {
       "path": "lan.html",
       "bytes": 18412,
-      "sha256": "27934ed41f4ca4db31f8aa8206effc37a33384612b6379bde007a7ea0c11a65e"
+      "sha256": "7ea0116b21cd911a074731da17d693ba0a26f6d0f6d14774ee948a0117975dc3"
     },
     {
       "path": "src/attendance-r11.js",
@@ -143,8 +143,8 @@
     },
     {
       "path": "style-r11.css",
-      "bytes": 45134,
-      "sha256": "7dbca1b7d312654767efd3fe607d10a13a5d7ea88e07197f0a3b455d1b20ee4f"
+      "bytes": 46055,
+      "sha256": "43bce528332d9e532dfaeb9ebc4d9e25d2dd2c92ccf264f669ef56f4353c9cf7"
     },
     {
       "path": "style.css",
@@ -165,6 +165,6 @@
   "designRevision": "share-r10-host-attendance-xlsx-v29",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240,
-  "release": "R15.1",
+  "release": "R15.2",
   "maxChannels": 3
 }
