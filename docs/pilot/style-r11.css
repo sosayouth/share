@@ -184,7 +184,7 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen{max-height:none}
 .lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) video,.lan-page[data-role=viewer] #lan-view-panel .screen:fullscreen:not(.zoom-125):not(.zoom-150):not(.zoom-200) canvas{max-height:100vh}
 @media(min-width:960px){
- .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage" "report report";gap:12px;max-width:1440px;align-items:start}
+ .lan-page[data-role=host] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);grid-template-areas:"title title" "video invite" "video manage";gap:12px;max-width:1440px;align-items:start}
  .lan-page[data-role=host] .workspace-title{grid-area:title}
  .lan-page[data-role=host] #lan-view-panel{grid-area:video;min-width:0}
  .lan-page[data-role=host] #role-grid{grid-area:invite;min-width:0}
@@ -261,7 +261,7 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .field-feedback{font-size:13px;color:#9a3412;margin:4px 0 10px;overflow-wrap:anywhere}.field-feedback[hidden]{display:none}input[aria-invalid=true]{border-color:#9a3412;outline-offset:2px}.lan-page #host,.lan-page #join{min-height:44px}#key-help,#code-help{margin:0 0 10px;overflow-wrap:anywhere}
 
 /* R1–R6: SHARE operational experience. Scoped to operational workspace and invitation display. */
-.lan-page{--navy:#142b49;--blue:#2458bc;--teal:#087f70;--muted:#53657a;--line:#dbe3ed;--paper:#fff;background:#f0f4fa;color:var(--navy)}
+.lan-page{--navy:#142b49;--blue:#2458bc;--teal:#6940a9;--muted:#53657a;--line:#dbe3ed;--paper:#fff;background:#f0f4fa;color:var(--navy)}
 .lan-page header{background:var(--paper);border-bottom:1px solid var(--line);padding:12px max(4vw,20px);color:var(--navy)}
 .lan-page header .brand{color:var(--navy);font-weight:850;letter-spacing:-.055em;font-size:1.65rem}.lan-page header .brand-sub{color:var(--muted);font-size:.78rem}
 .lan-page .header-nav a{color:var(--muted);text-decoration:none}.lan-page .header-nav a[aria-current=page]{color:var(--blue);border-color:var(--blue)}
@@ -274,19 +274,19 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page .panel{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:0 3px 14px #142b4909;padding:22px}
 .lan-page #role-grid{gap:18px;align-items:start}.lan-page #role-grid .panel{margin:0;min-width:0}
 .lan-page[data-role=idle] #role-grid .panel{border-top:4px solid var(--blue);padding:22px 24px}.lan-page[data-role=idle] #role-grid #viewer-setup{border-top-color:var(--teal)}
-.role-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}.role-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#e8efff;color:var(--blue);flex-shrink:0}.role-mark svg{width:27px;height:27px}#viewer-setup .role-mark{background:#e3f5f0;color:var(--teal)}
+.role-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}.role-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#e8efff;color:var(--blue);flex-shrink:0}.role-mark svg{width:27px;height:27px}#viewer-setup .role-mark{background:#f0e9fb;color:var(--teal)}
 .lan-page .role-heading h2{font-size:21px;letter-spacing:-.04em;color:var(--navy);margin:0}.lan-page .role-heading .role-intro{font-size:13px;margin:2px 0;color:var(--muted)}
 .lan-page .role-guide{border:0;border-radius:9px;background:#f4f7fb;padding:7px 11px;margin:0 0 17px}.lan-page .role-guide summary{font-weight:700;color:#425875;cursor:pointer;padding:3px 0}.lan-page .role-guide ol{padding-left:19px;margin:8px 0;line-height:1.8}
 .lan-page label{font-weight:650;color:var(--navy)}.lan-page input.wide{border:1px solid #bfcddd;border-radius:10px;min-height:48px;padding:12px 14px;font-size:16px;margin:7px 0 5px;background:#fbfdff}
 .lan-page input.wide:focus-visible{outline:3px solid #b3cdf8;outline-offset:1px}.lan-page #participation-code{font-size:18px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
 .lan-page #participation-code::placeholder{font-size:15px;letter-spacing:normal}.lan-page #key-help,.lan-page #code-help,.lan-page #participation-code-help{color:var(--muted);line-height:1.5;font-size:12px;margin:5px 0 12px}
 .lan-page #host,.lan-page #join{border:0;border-radius:10px;min-height:50px;font-size:16px;font-weight:750;width:100%;background:var(--blue);color:white}.lan-page #join{background:var(--teal)}
-.lan-page #host:not(:disabled):hover{background:#1d4698}.lan-page #join:not(:disabled):hover{background:#07675d}.lan-page button.secondary{border-color:#c3d0df;border-radius:9px;color:#294766;background:#fff}
+.lan-page #host:not(:disabled):hover{background:#1d4698}.lan-page #join:not(:disabled):hover{background:#533183}.lan-page button.secondary{border-color:#c3d0df;border-radius:9px;color:#294766;background:#fff}
 .lan-page #quality-details{margin:10px 0 15px}.lan-page #quality-details summary{color:#425875}.lan-page .qr-tip{text-align:center;color:var(--muted);padding-top:10px}
 .lan-page #viewer-notice{border-radius:10px;background:#fff3df;color:#8a4c13;font-size:13px;margin:10px 0;padding:9px 11px}
 .lan-page[data-role=host] #host-setup .role-guide,.lan-page[data-role=host] .hero-description,.lan-page[data-role=host] .hero-kicker,.lan-page[data-role=viewer] .hero-copy,.lan-page[data-role=viewer] .workspace-meta{display:none}
 .lan-page[data-role=host] .workspace-title h1{font-size:22px}.lan-page[data-role=viewer] .workspace-title{display:none}
-.lan-page[data-role=idle] #lan-view-panel{display:none}.lan-page[data-role=idle]:has(#report-details[open]) #lan-view-panel{display:block}
+.lan-page[data-role=idle] #lan-view-panel{display:none}
 .lan-page #active-code-wrap{background:#eaf1ff;border-radius:12px;text-align:center;padding:14px 9px;margin:8px 0 14px}.lan-page #active-code-wrap p{margin:4px 0}
 .big-code{font-size:clamp(32px,7vw,72px)!important;line-height:1.2;font-weight:850!important;font-variant-numeric:tabular-nums;letter-spacing:.13em;margin:8px 0;white-space:nowrap;text-align:center}
 .lan-page #active-participation-code{font-size:clamp(29px,4vw,38px)!important;color:#174da9}.big-code:empty{display:none}
@@ -321,3 +321,17 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .channel-card[data-active="true"]{border-top-color:#c45a19;background:#fff7ed}
 .channel-card span{font-size:.9rem;overflow-wrap:anywhere}
 @media(max-width:600px){.channel-grid{grid-template-columns:1fr}}
+
+/* R14: operational view, technical details available only on demand. */
+.lan-page #admin-panel{width:min(720px,calc(100% - 28px));max-height:85dvh;overflow:auto;border:1px solid #c3d0df;border-radius:16px;padding:20px;background:#fff;color:var(--navy);box-shadow:0 12px 60px #142b4940}
+.lan-page #admin-panel::backdrop{background:#142b4977}
+.lan-page #admin-panel .admin-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.lan-page #admin-panel .admin-heading h2{margin:0}
+.lan-page #admin-panel details:not([hidden]){display:block;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#f9fbfd}
+.lan-page #admin-panel details[hidden],.lan-page #check-ready[hidden]{display:none!important}
+.lan-page #admin-panel .admin-links{font-size:13px;margin-top:14px}.lan-page #admin-panel .result-box{white-space:pre-wrap;overflow-wrap:anywhere}
+.lan-page .footer-admin{background:none;border:0;border-radius:6px;padding:8px;color:#61748a;font-size:12.5px;min-height:36px;cursor:pointer;text-decoration:underline}
+.lan-page[data-role=idle] #lan-view-panel:not(:has(#status[data-message=true])){display:none}
+.lan-page[data-role=idle] #lan-view-panel:has(#status[data-message=true]) #status{display:block}
+@media(max-width:600px){.lan-page #admin-panel{padding:14px}.lan-page .channel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lan-page .channel-card{padding:8px 6px;font-size:12px}.lan-page .channel-card span{font-size:11px}}
+
+.lan-page #admin-panel #report-details:not([hidden]),.lan-page #admin-panel #environment-details:not([hidden]){display:block}
