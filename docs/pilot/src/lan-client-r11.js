@@ -3,6 +3,18 @@ import {createDirectGroup} from './direct-group.js?v=25r1';
 import {createTrial,videoSample} from './field-diagnostics.js?v=25r1';
 import {createAttendance} from './attendance-r11.js?v=30';
 import {pollWithRecovery} from './poll-recovery.js?v=25r1';
+// R18: STUN discovers public-facing candidates; media remains encrypted peer-to-peer.
+// No TURN credentials, relay endpoints or changes to the legacy LAN-only defaults.
+export function internetDirectConfig(){return {...directConfig(),iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.cloudflare.com:443']}]};}
+export async function gatherInternetIce(pc,{signal,timeout=6000}={}){
+ try{await gatherIce(pc,{signal,timeout});}
+ catch(e){
+  // STUN can be blocked by an institution firewall. Preserve a usable local candidate
+  // for same-network viewers rather than ending their session on STUN timeout alone.
+  if(signal?.aborted||e?.message!=='ICE 후보 수집 시간 초과'||!/^a=candidate:[^\r\n]+\btyp (?:host|srflx|prflx)\b/m.test(pc.localDescription?.sdp??''))throw e;
+ }
+}
+export function makeInternetPeer(){return new RTCPeerConnection(internetDirectConfig());}
 export function makeLanApi({transport=fetch}={}){
  return async (op,fields={})=>{const r=await transport('./api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...fields}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok){let d;try{d=await r.json();}catch{}const e=Error(typeof d?.error==='string'?d.error:'신호 서버 오류');e.status=r.status;throw e;}return r.json();};
 }
@@ -71,7 +83,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  function schedule(){if(stopped)return;const steady=locked&&[...remote.values()].every(v=>v==='active');timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),()=>{void stop('신호 연결 종료');});},steady?steadyInterval:interval);}
  let roomMetadata=null;
  async function start(key,participationCode,metadata={}){
-  try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,maxViewers,maxMinutes,onChange:emit,onEnd:reason=>{if(!stopped)void stop(reason);}});
+  try{if(stopped||group)throw Error('공유 상태 오류');group=makeGroup({stream,quality,adaptive,maxViewers,maxMinutes,makePeer:makeInternetPeer,gather:gatherInternetIce,onChange:emit,onEnd:reason=>{if(!stopped)void stop(reason);}});
    const d=await enqueue(async()=>{const v=await api('start',{...metadata,key,...(participationCode===undefined?{}:{participationCode})});token=v.token;if(v.limit!==maxViewers||!Number.isFinite(v.expires))throw Error('공유 정책이 변경되었습니다. 다시 점검하세요.');if(!validTrialId(v.trialId))throw Error('시험 번호 확인 실패');roomMetadata=v.channel?{channel:v.channel,organization:v.organization,presenter:v.presenter,title:v.title}:null;trialId=v.trialId;expires=v.expires;locked=v.locked===true;check();return v;});
    attendance.start();schedule();monitor=setInterval(()=>{if(!stopped)void group.sample();},3000);emit();return d;
   }catch(e){await stop();throw e;}
@@ -83,7 +95,7 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
  const replaceSource=next=>enqueue(async()=>{if(!token||!group)throw Error('공유 준비 중');const ok=await group.replaceSource(next);check();return ok;}).catch(e=>{next?.getTracks?.().forEach(t=>t.stop());throw e;});
  return {start,stop,setAdmission,rotateInvite,kick,report,setPaused,replaceSource,attendance:()=>{const a=attendance.snapshot();return a&&roomMetadata?{...a,...roomMetadata}:a;}};
 }
-export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directConfig()),onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval}={}){
+export function createLanViewer({api,makePeer=makeInternetPeer,onTrack=()=>{},onState=()=>{},onPaused=()=>{},onMetrics=()=>{},onEnd=()=>{},onRecovery=()=>{},interval=1000,steadyInterval=interval}={}){
  let token=null,pc=null,stopped=false,timer=null,monitor=null,flight=null,closing=null,answered=false,deadline=0,previous=null,sampling=false,metricEpoch=0,lastState='new',trialId=null,admissionSlot=null,viewerName=null;
  const abort=new AbortController(),trial=createTrial('viewer');
  const report=()=>({...trial.snapshot(),trialId,admissionSlot});
@@ -98,9 +110,9 @@ export function createLanViewer({api,makePeer=()=>new RTCPeerConnection(directCo
    const v=videoSample(stats,'viewer',previous);const reset=!!previous&&(!v.next||previous.id!==v.next.id);previous=v.next;trial.sample(route,v.sample,{reset});if(v.sample?.framesDecoded>0)trial.markVideo();onMetrics(trial.snapshot());
   }catch{}finally{sampling=false;}
  }
- async function tick(){if(Date.now()>=deadline)throw Error('공유 종료');const d=await pollWithRecovery(api,'viewer-poll',{token},{signal:abort.signal,deadline,onRecovery:v=>{if(!stopped)onRecovery(v);}});check();onPaused(d.paused===true);if(d.phase==='offered'&&!answered){const m=decodeSignal(d.offer,{type:'offer'});await pc.setRemoteDescription({type:'offer',sdp:m.sdp});check();await pc.setLocalDescription(await pc.createAnswer());await gatherIce(pc,{signal:abort.signal});check();await api('answer',{token,signal:namedAnswerSignal(encodeSignal({session:m.session,type:'answer',sdp:pc.localDescription.sdp}),viewerName)});answered=true;}}
+ async function tick(){if(Date.now()>=deadline)throw Error('공유 종료');const d=await pollWithRecovery(api,'viewer-poll',{token},{signal:abort.signal,deadline,onRecovery:v=>{if(!stopped)onRecovery(v);}});check();onPaused(d.paused===true);if(d.phase==='offered'&&!answered){const m=decodeSignal(d.offer,{type:'offer'});await pc.setRemoteDescription({type:'offer',sdp:m.sdp});check();await pc.setLocalDescription(await pc.createAnswer());await gatherInternetIce(pc,{signal:abort.signal});check();await api('answer',{token,signal:namedAnswerSignal(encodeSignal({session:m.session,type:'answer',sdp:pc.localDescription.sdp}),viewerName)});answered=true;}}
  function schedule(){if(stopped)return;timer=setTimeout(()=>{flight=tick();flight.then(()=>schedule(),()=>{void stop('공유방 종료 또는 신호 연결 오류','connection-failed');});},answered&&pc?.connectionState==='connected'?steadyInterval:interval);}
- async function join(code,name,channel){try{viewerName=normalizeViewerName(name);if(stopped||pc)throw Error('참여 상태 오류');pc=makePeer();pc.ontrack=e=>{if(!stopped&&e.track.kind==='video'){e.track.onended=()=>{void stop('영상 종료','video-ended');};onTrack(e.track);}};pc.onconnectionstatechange=()=>{if(!stopped){if(pc.connectionState!==lastState){metricEpoch++;previous=null;lastState=pc.connectionState;}trial.state(pc.connectionState);onState(pc.connectionState);if(['failed','closed'].includes(pc.connectionState))void stop('직접 연결 실패','connection-failed');}};flight=(async()=>{const d=await api('join',{code,...(channel===undefined?{}:{channel})});token=d.token;if(!validTrialId(d.trialId)||!Number.isInteger(d.id)||d.id<1||d.id>120)throw Error('시험 번호 확인 실패');trialId=d.trialId;admissionSlot=d.id;deadline=d.expires;check();onPaused(d.paused===true);return d;})();const joined=await flight;schedule();monitor=setInterval(()=>void sample(),2500);return joined;}catch(e){await stop('참여 실패','setup-failed');throw e;}}
+ async function join(code,name,channel){try{viewerName=normalizeViewerName(name);if(stopped||pc)throw Error('참여 상태 오류');pc=makePeer();pc.ontrack=e=>{if(!stopped&&e.track.kind==='video'){e.track.onended=()=>{void stop('영상 종료','video-ended');};onTrack(e.track);}};pc.onconnectionstatechange=()=>{if(!stopped){if(pc.connectionState!==lastState){metricEpoch++;previous=null;lastState=pc.connectionState;}trial.state(pc.connectionState);onState(pc.connectionState);if(['failed','closed'].includes(pc.connectionState))void stop('영상 직접 연결 실패 · 다른 네트워크에서는 방화벽 또는 통신망 제한이 원인일 수 있습니다.','connection-failed');}};flight=(async()=>{const d=await api('join',{code,...(channel===undefined?{}:{channel})});token=d.token;if(!validTrialId(d.trialId)||!Number.isInteger(d.id)||d.id<1||d.id>120)throw Error('시험 번호 확인 실패');trialId=d.trialId;admissionSlot=d.id;deadline=d.expires;check();onPaused(d.paused===true);return d;})();const joined=await flight;schedule();monitor=setInterval(()=>void sample(),2500);return joined;}catch(e){await stop('참여 실패','setup-failed');throw e;}}
  return {join,stop,report,markVideo:()=>{if(!stopped)trial.markVideo();}};
 }
 
