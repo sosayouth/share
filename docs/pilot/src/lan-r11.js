@@ -58,7 +58,7 @@ function tryViewerPlayback(){
 function renderSessionGuide(){
  const host=role==='host',viewer=role==='viewer',hasVideo=!!$('video').srcObject;
  document.body.dataset.role=role??'idle';$('sharing-indicator').hidden=!(host&&hasVideo&&$('invite').value);document.body.dataset.hostPaused=String(host&&hostState?.paused===true);$('sharing-indicator').textContent=hostState?.paused===true?'● 송출 일시정지':'● 화면 공유 중';$('host-invitation').hidden=!(host&&$('invite').value);$('screen').hidden=!hasVideo;$('screen-placeholder').hidden=hasVideo;$('screen-placeholder').textContent=viewer?'발표자의 공유 화면을 기다리고 있습니다.':host?'공유할 화면을 선택하세요.':'공유를 시작하거나 참여하면 여기에 영상이 표시됩니다.';$('view-heading').textContent=host?'내 공유 화면 미리보기':viewer?'공유 화면':'연결 상태';
- if(lastReport&&!role&&!closingUi)$('report-details').open=true;$('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
+ $('host-setup').hidden=viewer;$('viewer-setup').hidden=host;$('role-grid').classList.toggle('single-role',host||viewer);
  $('manual-key').hidden=!!launchKey||launchPending;$('launch-auth-status').hidden=!(launchKey||launchPending||launchFailed);$('launch-auth-status').textContent=launchPending?'발표자 인증 준비 중':launchKey?'이 탭에서 발표자 인증 유지 · 공유 시작을 누르세요.':launchFailed?'발표자 인증이 만료되었거나 거부되었습니다. 유효한 키로 다시 인증하세요.':'';
  forgetAuth.hidden=!launchKey||busy||!!role;forgetAuth.disabled=forgetAuth.hidden;
  const usable=local()&&webReady&&secure()&&!busy&&!launchPending;const unsupported=webReady&&!canPresent();hostCapabilityNotice.hidden=!unsupported;$('key-help').textContent=unsupported?'현재 브라우저에서는 화면 송출이 지원되지 않아 비밀번호 입력이 잠겨 있습니다. PC의 Chrome 또는 Edge에서 접속하세요.':'발표자만 입력합니다. 동일 탭에서 인증이 유지됩니다.';$('key').disabled=!usable||!canPresent();$('participation-code').disabled=!usable||!customCodeReady||!canPresent();$('participation-code-wrap').hidden=!customCodeReady;$('code').disabled=!usable;$('viewer-name').disabled=!usable;$('stop').textContent=host?'공유 종료':viewer?'참여 종료':'종료';$('full').disabled=!role||!$('video').srcObject;
@@ -70,12 +70,13 @@ function updateConnectionStatus(){
  const e=$('network-mode-banner'),available=local();
  const state=!available?'disabled':webCheckState;
  e.dataset.state=state;
- const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:canPresent()?'접속 점검 완료 · 화면 공유 또는 참여 가능':'접속 점검 완료 · 이 브라우저는 수신만 가능 (발표는 PC에서)',unavailable:'연결을 확인하지 못했습니다. 다시 점검하거나 접속 점검 메뉴를 확인하세요.'};
+ const text={disabled:'이 화면에서는 실제 공유가 아직 활성화되지 않았습니다.',idle:'서버 접속 확인 중',checking:'서버 접속 확인 중',ready:canPresent()?'접속 점검 완료 · 화면 공유 또는 참여 가능':'접속 점검 완료 · 이 브라우저는 수신만 가능 (발표는 PC에서)',unavailable:'접속이 불안정합니다. 다시 점검하거나 하단 관리자 점검을 이용하세요.'};
  if(e.textContent!==text[state])e.textContent=text[state];
- $('check-ready').disabled=busy||state==='checking';
+ $('check-ready').hidden=state!=='unavailable';$('check-ready').disabled=busy||state==='checking';$('admin-recheck').disabled=$('check-ready').disabled;
 
 }
 function refresh(){
+ $('host-technical').hidden=role!=='host';$('viewer-technical').hidden=role!=='viewer';
  renderSessionGuide();
  updateConnectionStatus();
  const hostActive=role==='host'&&!!session&&!!$('invite').value,paused=hostActive&&hostState?.paused===true;
@@ -227,6 +228,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){startFreshness();reset();
 
 $('capacity-link').hidden=!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
 
+const adminPanel=$('admin-panel');$('admin-open').onclick=()=>{if(!adminPanel.open){adminPanel.showModal();}};$('admin-close').onclick=()=>adminPanel.close();$('admin-recheck').onclick=()=>{ $('environment-details').open=true;$('check-ready').click(); };
 let readinessResult=null;
 $('check-ready').onclick=async()=>{if(busy||webCheckState==='checking')return;const b=$('check-ready');webReady=false;webCheckState='checking';refresh();$('ready-output').textContent='점검 중';try{const r=await checkReadiness({transport:(...args)=>{if(!local())throw Error('웹 연결 시험 비활성화');return webTransport(...args);}});webReady=r.server==='ok'&&r.mode==='https'&&r.viewerReady&&r.version==='0.5.0';if(webReady){webMaxViewers=r.maxViewers;webMaxMinutes=r.maxMinutes;webPresenterAuth=r.presenterAuth;customCodeReady=r.customParticipationCode===true;if(webPresenterAuth==='pin6'){$('key').inputMode='numeric';$('key').maxLength=6;$('key').placeholder='6자리 비밀번호';$('key-help').textContent='발표자만 입력합니다. 동일 탭에서 인증이 유지됩니다.';}else{$('key').inputMode='text';$('key').maxLength=64;$('key').placeholder='발표자 인증정보';}document.querySelector('.workspace-meta').textContent='최대 '+webMaxViewers+'명 · '+(webMaxMinutes===240?'4시간':'15분')+' 공유';}webCheckState=webReady?'ready':'unavailable';refresh();void refreshChannels();readinessResult=r;const yn=x=>x?'지원':'미확인';$('ready-output').textContent='서버 '+(r.server==='ok'?'응답 정상 · V'+r.version:'응답 미확인')+' | '+(r.mode==='loopback'?'한 PC 전용':r.mode==='https'?'HTTPS 접속':'운영환경 미확인')+' | 보안 컨텍스트 '+yn(r.secure)+' | WebRTC '+yn(r.webRTC)+' | 화면 선택 '+yn(r.screenCapture)+' | QR '+yn(r.qr)+'\n'+(r.mode==='loopback'?'다른 PC/휴대전화 참여 불가: 기관 승인 HTTPS 필요.':r.mode==='https'?'HTTPS 응답 확인: 실제 장치 간 영상·망 정책은 별도 시험 필요.':'서버 실행 및 접속 주소를 확인하세요.');$('save-ready').disabled=false;}catch{webReady=false;webCheckState='unavailable';$('ready-output').textContent='접속 점검 실패 · 다시 점검하세요.';}finally{refresh();if(invite&&!webReady){$('code-help').textContent='연결 준비가 되지 않았습니다.';viewerNotice('다시 점검하거나 카메라 앱 메뉴에서 Chrome 또는 Safari로 열어 주세요.');}}};
 $('save-ready').onclick=()=>{if(!readinessResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(readinessResult,null,2)],{type:'application/json'}));const a=make('a');a.href=url;a.download='SHARE-readiness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
