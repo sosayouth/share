@@ -7,6 +7,7 @@ const b=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:proces
 const context=await b.newContext({viewport:{width:1100,height:800}});
 let errors=[];
 await context.addInitScript(()=>{
+ if(location.search.includes('receiver-only-test')){Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{value:undefined});return;}
  Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{value:async()=>{
  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;const ctx=canvas.getContext('2d');let n=0;setInterval(()=>{ctx.fillStyle=['red','blue','green'][Math.floor(n++/10)%3];ctx.fillRect(0,0,640,360);ctx.fillStyle='white';ctx.font='30px sans-serif';ctx.fillText(String(n),20,50);},100);return canvas.captureStream(10);
  }});
@@ -21,6 +22,7 @@ await context.route('https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share
 async function until(fn,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,200));}throw Error('Timed out waiting for browser state: '+fn.toString());}
 async function page(url='https://sosayouth.github.io/share/'){const p=await context.newPage();p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});p.on('console',m=>{if(m.type()==='error')console.log('BROWSER ERROR',m.text());});await p.goto(url);await p.locator('#host').waitFor();try{await until(()=>p.locator('#host').isEnabled(),15000);}catch(e){console.log('READINESS',await p.locator('#ready-output').textContent(),await p.locator('#network-mode-banner').textContent());throw e;}return p;}
 try{
+ const mobile=await context.newPage();await mobile.setViewportSize({width:390,height:844});await mobile.goto('https://sosayouth.github.io/share/?receiver-only-test=1');await until(()=>mobile.locator('#join').isEnabled());if(!await mobile.locator('#key').isDisabled()||!await mobile.locator('#host').isDisabled()||!await mobile.locator('#host-capability-notice').isVisible()||!await mobile.locator('#network-mode-banner').textContent().then(t=>t.includes('수신만 가능'))||!await mobile.locator('#viewer-name').isEnabled())throw Error('Receiver-only browser capability notice regression');await mobile.close();console.log('PASS receiver-only browser: visible guidance, presenter blocked, viewer enabled');
  const hosts=[];
  for(let i=1;i<=3;i++){
  const p=await page();hosts.push(p);await p.selectOption('#organization','sosa');await p.fill('#presenter-name','테스트 발표자 '+i);await p.fill('#room-title','테스트 공유방 '+i);await p.selectOption('#host-channel',String(i));await p.fill('#key','111111');await p.fill('#participation-code',String(123450+i));await p.click('#host');await until(async()=>!!await p.locator('#invite').inputValue());console.log('host',i,'started');
