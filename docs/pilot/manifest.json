@@ -24,12 +24,12 @@
     {
       "path": "join-display.html",
       "bytes": 1701,
-      "sha256": "e24a1d5f3dd3407318ef65f73ee4a1c09c48ecbbc68c79579958491fd0cad7df"
+      "sha256": "a310de0c944dd3f55747a1a1110e6b9e822f7d2cb80d44972a5bc351e7c693ea"
     },
     {
       "path": "lan.html",
-      "bytes": 18412,
-      "sha256": "7ea0116b21cd911a074731da17d693ba0a26f6d0f6d14774ee948a0117975dc3"
+      "bytes": 18692,
+      "sha256": "293e94419542ba34151a0c89de7c2477c904b5fa6d9e77db4180e067fa118b6c"
     },
     {
       "path": "src/attendance-r11.js",
@@ -73,18 +73,18 @@
     },
     {
       "path": "src/invite-qr.js",
-      "bytes": 1652,
-      "sha256": "dd5cab8f45139516b25daf3513bab7caa8047fc5a232160d6e1a0ff1e68777c0"
+      "bytes": 2087,
+      "sha256": "aa582be32f1887cdeec3692557b2a11be8d2358e6ea89ea18f2c6d29569479f5"
     },
     {
       "path": "src/join-display-window.js",
-      "bytes": 3459,
-      "sha256": "eb64474a1c7fd75fa225fd9b96f0fb80e757518533fce9711f05ca91f229c422"
+      "bytes": 3463,
+      "sha256": "b985d57f4100f093f72de43ac666de63f457d3b4dc203412d98e074b2099cc8b"
     },
     {
       "path": "src/lan-client-r11.js",
-      "bytes": 14307,
-      "sha256": "a9676797801d3be66166a521571eb6892010a0bd6bb06cf2c7c0a879d45f81ee"
+      "bytes": 14425,
+      "sha256": "5e849adfe7f6ed8afc1bace1ecd47705e82649b7278ca316a6db8a39c86974de"
     },
     {
       "path": "src/lan-client.js",
@@ -93,8 +93,8 @@
     },
     {
       "path": "src/lan-r11.js",
-      "bytes": 48437,
-      "sha256": "4d27b937afb4c6b4676ec9ad96cb0127e3df42aa5dc18bb5c2ae6f6131bf38f1"
+      "bytes": 49412,
+      "sha256": "be6f0944d141075a556e119fa230c01672d02e25e75ffa9036a9a09ab9fb564e"
     },
     {
       "path": "src/lan.js",
@@ -143,8 +143,8 @@
     },
     {
       "path": "style-r11.css",
-      "bytes": 46055,
-      "sha256": "43bce528332d9e532dfaeb9ebc4d9e25d2dd2c92ccf264f669ef56f4353c9cf7"
+      "bytes": 46532,
+      "sha256": "ec824287cd7ae6ec6209d52c5768217426315298bf9dc303000e0fa021c6d3f6"
     },
     {
       "path": "style.css",
@@ -165,6 +165,6 @@
   "designRevision": "share-r10-host-attendance-xlsx-v29",
   "targetMaxViewers": 30,
   "targetMaxMinutes": 240,
-  "release": "R15.2",
+  "release": "R16",
   "maxChannels": 3
 }
