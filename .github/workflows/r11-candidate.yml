@@ -1,7 +1,7 @@
 name: SHARE R11 candidate checks
 on:
   push:
-    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color, r15-2-role-colors, r16-qr-connection, r17-auto-channel]
+    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color, r15-2-role-colors, r16-qr-connection, r17-auto-channel, r18-internet-ice]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test r11-edge/tests/channels.test.mjs r11-edge/tests/qr.test.mjs
+      - run: node --test r11-edge/tests/channels.test.mjs r11-edge/tests/qr.test.mjs r11-edge/tests/internet-ice.test.mjs
       - run: node r11-edge/tests/live-readiness.mjs
       - run: |
           node --check docs/pilot/src/lan-r11.js
