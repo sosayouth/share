@@ -1,7 +1,7 @@
 name: SHARE R11 candidate checks
 on:
   push:
-    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color, r15-2-role-colors]
+    branches: [r11-multi-channel, r14-user-interface, r15-youth-design, r15-1-receiver-color, r15-2-role-colors, r16-qr-connection]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,13 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test r11-edge/tests/channels.test.mjs
+      - run: node --test r11-edge/tests/channels.test.mjs r11-edge/tests/qr.test.mjs
       - run: node r11-edge/tests/live-readiness.mjs
       - run: |
           node --check docs/pilot/src/lan-r11.js
           node --check docs/pilot/src/lan-client-r11.js
           node --check docs/pilot/src/attendance-r11.js
           node --check docs/pilot/src/web-transport-r11.js
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save --package-lock=false playwright@1.51.1 jsqr@1.4.0 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium
       - run: node r11-edge/tests/browser.mjs
