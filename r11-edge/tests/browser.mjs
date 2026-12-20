@@ -11,6 +11,7 @@ const b=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:proces
 const context=await b.newContext({viewport:{width:1100,height:800}});
 let errors=[];
 await context.addInitScript(()=>{
+ const Native=window.RTCPeerConnection;window.RTCPeerConnection=class extends Native{constructor(config){super(config);(window.__iceConfigAudit??=[]).push(config);}};
  if(location.search.includes('receiver-only-test')){Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{value:undefined});return;}
  Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{value:async()=>{
  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;const ctx=canvas.getContext('2d');let n=0;setInterval(()=>{ctx.fillStyle=['red','blue','green'][Math.floor(n++/10)%3];ctx.fillRect(0,0,640,360);ctx.fillStyle='white';ctx.font='30px sans-serif';ctx.fillText(String(n),20,50);},100);return canvas.captureStream(10);
@@ -41,7 +42,7 @@ try{
  const v=await page(i===3?invite:i===2?decoded.href:undefined);viewers.push(v);if(i>=2)await v.setViewportSize({width:390,height:844});
  if(i===1)await v.fill('#code',String(123450+i));if(i===2)assert.equal(await v.locator('#code').inputValue(),copy.hash.slice(6));
  if(i===1)await v.locator('#code').press('Tab');await until(async()=>(await v.locator('#room-info').textContent()).includes('테스트 공유방 '+i));assert.equal(await v.locator('#viewer-channel').inputValue(),String(i));assert.ok(await v.locator('#viewer-channel').isDisabled());console.log('PASS automatic channel resolution before join',i);await v.fill('#viewer-name','수신자 시험 '+i);await v.click('#join');await until(()=>v.locator('#video').evaluate(el=>el.videoWidth>0),25000);
- console.log('actual local synthetic WebRTC video channel',i,await v.locator('#video').evaluate(x=>x.videoWidth));
+ assert.ok(await v.evaluate(()=>window.__iceConfigAudit?.some(c=>c.iceServers?.some(s=>s.urls.includes('stun:stun.cloudflare.com:3478')))));assert.ok(await hosts[i-1].evaluate(()=>window.__iceConfigAudit?.some(c=>c.iceServers?.some(s=>s.urls.includes('stun:stun.cloudflare.com:3478')))));console.log('actual local synthetic WebRTC video channel',i,await v.locator('#video').evaluate(x=>x.videoWidth));
  }
  const fallback=new URL(decoded);fallback.hash='';fallback.searchParams.set('utm_source','scanner');fallback.searchParams.set('receiver-only-test','1');const fv=await context.newPage();await fv.setViewportSize({width:390,height:844});await fv.goto(fallback.href);await until(()=>fv.locator('#join').isEnabled());assert.equal(await fv.locator('#code').inputValue(),'123452');await until(async()=>await fv.locator('#viewer-channel').inputValue()==='2');assert.ok(await fv.locator('#viewer-channel').isDisabled());assert.ok(await fv.locator('#viewer-copy-invite').isVisible());await fv.fill('#viewer-name','QR 대체 경로');await fv.click('#join');await until(()=>fv.locator('#video').evaluate(el=>el.videoWidth>0&&el.getVideoPlaybackQuality().totalVideoFrames>0),25000);console.log('PASS QR fragment removed plus scanner query parameters; actual synthetic video frame received');await fv.click('#stop');await fv.close();
  await hosts[0].click('#stop');await until(async()=>(await hosts[0].locator('#status').textContent()).includes('종료'));
