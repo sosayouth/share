@@ -29,7 +29,7 @@
     {
       "path": "lan.html",
       "bytes": 18013,
-      "sha256": "20260d99d518cc4bf12253679cebabd408f9277371fe2a9251c0a1b4a1472200"
+      "sha256": "6aefc357edf85e8c45fcbaa93c9c62ebfd6cd4e5a3702475649a321b8f0e9f26"
     },
     {
       "path": "src/attendance-r11.js",
@@ -93,8 +93,8 @@
     },
     {
       "path": "src/lan-r11.js",
-      "bytes": 46909,
-      "sha256": "b89fcb1e58606aa97151014ab600ee1bb6016e616ec1b249ac69271717818ca1"
+      "bytes": 48064,
+      "sha256": "8aa2c92d450692e1177e16696473e3cfdfc9ab1e87dac68299f9ec6dd4d4c466"
     },
     {
       "path": "src/lan.js",
