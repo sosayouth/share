@@ -34,7 +34,7 @@ console.log('SHARE_PREVIEW_INTEGRITY_PASS');
 const pilotRoot=new URL('pilot/',root),pilotPaths=[...previewPaths,'src/attendance.js','style-r11.css','src/attendance-r11.js','src/lan-client-r11.js','src/lan-r11.js','src/web-config-r11.js','src/web-transport-r11.js'];
 const pilotManifest=JSON.parse(await readFile(new URL('manifest.json',pilotRoot),'utf8'));
 assert.equal(pilotManifest.format,'SHARE_PILOT_READY_V1');assert.equal(pilotManifest.sourceRun,110);
-assert.equal(pilotManifest.serverActivationRequired,true);assert.equal(pilotManifest.release,'R17');assert.equal(pilotManifest.maxChannels,3);assert.equal(pilotManifest.maxViewers,30);assert.equal(pilotManifest.maxMinutes,240);
+assert.equal(pilotManifest.serverActivationRequired,true);assert.equal(pilotManifest.release,'R18');assert.equal(pilotManifest.maxChannels,3);assert.equal(pilotManifest.maxViewers,30);assert.equal(pilotManifest.maxMinutes,240);
 assert.deepEqual(pilotManifest.files.map(e=>e.path).sort(),[...pilotPaths].sort());
 assert.deepEqual((await list(pilotRoot)).sort(),[...pilotPaths,'manifest.json'].sort());
 for(const entry of pilotManifest.files){
