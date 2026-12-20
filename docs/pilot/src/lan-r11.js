@@ -1,5 +1,5 @@
 import {WEB_CONFIG} from './web-config-r11.js?v=30';
-import {createWebTransport} from './web-transport.js?v=25r1';
+import {createWebTransport} from './web-transport-r11.js?v=30';
 import {makeLanApi,localInvite,readLocalInvite,createLanHost,createLanViewer,viewerJoinHint,hostActionHint,normalizeViewerName} from './lan-client-r11.js?v=30';
 import {attendanceWorkbook,attendanceTime} from './attendance-r11.js?v=30';
 import {captureOptions,qualityText} from './quality.js?v=25r1';
