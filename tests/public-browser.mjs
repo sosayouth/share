@@ -5,8 +5,8 @@ async function wd(method,path,data){const r=await fetch('http://127.0.0.1:9515'+
 try{
  for(let i=0;i<40;i++){try{await wd('GET','/status');break}catch{await sleep(250)}}
  const s=await wd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--no-sandbox','--disable-dev-shm-usage','--window-size=390,844'],mobileEmulation:{deviceMetrics:{width:390,height:844,pixelRatio:3},userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'}},'goog:loggingPrefs':{browser:'ALL'}}}});session=s.sessionId;
- const url='https://sosayouth.github.io/share/?v=37';
- let deployed=false;for(let i=0;i<18;i++){try{const page=await fetch(url+'&verify='+i,{cache:'no-store',signal:AbortSignal.timeout(7000)});if(page.ok&&(await page.text()).includes('lan-r11.js?v=37')){deployed=true;break;}}catch{}await sleep(4000);}if(!deployed)throw Error('SHARE R17 HTML has not yet propagated');
+ const url='https://sosayouth.github.io/share/?v=38';
+ let deployed=false;for(let i=0;i<18;i++){try{const page=await fetch(url+'&verify='+i,{cache:'no-store',signal:AbortSignal.timeout(7000)});if(page.ok&&(await page.text()).includes('lan-r11.js?v=38')){deployed=true;break;}}catch{}await sleep(4000);}if(!deployed)throw Error('SHARE R18 HTML has not yet propagated');
  await wd('POST','/session/'+session+'/url',{url});
  const exec=script=>wd('POST','/session/'+session+'/execute/sync',{script,args:[]});
  await sleep(12000);
@@ -17,7 +17,7 @@ try{
  for(const iconURL of expected){const response=await fetch(iconURL,{cache:'no-store',signal:AbortSignal.timeout(7000)});const bytes=new Uint8Array(await response.arrayBuffer());console.log('PUBLIC_FAVICON',iconURL,response.status,response.headers.get('content-type'),bytes.length);if(!response.ok||bytes.length<32)throw Error('Missing or empty public favicon: '+iconURL);}
  const logs=await wd('POST','/session/'+session+'/log',{type:'browser'});console.log('BROWSER_ERRORS',JSON.stringify(logs.map(x=>({level:x.level,message:x.message.slice(0,500)}))));
  if(state.captureSupported?(state.hostDisabled||state.keyDisabled||state.capabilityNotice):(!state.hostDisabled||!state.keyDisabled||!state.capabilityNotice))throw Error('Incorrect presenter capability guidance');
- if(state.presenterColor!=='#47751d'||state.receiverColor!=='#b02e65'||new Set([...state.channelColors,state.presenterColor,state.receiverColor]).size!==5||!state.adminClosed||!state.initialViewHidden||state.channels!==3||state.organizations!==6||state.joinDisabled!==false||!state.customCodeField||!state.meta?.includes('30명')||state.release!=='R17'||!state.attendanceButton||!state.nameField||state.quality!=='detail'||!state.layoutFits)throw Error('Public readiness unavailable or stale deployment');
+ if(state.presenterColor!=='#47751d'||state.receiverColor!=='#b02e65'||new Set([...state.channelColors,state.presenterColor,state.receiverColor]).size!==5||!state.adminClosed||!state.initialViewHidden||state.channels!==3||state.organizations!==6||state.joinDisabled!==false||!state.customCodeField||!state.meta?.includes('30명')||state.release!=='R18'||!state.attendanceButton||!state.nameField||state.quality!=='detail'||!state.layoutFits)throw Error('Public readiness unavailable or stale deployment');
  const admin=await exec("document.getElementById('admin-open').click();const d=document.getElementById('admin-panel');const opened=d.open;document.getElementById('admin-close').click();return opened&&!d.open");if(!admin)throw Error('Admin dialog toggle failed');
  await wd('POST','/session/'+session+'/url',{url:'https://sosayouth.github.io/share/?join=012345&utm_source=scanner'});
  let ready=false;for(let i=0;i<24;i++){await sleep(500);if(await exec("return !document.getElementById('join').disabled")){ready=true;break;}}
