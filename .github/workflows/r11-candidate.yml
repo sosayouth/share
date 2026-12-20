@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test r11-edge/tests/channels.test.mjs
+      - run: node r11-edge/tests/live-readiness.mjs
       - run: |
           node --check docs/pilot/src/lan-r11.js
           node --check docs/pilot/src/lan-client-r11.js
