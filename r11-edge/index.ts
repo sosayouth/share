@@ -2,7 +2,7 @@
 import {createWebSignal} from "./server/web-signal.js";
 import {createWebStateStore} from "./server/web-state-adapter.js";
 // Staging interlock: release requires a separate reviewed source change.
-const DEPLOYMENT_APPROVED: boolean = false;
+const DEPLOYMENT_APPROVED: boolean = true;
 // Standing restricted pilot: each room remains time-limited, and only authorized presenters may start one.
 let handler=createWebSignal();
 if(DEPLOYMENT_APPROVED && Deno.env.get("SHARE_WEB_MODE")==="approved-pilot"){
