@@ -375,3 +375,14 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page #join:not(:disabled){background:linear-gradient(110deg,#a92b60,#bc3974);box-shadow:0 4px 12px #a92b6028}
 .lan-page #join:not(:disabled):hover{background:linear-gradient(110deg,#952353,#aa3067)}
 .lan-page #viewer-setup input.wide:focus-visible,.lan-page #viewer-setup select:focus-visible{outline-color:#d77c9f}
+
+/* R15.2: all three channel colors and both role colors are distinct. */
+.lan-page #host-setup{--blue:#47751d}
+.lan-page[data-role=idle] #role-grid #host-setup{border-top-color:#7ea937;background:linear-gradient(180deg,#f1f8dc 0px,#fff 120px)}
+.lan-page #host-setup .role-mark{background:linear-gradient(145deg,#658e26,#426e18);color:#fff;box-shadow:0 4px 10px #47751d26}
+.lan-page #host-setup .role-guide{background:#eef5d9}
+.lan-page #host-setup .role-guide summary{color:#426a1d}
+.lan-page #host:not(:disabled){background:linear-gradient(110deg,#426e18,#507d23);box-shadow:0 4px 12px #47751d28}
+.lan-page #host:not(:disabled):hover{background:linear-gradient(110deg,#365d11,#426e18)}
+.lan-page #host-setup input.wide:focus-visible,.lan-page #host-setup select:focus-visible{outline-color:#91b84e}
+.lan-page #active-code-wrap{background:#edf5dc;border-color:#d0e2a5}.lan-page #active-participation-code{color:#426a1d}
