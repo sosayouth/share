@@ -365,3 +365,13 @@ label{font-size:14px;font-weight:600}input.wide{min-height:44px;margin:7px 0 12p
 .lan-page #host-controls .metrics div{background:#f0f4ff}.lan-page #active-code-wrap{background:#e4edff;border:1px solid #cbdafe}
 .lan-page .footer-admin{color:#515c7b}
 @media(max-width:600px){.lan-page .channel-card{padding:9px 7px;gap:4px}.lan-page .channel-card strong{font-size:13px}.lan-page .channel-card span{font-size:11px}.lan-page[data-role=idle] #role-grid #host-setup,.lan-page[data-role=idle] #role-grid #viewer-setup{border-radius:16px}}
+
+/* R15.1: distinguish receiver role from purple channel 3. */
+.lan-page{--teal:#b02e65}
+.lan-page[data-role=idle] #role-grid #viewer-setup{border-top-color:#d05282;background:linear-gradient(180deg,#fff0f5 0px,#fff 120px)}
+.lan-page #viewer-setup .role-mark{background:linear-gradient(145deg,#ca4179,#a72759);color:#fff;box-shadow:0 4px 10px #b02e6526}
+.lan-page #viewer-setup .role-guide{background:#ffedf4}
+.lan-page #viewer-setup .role-guide summary{color:#a42b5c}
+.lan-page #join:not(:disabled){background:linear-gradient(110deg,#a92b60,#bc3974);box-shadow:0 4px 12px #a92b6028}
+.lan-page #join:not(:disabled):hover{background:linear-gradient(110deg,#952353,#aa3067)}
+.lan-page #viewer-setup input.wide:focus-visible,.lan-page #viewer-setup select:focus-visible{outline-color:#d77c9f}
