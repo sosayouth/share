@@ -3,8 +3,8 @@
   "sourceRun": 110,
   "sourceArtifact": 16973859656,
   "serverActivationRequired": true,
-  "maxViewers": 3,
-  "maxMinutes": 15,
+  "maxViewers": 30,
+  "maxMinutes": 240,
   "files": [
     {
       "path": "connection-check.html",
@@ -28,8 +28,13 @@
     },
     {
       "path": "lan.html",
-      "bytes": 16290,
-      "sha256": "0a4727f3859b07cf21e403dc5f1a8aba90155b6a5cab5f6ebea90f5200a018ca"
+      "bytes": 18013,
+      "sha256": "20260d99d518cc4bf12253679cebabd408f9277371fe2a9251c0a1b4a1472200"
+    },
+    {
+      "path": "src/attendance-r11.js",
+      "bytes": 8028,
+      "sha256": "d8519816de27f1fb8ef785e00793cf406be5bac3c9a54a84cb46618a79cc6e60"
     },
     {
       "path": "src/attendance.js",
@@ -77,9 +82,19 @@
       "sha256": "eb64474a1c7fd75fa225fd9b96f0fb80e757518533fce9711f05ca91f229c422"
     },
     {
+      "path": "src/lan-client-r11.js",
+      "bytes": 14307,
+      "sha256": "a9676797801d3be66166a521571eb6892010a0bd6bb06cf2c7c0a879d45f81ee"
+    },
+    {
       "path": "src/lan-client.js",
       "bytes": 14004,
       "sha256": "54167c9b0bc41ae882508bc1ae71c806a6f3aa033f7fc6c77ff8eefd3460dd74"
+    },
+    {
+      "path": "src/lan-r11.js",
+      "bytes": 46909,
+      "sha256": "b89fcb1e58606aa97151014ab600ee1bb6016e616ec1b249ac69271717818ca1"
     },
     {
       "path": "src/lan.js",
@@ -107,14 +122,29 @@
       "sha256": "a46808141d3563ad67bfbf13d7c2b456b5aab8e17d896643bcee810fc33c3e21"
     },
     {
+      "path": "src/web-config-r11.js",
+      "bytes": 511,
+      "sha256": "a5961b2b9e94de40f0378b756c66c7d8c2757109f5c0a68c097b1b495c121c23"
+    },
+    {
       "path": "src/web-config.js",
       "bytes": 506,
       "sha256": "284c471e8bdda0ed34b411ba2d9ec20328aff233a583610652e1218d713148ff"
     },
     {
+      "path": "src/web-transport-r11.js",
+      "bytes": 1718,
+      "sha256": "6bd9de922ed0542f1c5e088dcb5621f9b7fbf4213ae235b84ef1d3e66505a366"
+    },
+    {
       "path": "src/web-transport.js",
       "bytes": 1713,
       "sha256": "f58803f6f8f61b304a6b06a6e90b3c00aa56b862949f377db25ca802467f045a"
+    },
+    {
+      "path": "style-r11.css",
+      "bytes": 39226,
+      "sha256": "17a30605566f9a6b88b2e29a774e3a062c8d3095e6f3d819fc7b8e04b85e87a1"
     },
     {
       "path": "style.css",
@@ -134,5 +164,7 @@
   ],
   "designRevision": "share-r10-host-attendance-xlsx-v29",
   "targetMaxViewers": 30,
-  "targetMaxMinutes": 240
+  "targetMaxMinutes": 240,
+  "release": "R11",
+  "maxChannels": 3
 }
