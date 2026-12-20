@@ -19,7 +19,7 @@ await context.route('https://yopweozdrvhfiiqohkwe.supabase.co/functions/v1/share
  const req=route.request(),headers={...req.headers(),Origin:'https://sosayouth.github.io','Content-Type':'application/json'};const result=await handler(new Request(req.url(),{method:req.method(),headers,...(req.method()==='POST'?{body:req.postData()}: {})}));await route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
 });
 async function until(fn,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,200));}throw Error('Timed out waiting for browser state: '+fn.toString());}
-async function page(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('https://sosayouth.github.io/share/');await p.locator('#host').waitFor();await until(()=>p.locator('#host').isEnabled(),15000);return p;}
+async function page(){const p=await context.newPage();p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});p.on('console',m=>{if(m.type()==='error')console.log('BROWSER ERROR',m.text());});await p.goto('https://sosayouth.github.io/share/');await p.locator('#host').waitFor();try{await until(()=>p.locator('#host').isEnabled(),15000);}catch(e){console.log('READINESS',await p.locator('#ready-output').textContent(),await p.locator('#network-mode-banner').textContent());throw e;}return p;}
 try{
  const hosts=[];
  for(let i=1;i<=3;i++){
