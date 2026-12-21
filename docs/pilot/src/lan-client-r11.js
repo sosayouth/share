@@ -6,15 +6,19 @@ import {pollWithRecovery} from './poll-recovery.js?v=25r1';
 // R18: STUN discovers public-facing candidates; media remains encrypted peer-to-peer.
 // No TURN credentials, relay endpoints or changes to the legacy LAN-only defaults.
 export function internetDirectConfig(){return {...directConfig(),iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.cloudflare.com:443']}]};}
+// Non-trickle ICE: do not send an incomplete host-only SDP while public-facing
+// candidates are still gathering. Keep the local fallback when STUN is blocked.
+const candidateTypes=pc=>new Set([...String(pc.localDescription?.sdp??'').matchAll(/^a=candidate:[^\r\n]+\btyp (host|srflx|prflx)\b/gm)].map(m=>m[1]));
 export async function gatherInternetIce(pc,{signal,timeout=6000,extraTimeout=timeout===6000?6000:0}={}){
- try{await gatherIce(pc,{signal,timeout});}
- catch(e){
-  // STUN can be blocked by an institution firewall. Preserve a usable local candidate
-  // for same-network viewers rather than ending their session on STUN timeout alone.
-  if(signal?.aborted||e?.message!=='ICE 후보 수집 시간 초과')throw e;
-  if(/^a=candidate:[^\r\n]+\btyp (?:host|srflx|prflx)\b/m.test(pc.localDescription?.sdp??''))return;
-  if(extraTimeout>0){await gatherInternetIce(pc,{signal,timeout:extraTimeout,extraTimeout:0});return;}throw e;
+ const wait=async ms=>{try{await gatherIce(pc,{signal,timeout:ms});}
+ catch(e){if(signal?.aborted||e?.message!=='ICE 후보 수집 시간 초과')throw e;}};
+ await wait(timeout);
+ let types=candidateTypes(pc);
+ if(pc.iceGatheringState!=='complete'&&!types.has('srflx')&&!types.has('prflx')&&extraTimeout>0){
+  await wait(extraTimeout);types=candidateTypes(pc);
  }
+ if(signal?.aborted)throw Error('연결 취소');
+ if(!types.size)throw Error('ICE 후보 수집 시간 초과');
 }
 export function makeInternetPeer(){return new RTCPeerConnection(internetDirectConfig());}
 export function makeLanApi({transport=fetch}={}){
@@ -82,7 +86,10 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
   for(const id of [...remote.keys()])if(!ids.has(id))forget(id);
   for(const x of d.slots)remote.set(x.id,x.phase);
   emit();
-  for(const x of d.slots){
+  // Existing answers must not wait behind a long queue of new receivers.
+  // Gather at most three offers concurrently per heartbeat so a blocked STUN
+  // request never serializes all 30 admissions or starves the host lease.
+  async function processSlot(x){
    check();
    let stage='host-offer';try{
     if(x.phase==='pending'&&!slots.has(x.id)){const a=await group.add();check();slots.set(x.id,a.id);evidenceSlots.set(a.id,x.id);await api('offer',{token,id:x.id,signal:a.offer});}
@@ -90,6 +97,10 @@ export function createLanHost({api,stream,quality='standard',adaptive=true,onSta
     else if(slots.has(x.id)&&!group.snapshot().slots.some(y=>y.id===slots.get(x.id))){stage='host-remove';noteFailure(x.id,'host-peer-closed',null);forget(x.id);await api('remove',{token,id:x.id});}
    }catch(e){if(stopped)throw e;noteFailure(x.id,stage,e);forget(x.id);await api('remove',{token,id:x.id});}
   }
+  for(const x of d.slots.filter(x=>x.phase!=='pending'||slots.has(x.id)))await processSlot(x);
+  const pending=d.slots.filter(x=>x.phase==='pending'&&!slots.has(x.id)).slice(0,3);
+  const settled=await Promise.allSettled(pending.map(processSlot));
+  const failure=settled.find(x=>x.status==='rejected');if(failure)throw failure.reason;
   emit();
  }
  function schedule(){if(stopped)return;const steady=locked&&[...remote.values()].every(v=>v==='active');timer=setTimeout(()=>{enqueue(tick).then(()=>schedule(),e=>{if(!stopped)noteFailure(null,'host-poll',e);void stop('신호 연결 종료');});},steady?steadyInterval:interval);}
