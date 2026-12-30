@@ -7,7 +7,7 @@ export function createWebStateStore(sql){
   const [role]=await tx`select current_user::text as actor, session_user::text as login, (select not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb from pg_catalog.pg_roles where rolname=current_user) as limited`;
   if(role?.actor!=='share_web_executor'||role.login!=='share_web_executor'||role.limited!==true)throw Error('Scoped role required');
  }
- return {probe(){return sql.begin(async tx=>{await checkRole(tx);const [row]=await tx`select id from share_web_private.r11_state where id=1`;const [auth]=await tx`select count(*)::int as count from share_web_private.r11_presenter_auth`;return row?.id===1&&auth?.count===6;});},run(fn){return sql.begin(async tx=>{
+ return {probe(){return sql.begin(async tx=>{await checkRole(tx);const [row]=await tx`select id from share_web_private.r11_state where id=1`;const [auth]=await tx`select count(*)::int as count from share_web_private.r11_presenter_auth where organization in ('foundation','women','bucheon','sanullim','sosa','goriul')`;return row?.id===1&&auth?.count===6;});},run(fn){return sql.begin(async tx=>{
   await checkRole(tx);
   const [row]=await tx`select payload from share_web_private.r11_state where id=1 for update`;
   if(!row||!row.payload||typeof row.payload!=='object'||Array.isArray(row.payload))throw Error('Invalid stored state');
