@@ -51,3 +51,5 @@ test('new institutions are recognized but require their own registered presenter
  assert.equal((await f.start(1,'123451','unknown','222222')).status,400);
  assert.equal((await f.start(1,'123451','foundation','222222')).status,200);
 });
+
+ test('new institutions with registered credentials authenticate independently',async()=>{const f=fixture(async(org,pin)=>['counseling','womenhall'].includes(org)&&pin==='654321');assert.equal((await f.start(1,'123451','counseling','111111')).status,403);assert.equal((await f.start(1,'123451','counseling','654321')).status,200);assert.equal((await f.start(2,'123452','womenhall','654321')).status,200);});
