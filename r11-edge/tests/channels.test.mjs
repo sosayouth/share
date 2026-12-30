@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {channelOperation} from '../server/channels.js';
 const key='a'.repeat(64);
-function fixture(){
+function fixture(verifyPresenter=async(org,pin)=>pin===(org==='sosa'?'111111':'222222')){
  let record={},now=1000000;
- const run=async data=>{const x=await channelOperation(record,data,{hostKey:key,now,verifyPresenter:async(org,pin)=>pin===(org==='sosa'?'111111':'222222')});record=x.record;return x.result;};
+ const run=async data=>{const x=await channelOperation(record,data,{hostKey:key,now,verifyPresenter});record=x.record;return x.result;};
  const start=(channel,participationCode,organization='sosa',pin='111111')=>run({op:'start',channel,organization,presenter:'시험 발표자',title:'시험 공유방',key:pin,participationCode});
  return {run,start,advance:ms=>now+=ms};
 }
@@ -43,4 +43,11 @@ test('failed authentication bounded; other institutions unaffected',async()=>{
  assert.equal((await f.start(1,'123451')).status,429);
  assert.equal((await f.start(2,'123452','women','222222')).status,200);
  f.advance(60001);assert.equal((await f.start(1,'123451')).status,200);
+});
+
+test('new institutions are recognized but require their own registered presenter authentication',async()=>{
+ const f=fixture(async(org,pin)=>org==='foundation'&&pin==='222222');
+ for(const org of ['counseling','womenhall'])assert.equal((await f.start(1,'123451',org,'222222')).status,403);
+ assert.equal((await f.start(1,'123451','unknown','222222')).status,400);
+ assert.equal((await f.start(1,'123451','foundation','222222')).status,200);
 });
