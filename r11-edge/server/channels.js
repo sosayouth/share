@@ -1,5 +1,5 @@
 import {createHostedBroker,SignalError} from './lan-signal.js';
-export const organizations=Object.freeze(['foundation','women','bucheon','sanullim','sosa','goriul']);
+export const organizations=Object.freeze(['foundation','women','bucheon','sanullim','sosa','goriul','counseling','womenhall']);
 const channelIds=[1,2,3];
 const label=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.trim().length<=max&&!/[\x00-\x1f\x7f]/.test(s)?s.trim():null;
 const error=(status,message)=>({status,body:{error:message}});
